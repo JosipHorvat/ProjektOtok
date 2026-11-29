@@ -1,31 +1,46 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Starts a cooldown-based melee animation while the enemy is close to its chase target.</summary>
+/// <summary>Starts a cooldown-based melee animation or an authored bull-rush animation while the enemy is close to its chase target.</summary>
 [DisallowMultipleComponent]
 public sealed class EnemyMeleeAttack : MonoBehaviour
 {
     private const string AttackTriggerParameter = "Attack";
     private const string WalkingParameter = "IsWalking";
+    private const string ChasingParameter = "IsChasing";
     private const string CombatIdleParameter = "IsCombatIdle";
+    private const string ChargeWindupParameter = "IsChargeWindingUp";
+    private const string ChargeDashParameter = "IsChargeDashing";
+    private const string HeldAxePath = "Root/Pelvis/Chest/UpperArm_L/Forearm_L/Hand_L/Axe";
+    private const string HeadBonePath = "Root/Pelvis/Chest/Neck/Head_1";
     private const float DefaultOneArmDamageMultiplier = 0.75f;
     private const float DefaultNoArmsDamageMultiplier = 0.5f;
     private const float DefaultOneArmCooldownMultiplier = 1.25f;
     private const float DefaultNoArmsCooldownMultiplier = 1.5f;
+    private const float MinimumHitDirectionSqrMagnitude = 0.0001f;
+    private const float DefaultChargeAnimatorSpeedMultiplier = 1.25f;
+
+    private enum ChargePhase
+    {
+        None,
+        Windup,
+        Dash,
+        Recovery
+    }
 
     [Header("Attack Timing")]
-    [Tooltip("Maximum horizontal distance from the enemy root to the target at which an attack can start.")]
+    [Tooltip("Maximum horizontal distance from the enemy root to the target at which an axe attack can start.")]
     [SerializeField, Min(0f)] private float attackRange = 1f;
     [Tooltip("Minimum time between the starts of consecutive attacks.")]
     [SerializeField, Min(0f)] private float attackCooldown = 1.25f;
-    [Tooltip("Maximum vertical separation allowed for a melee attack.")]
+    [Tooltip("Maximum vertical separation allowed for an axe attack.")]
     [SerializeField, Min(0f)] private float maximumVerticalAttackDistance = 0.8f;
     [Header("Attack Movement")]
-    [Tooltip("Distance the enemy lunges forward during each attack, in world units.")]
+    [Tooltip("Distance the enemy lunges forward during each axe attack, in world units.")]
     [SerializeField, Min(0f)] private float attackLungeDistance = 0.25f;
-    [Tooltip("Time taken to complete the forward lunge, in seconds.")]
+    [Tooltip("Time taken to complete the forward axe lunge, in seconds.")]
     [SerializeField, Min(0.01f)] private float attackLungeDuration = 0.2f;
-    [Tooltip("Damage applied to each IDamageable2D target hit once during an attack. The player needs a damage receiver before this can reduce player health.")]
+    [Tooltip("Damage applied to each IDamageable2D target hit once during an axe attack. The player needs a damage receiver before this can reduce player health.")]
     [SerializeField, Min(0f)] private float attackDamage = 10f;
     [Tooltip("Damage multiplier when exactly one arm remains.")]
     [SerializeField, Min(0f)] private float oneArmDamageMultiplier = DefaultOneArmDamageMultiplier;
@@ -36,33 +51,69 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     [Tooltip("Cooldown multiplier when no arms remain.")]
     [SerializeField, Min(1f)] private float noArmsCooldownMultiplier = DefaultNoArmsCooldownMultiplier;
 
+    [Header("Bull Rush")]
+    [Tooltip("Maximum horizontal distance from the enemy root at which a bull rush can start; keep this longer than the axe attack range.")]
+    [SerializeField, Min(0f)] private float chargeTriggerRange = 3.25f;
+    [Tooltip("Maximum vertical separation allowed for a bull rush.")]
+    [SerializeField, Min(0f)] private float chargeMaximumVerticalAttackDistance = 0.9f;
+    [Tooltip("Time spent winding up before the bull rush dash, in seconds.")]
+    [SerializeField, Min(0f)] private float chargeWindupDuration = 2.5f;
+    [Tooltip("Time spent recovering after the bull rush dash reaches a wall or the player, in seconds.")]
+    [SerializeField, Min(0f)] private float chargeRecoveryDuration = 0.5f;
+    [Tooltip("Horizontal bull rush speed in world units per second. The charge continues until the player or a wall stops it.")]
+    [SerializeField, Min(0f)] private float chargeSpeed = 7f;
+    [Tooltip("Impulse multiplier used for ragdoll death after a wall impact.")]
+    [SerializeField, Min(1f)] private float wallImpactDeathImpulseMultiplier = 2.5f;
+    [Tooltip("Animator speed multiplier while the bull-rush run animation plays.")]
+    [SerializeField, Min(1f)] private float chargeAnimatorSpeedMultiplier = DefaultChargeAnimatorSpeedMultiplier;
+    [Tooltip("Damage applied to each IDamageable2D target hit once during a bull rush.")]
+    [SerializeField, Min(0f)] private float chargeDamage = 20f;
+    [Tooltip("Impulse applied to a contacted target's attached Rigidbody2D during a bull rush.")]
+    [SerializeField, Min(0f)] private float chargeKnockback = 5f;
+
     [Header("References")]
     [Tooltip("Animator on this GameObject or a child. Automatically cached when left empty.")]
     [SerializeField] private Animator animator;
-    [Tooltip("Assign the melee trigger explicitly if it is not on this GameObject. Animation events enable it only during the strike.")]
+    [Tooltip("Assign the melee trigger explicitly if it is not on this GameObject. Axe animation events enable it during the strike; bull rush enables it during the dash.")]
     [SerializeField] private BoxCollider2D attackHitbox;
     [Tooltip("Limb condition source. Automatically cached from a parent when left empty.")]
     [SerializeField] private EnemyLimbCondition2D limbCondition;
 
     private readonly HashSet<IDamageable2D> hitTargets = new HashSet<IDamageable2D>();
+    private readonly HashSet<Transform> chargeKnockbackTargets = new HashSet<Transform>();
+    private Collider2D[] chargeTargetColliders = new Collider2D[0];
     private EnemyPatrolMovement movement;
     private EnemyPatrolStateMachine stateMachine;
     private EnemyPlayerDetector playerDetector;
     private CharacterStagger characterStagger;
     private EnemyHealth health;
+    private Transform headBone;
     private float nextAttackTime;
     private float effectiveDamageMultiplier = 1f;
     private float effectiveCooldownMultiplier = 1f;
     private float currentAttackDamage;
+    private float chargePhaseRemaining;
+    private float originalAnimatorSpeed = 1f;
     private bool attackInProgress;
     private bool isCoolingDown;
+    private bool activeChargeAttack;
+    private bool activeFinalCharge;
+    private bool chargeHitWall;
+    private bool finalChargePending;
+    private bool hasQueuedFinalCharge;
     private bool hasWarnedMissingSetup;
+    private ChargePhase chargePhase;
 
     private void Awake()
     {
         if (animator == null)
         {
             animator = GetComponentInChildren<Animator>(true);
+        }
+
+        if (animator != null)
+        {
+            originalAnimatorSpeed = animator.speed;
         }
 
         if (attackHitbox == null)
@@ -78,6 +129,11 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         if (limbCondition == null)
         {
             limbCondition = GetComponentInParent<EnemyLimbCondition2D>();
+        }
+
+        if (animator != null)
+        {
+            headBone = animator.transform.Find(HeadBonePath);
         }
 
         if (attackHitbox != null)
@@ -96,6 +152,11 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
 
     private void OnEnable()
     {
+        if (movement != null)
+        {
+            movement.WallContact += HandleWallContact;
+        }
+
         if (limbCondition == null)
         {
             limbCondition = GetComponentInParent<EnemyLimbCondition2D>();
@@ -104,6 +165,10 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         if (limbCondition != null)
         {
             limbCondition.LimbLost += HandleLimbLost;
+            if (limbCondition.HasLostLeftArm)
+            {
+                QueueFinalCharge();
+            }
         }
 
         RefreshArmModifiers();
@@ -117,6 +182,10 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private void OnDisable()
     {
         UnsubscribeFromLimbCondition();
+        if (movement != null)
+        {
+            movement.WallContact -= HandleWallContact;
+        }
 
         if (health != null)
         {
@@ -129,6 +198,10 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private void OnDestroy()
     {
         UnsubscribeFromLimbCondition();
+        if (movement != null)
+        {
+            movement.WallContact -= HandleWallContact;
+        }
 
         if (health != null)
         {
@@ -136,9 +209,62 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         }
     }
 
+    private void HandleWallContact(Collider2D wallCollider)
+    {
+        if (wallCollider == null || !activeChargeAttack || chargePhase != ChargePhase.Dash)
+        {
+            return;
+        }
+
+        chargeHitWall = true;
+        StopChargeAgainstWall();
+    }
+
+    private void StopChargeAgainstWall()
+    {
+        DisableAttackHitbox();
+        if (movement != null)
+        {
+            movement.StopAttackLunge();
+        }
+
+        if (animator != null)
+        {
+            animator.speed = originalAnimatorSpeed;
+            animator.SetBool(ChargeWindupParameter, false);
+            animator.SetBool(ChargeDashParameter, false);
+        }
+
+        if (health == null || health.IsDead)
+        {
+            return;
+        }
+
+        float lethalDamage = Mathf.Max(health.CurrentHealth, health.MaximumHealth);
+        int facingSign = movement != null && movement.FacingDirection < 0 ? -1 : 1;
+        Vector2 impactDirection = Vector2.left * facingSign;
+        Vector2 impactPoint = headBone != null ? headBone.position : transform.position;
+        health.ReceiveDamage(lethalDamage, impactPoint, impactDirection, wallImpactDeathImpulseMultiplier);
+    }
+
     private void HandleLimbLost(EnemyLimbCondition2D condition, EnemyLimbCondition2D.Limb limb)
     {
         RefreshArmModifiers();
+        if (limb == EnemyLimbCondition2D.Limb.LeftArm)
+        {
+            QueueFinalCharge();
+        }
+    }
+
+    private void QueueFinalCharge()
+    {
+        if (hasQueuedFinalCharge || (health != null && health.IsDead))
+        {
+            return;
+        }
+
+        hasQueuedFinalCharge = true;
+        finalChargePending = true;
     }
 
     private void RefreshArmModifiers()
@@ -171,13 +297,23 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
 
     private void Update()
     {
-        if (health != null && health.IsDead || characterStagger != null && characterStagger.IsStaggered)
+        if ((health != null && health.IsDead) || (characterStagger != null && characterStagger.IsStaggered))
         {
             CancelAttack();
             return;
         }
 
         if (attackInProgress)
+        {
+            if (activeChargeAttack)
+            {
+                UpdateChargeAttack();
+            }
+
+            return;
+        }
+
+        if (TryStartPendingFinalCharge())
         {
             return;
         }
@@ -216,20 +352,38 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         }
 
         Transform target = playerDetector.CurrentTarget.transform;
+        int remainingArms = limbCondition != null ? limbCondition.RemainingArmCount : 2;
+        bool useChargeAttack = remainingArms == 0 || !HasUsableHeldAxe();
+        float currentAttackRange = useChargeAttack ? chargeTriggerRange : attackRange;
+        float currentVerticalAttackDistance = useChargeAttack
+            ? chargeMaximumVerticalAttackDistance
+            : maximumVerticalAttackDistance;
         Vector2 displacement = target.position - transform.position;
-        if (Mathf.Abs(displacement.x) > attackRange
-            || Mathf.Abs(displacement.y) > maximumVerticalAttackDistance)
+        if (Mathf.Abs(displacement.x) > currentAttackRange
+            || Mathf.Abs(displacement.y) > currentVerticalAttackDistance)
         {
             return;
         }
 
-        StartAttack(target);
+        if (useChargeAttack)
+        {
+            StartChargeAttack(target, false);
+        }
+        else
+        {
+            StartAttack(target);
+        }
     }
 
-    /// <summary>Enables the configured attack trigger collider; called by the attack animation at the strike frame.</summary>
+    // Charge windup and run poses are authored in dedicated Animator clips.
+
+
+
+    /// <summary>Enables the configured attack trigger collider; called by the axe attack animation at the strike frame.</summary>
     public void EnableAttackHitbox()
     {
         if (attackInProgress
+            && !activeChargeAttack
             && attackHitbox != null
             && (health == null || !health.IsDead)
             && (characterStagger == null || !characterStagger.IsStaggered))
@@ -258,6 +412,12 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
             return;
         }
 
+        if (activeChargeAttack)
+        {
+            HandleChargeContact(other);
+            return;
+        }
+
         MonoBehaviour[] targetComponents = other.GetComponentsInParent<MonoBehaviour>();
         for (int i = 0; i < targetComponents.Length; i++)
         {
@@ -274,18 +434,91 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         }
     }
 
-    /// <summary>Ends the attack and releases movement; called at the end of the attack animation.</summary>
+    private void HandleChargeContact(Collider2D other)
+    {
+        Rigidbody2D targetBody = other.attachedRigidbody;
+        Transform targetKey = targetBody != null ? targetBody.transform : other.transform.root;
+        if (targetKey == null || !chargeKnockbackTargets.Add(targetKey))
+        {
+            return;
+        }
+
+        Vector2 hitPoint = other.ClosestPoint(transform.position);
+        Vector2 hitDirection = (Vector2)other.transform.position - (Vector2)transform.position;
+        if (hitDirection.sqrMagnitude <= MinimumHitDirectionSqrMagnitude)
+        {
+            hitDirection = Vector2.right * (movement != null && movement.FacingDirection < 0 ? -1f : 1f);
+        }
+        else
+        {
+            hitDirection.Normalize();
+        }
+
+        if (targetBody != null && chargeKnockback > 0f)
+        {
+            targetBody.AddForce(hitDirection * chargeKnockback, ForceMode2D.Impulse);
+        }
+
+        MonoBehaviour[] targetComponents = other.GetComponentsInParent<MonoBehaviour>();
+        for (int i = 0; i < targetComponents.Length; i++)
+        {
+            IDamageable2D damageable = targetComponents[i] as IDamageable2D;
+            if (damageable == null || !hitTargets.Add(damageable))
+            {
+                continue;
+            }
+
+            damageable.ReceiveDamage(currentAttackDamage, hitPoint, hitDirection);
+            break;
+        }
+
+        if (other.GetComponentInParent<Player>() != null)
+        {
+            BeginChargeRecovery();
+        }
+    }
+
+    /// <summary>Ends an axe attack and releases movement; called at the end of the attack animation.</summary>
     public void FinishAttack()
+    {
+        if (activeChargeAttack)
+        {
+            return;
+        }
+
+        FinishAttackInternal();
+    }
+
+    private void FinishAttackInternal()
     {
         DisableAttackHitbox();
         if (movement != null)
         {
             movement.StopAttackLunge();
+            movement.SetAttackFacingLocked(false);
         }
 
         attackInProgress = false;
+        activeChargeAttack = false;
+        activeFinalCharge = false;
+        chargeHitWall = false;
+        chargePhase = ChargePhase.None;
+        chargePhaseRemaining = 0f;
+        if (animator != null)
+        {
+            animator.speed = originalAnimatorSpeed;
+            animator.SetBool(ChargeWindupParameter, false);
+            animator.SetBool(ChargeDashParameter, false);
+        }
+
         isCoolingDown = Time.time < nextAttackTime;
         hitTargets.Clear();
+        chargeKnockbackTargets.Clear();
+
+        if (TryStartPendingFinalCharge())
+        {
+            return;
+        }
 
         if (animator != null)
         {
@@ -306,10 +539,14 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private void StartAttack(Transform target)
     {
         movement.FaceTarget(target);
+        movement.SetAttackFacingLocked(true);
         movement.SetAttackPaused(true);
         movement.StartAttackLunge(attackLungeDistance, attackLungeDuration);
         hitTargets.Clear();
+        chargeKnockbackTargets.Clear();
         attackInProgress = true;
+        activeChargeAttack = false;
+        activeFinalCharge = false;
         isCoolingDown = false;
         currentAttackDamage = attackDamage * effectiveDamageMultiplier;
         float currentAttackCooldown = attackCooldown * effectiveCooldownMultiplier;
@@ -320,6 +557,222 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         animator.SetTrigger(AttackTriggerParameter);
     }
 
+    private void StartChargeAttack(Transform target, bool isFinalCharge)
+    {
+        if (target == null || animator == null || attackHitbox == null || movement == null)
+        {
+            return;
+        }
+
+        movement.FaceTarget(target);
+        movement.SetAttackFacingLocked(true);
+        movement.SetAttackPaused(true);
+        hitTargets.Clear();
+        chargeKnockbackTargets.Clear();
+        chargeTargetColliders = target.root.GetComponentsInChildren<Collider2D>();
+        chargeHitWall = false;
+        attackInProgress = true;
+        activeChargeAttack = true;
+        activeFinalCharge = isFinalCharge;
+        isCoolingDown = false;
+        chargePhase = ChargePhase.Windup;
+        chargePhaseRemaining = Mathf.Max(0f, chargeWindupDuration);
+        currentAttackDamage = chargeDamage * effectiveDamageMultiplier;
+        nextAttackTime = Time.time + attackCooldown * effectiveCooldownMultiplier;
+        animator.SetBool(CombatIdleParameter, false);
+        animator.SetBool(WalkingParameter, false);
+        animator.SetBool(ChasingParameter, false);
+        animator.SetBool(ChargeWindupParameter, true);
+        animator.SetBool(ChargeDashParameter, false);
+        DisableAttackHitbox();
+
+        if (chargePhaseRemaining <= 0f)
+        {
+            BeginChargeDash();
+        }
+    }
+
+    private bool TryStartPendingFinalCharge()
+    {
+        if (!finalChargePending
+            || attackInProgress
+            || (health != null && health.IsDead)
+            || (characterStagger != null && characterStagger.IsStaggered)
+            || animator == null
+            || attackHitbox == null
+            || movement == null
+            || playerDetector == null
+            || playerDetector.CurrentTarget == null)
+        {
+            return false;
+        }
+
+        Transform target = playerDetector.CurrentTarget.transform;
+        finalChargePending = false;
+        StartChargeAttack(target, true);
+        return attackInProgress && activeFinalCharge;
+    }
+
+    private bool HasUsableHeldAxe()
+    {
+        if (animator == null || (limbCondition != null && limbCondition.HasLostLeftArm))
+        {
+            return false;
+        }
+
+        Transform heldAxe = animator.transform.Find(HeldAxePath);
+        if (heldAxe == null || !heldAxe.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+        Renderer axeRenderer = heldAxe.GetComponentInChildren<Renderer>(true);
+        return axeRenderer != null && axeRenderer.enabled && axeRenderer.gameObject.activeInHierarchy;
+    }
+
+    private void UpdateChargeAttack()
+    {
+        if (chargePhase == ChargePhase.Dash)
+        {
+            if (movement != null && movement.HasWallContactInFront())
+            {
+                chargeHitWall = true;
+                StopChargeAgainstWall();
+                return;
+            }
+
+            CheckForOverlappingChargeTarget();
+            return;
+        }
+
+        float remainingFrameTime = Time.deltaTime;
+        while (attackInProgress && activeChargeAttack)
+        {
+            if (chargePhaseRemaining > remainingFrameTime)
+            {
+                chargePhaseRemaining -= remainingFrameTime;
+                return;
+            }
+
+            remainingFrameTime -= chargePhaseRemaining;
+            chargePhaseRemaining = 0f;
+            switch (chargePhase)
+            {
+                case ChargePhase.Windup:
+                    BeginChargeDash();
+                    break;
+                case ChargePhase.Recovery:
+                    CompleteChargeAttack();
+                    return;
+                default:
+                    return;
+            }
+        }
+    }
+
+    private void CheckForOverlappingChargeTarget()
+    {
+        if (attackHitbox == null || !attackHitbox.enabled)
+        {
+            return;
+        }
+
+        for (int index = 0; index < chargeTargetColliders.Length; index++)
+        {
+            Collider2D targetCollider = chargeTargetColliders[index];
+            if (targetCollider == null || !targetCollider.enabled || targetCollider.isTrigger)
+            {
+                continue;
+            }
+
+            ColliderDistance2D distance = attackHitbox.Distance(targetCollider);
+            if (distance.isOverlapped)
+            {
+                HandleChargeContact(targetCollider);
+                return;
+            }
+        }
+    }
+
+    private void BeginChargeDash()
+    {
+        if (!activeChargeAttack)
+        {
+            return;
+        }
+
+        if (chargeSpeed <= 0f)
+        {
+            BeginChargeRecovery();
+            return;
+        }
+
+        chargePhase = ChargePhase.Dash;
+        chargePhaseRemaining = 0f;
+        if (animator != null)
+        {
+            animator.speed = originalAnimatorSpeed * Mathf.Max(1f, chargeAnimatorSpeedMultiplier);
+            animator.SetBool(ChargeWindupParameter, false);
+            animator.SetBool(ChargeDashParameter, true);
+            animator.SetBool(WalkingParameter, false);
+            animator.SetBool(ChasingParameter, false);
+        }
+
+        movement.StartAttackCharge(chargeSpeed);
+        attackHitbox.enabled = true;
+        if (movement.HasWallContactInFront())
+        {
+            chargeHitWall = true;
+            StopChargeAgainstWall();
+        }
+    }
+
+    private void BeginChargeRecovery()
+    {
+        if (!activeChargeAttack)
+        {
+            return;
+        }
+
+        DisableAttackHitbox();
+        if (animator != null)
+        {
+            animator.speed = originalAnimatorSpeed;
+            animator.SetBool(ChargeWindupParameter, false);
+            animator.SetBool(ChargeDashParameter, false);
+            animator.SetBool(WalkingParameter, false);
+            animator.SetBool(ChasingParameter, false);
+        }
+
+        if (movement != null)
+        {
+            movement.StopAttackLunge();
+        }
+
+        chargePhase = ChargePhase.Recovery;
+        chargePhaseRemaining = Mathf.Max(0f, chargeRecoveryDuration);
+        if (chargePhaseRemaining <= 0f)
+        {
+            CompleteChargeAttack();
+        }
+    }
+
+    private void CompleteChargeAttack()
+    {
+        bool hitWall = chargeHitWall;
+        bool shouldKillAfterRecovery = activeFinalCharge || hitWall;
+        FinishAttackInternal();
+        if (shouldKillAfterRecovery && health != null && !health.IsDead)
+        {
+            float lethalDamage = Mathf.Max(health.CurrentHealth, health.MaximumHealth);
+            int facingSign = movement != null && movement.FacingDirection < 0 ? -1 : 1;
+            Vector2 hitDirection = hitWall ? Vector2.left * facingSign : Vector2.right * facingSign;
+            Vector2 hitPoint = headBone != null ? headBone.position : transform.position;
+            float impactPower = hitWall ? wallImpactDeathImpulseMultiplier : 1f;
+            health.ReceiveDamage(lethalDamage, hitPoint, hitDirection, impactPower);
+        }
+    }
+
     private void HandleDeath()
     {
         CancelAttack();
@@ -327,10 +780,29 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
 
     private void CancelAttack()
     {
+        bool interruptedFinalCharge = activeChargeAttack && activeFinalCharge;
+        if (interruptedFinalCharge && (health == null || !health.IsDead))
+        {
+            finalChargePending = true;
+        }
+
         DisableAttackHitbox();
         attackInProgress = false;
+        activeChargeAttack = false;
+        activeFinalCharge = false;
+        chargeHitWall = false;
+        chargePhase = ChargePhase.None;
+        chargePhaseRemaining = 0f;
         isCoolingDown = false;
+        if (animator != null)
+        {
+            animator.speed = originalAnimatorSpeed;
+            animator.SetBool(ChargeWindupParameter, false);
+            animator.SetBool(ChargeDashParameter, false);
+        }
+
         hitTargets.Clear();
+        chargeKnockbackTargets.Clear();
 
         if (animator != null)
         {
@@ -339,6 +811,8 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
 
         if (movement != null)
         {
+            movement.StopAttackLunge();
+            movement.SetAttackFacingLocked(false);
             movement.SetAttackPaused(false);
         }
 

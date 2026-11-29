@@ -20,6 +20,21 @@ public sealed class EnemyArmDismemberment2D : MonoBehaviour, IHitRegionDamageRec
     private const float DefaultMinimumSpinImpulse = 0.6f;
     private const float DefaultMaximumSpinImpulse = 1.5f;
     private const float DefaultDetachedLifetime = 12f;
+    private const string HeldWeaponObjectName = "Axe";
+    private const float MinimumHitDirectionSqrMagnitude = 0.0001f;
+    private const float DefaultWeaponDropImpulse = 0.4f;
+    private const float DefaultWeaponDropUpwardBias = 0.45f;
+    private const float DefaultWeaponDropSpinImpulse = 0.08f;
+
+    [Header("Weapon drop")]
+    [Tooltip("Physics prefab spawned from the hand when its held weapon arm is detached.")]
+    [SerializeField] private GameObject weaponDropPrefab;
+    [Tooltip("Impulse that knocks the weapon away from the dismemberment impact.")]
+    [SerializeField, Min(0f)] private float weaponDropImpulse = DefaultWeaponDropImpulse;
+    [Tooltip("Small upward bias so the weapon visibly falls away from the hand.")]
+    [SerializeField, Range(0f, 1f)] private float weaponDropUpwardBias = DefaultWeaponDropUpwardBias;
+    [Tooltip("Maximum random angular impulse applied as the weapon leaves the hand.")]
+    [SerializeField, Min(0f)] private float weaponDropSpinImpulse = DefaultWeaponDropSpinImpulse;
 
     [Header("Detached limb physics")]
     [Tooltip("Impulse applied away from the hit when an arm separates.")]
@@ -118,6 +133,8 @@ public sealed class EnemyArmDismemberment2D : MonoBehaviour, IHitRegionDamageRec
             return;
         }
 
+        DropHeldWeapon(handBone, hitDirection);
+
         EnemyLimbCondition2D.Limb limb = isLeftArm ? EnemyLimbCondition2D.Limb.LeftArm : EnemyLimbCondition2D.Limb.RightArm;
         // EnemyLimbVisuals2D enables the authored replacement-part GameObject when this loss is recorded.
 
@@ -140,5 +157,48 @@ public sealed class EnemyArmDismemberment2D : MonoBehaviour, IHitRegionDamageRec
         {
             limbCondition.RecordLimbLoss(limb);
         }
+    }
+
+    private void DropHeldWeapon(Transform handBone, Vector2 hitDirection)
+    {
+        Transform heldWeapon = handBone.Find(HeldWeaponObjectName);
+        if (heldWeapon == null)
+        {
+            return;
+        }
+
+        Vector3 spawnPosition = heldWeapon.position;
+        Quaternion spawnRotation = heldWeapon.rotation;
+        if (weaponDropPrefab == null)
+        {
+            heldWeapon.gameObject.SetActive(false);
+            Debug.LogWarning($"{nameof(EnemyArmDismemberment2D)} on '{name}' hid the held weapon, but no weapon drop prefab is assigned.", this);
+            return;
+        }
+
+        GameObject droppedWeapon = Instantiate(weaponDropPrefab, spawnPosition, spawnRotation);
+        heldWeapon.gameObject.SetActive(false);
+
+        Rigidbody2D droppedWeaponBody = droppedWeapon.GetComponent<Rigidbody2D>();
+        if (droppedWeaponBody == null)
+        {
+            Debug.LogError($"The weapon drop prefab '{weaponDropPrefab.name}' requires a Rigidbody2D.", weaponDropPrefab);
+            Destroy(droppedWeapon);
+            return;
+        }
+
+        Vector2 directionAwayFromHit = hitDirection.sqrMagnitude > MinimumHitDirectionSqrMagnitude
+            ? -hitDirection.normalized
+            : Vector2.up;
+        Vector2 launchDirection = (directionAwayFromHit + Vector2.up * weaponDropUpwardBias).normalized;
+        if (launchDirection.sqrMagnitude <= MinimumHitDirectionSqrMagnitude)
+        {
+            launchDirection = Vector2.up;
+        }
+
+        droppedWeaponBody.AddForce(launchDirection * weaponDropImpulse, ForceMode2D.Impulse);
+        droppedWeaponBody.AddTorque(
+            Random.Range(-weaponDropSpinImpulse, weaponDropSpinImpulse),
+            ForceMode2D.Impulse);
     }
 }

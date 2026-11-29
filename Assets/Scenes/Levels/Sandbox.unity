@@ -2041,6 +2041,9 @@ MonoBehaviour:
   whatIsWall:
     serializedVersion: 2
     m_Bits: 1280
+  enemyOverlapPushStrength: 0.4
+  enemyOverlapSeparationSkin: 0.12
+  enemyPassThroughSpeedMultiplier: 0.85
 --- !u!114 &930068574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3846,6 +3849,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: EnemyHuman
       objectReference: {fileID: 0}
+    - target: {fileID: 551466357652266556, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.03500624
+      objectReference: {fileID: 0}
+    - target: {fileID: 551466357652266556, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.99938715
+      objectReference: {fileID: 0}
+    - target: {fileID: 551466357652266556, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 32.404
+      objectReference: {fileID: 0}
     - target: {fileID: 1331810157638377508, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -3974,6 +3989,14 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7812453904079450842, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_Size.x
+      value: 0.12521935
+      objectReference: {fileID: 0}
+    - target: {fileID: 7812453904079450842, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_Offset.x
+      value: -0.1685667
+      objectReference: {fileID: 0}
     - target: {fileID: 9009041904933193828, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -3999,7 +4022,8 @@ PrefabInstance:
       value: -91.19
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 2656475301970472893, guid: 9976b1b175f109b438e55965077196fd, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 4243305650035903749, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       insertIndex: -1

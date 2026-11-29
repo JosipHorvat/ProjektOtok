@@ -76,8 +76,12 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
     private bool isChasing;
     private bool isStaggered;
     private bool isAttackPaused;
+    private bool isFacingLocked;
+    private bool isAttackFacingLocked;
     private float attackLungeRemainingTime;
     private float attackLungeSpeed;
+    private bool isAttackChargeActive;
+    private bool wasAttackChargeGrounded;
     private Transform chaseTarget;
     private float movementSlowMultiplier = 1f;
     private float movementSpeedMultiplier = 1f;
@@ -85,6 +89,9 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
     private float limbMovementMultiplier = 1f;
     private bool hasWarnedMissingBody;
     private bool hasWarnedMissingVisualRoot;
+
+    /// <summary>Raised when the enemy's Rigidbody2D collides with a collider on its configured wall layers.</summary>
+    public event System.Action<Collider2D> WallContact;
 
     /// <summary>The enemy's current horizontal facing direction.</summary>
     public int FacingDirection => directionSign;
@@ -231,7 +238,32 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         if (isAttackPaused)
         {
             Vector2 pausedVelocity = body.linearVelocity;
-            if (attackLungeRemainingTime > 0f)
+            if (isAttackChargeActive)
+            {
+                bool isChargeGrounded = TryGetGroundHit(0f, out RaycastHit2D chargeGroundHit)
+                    && IsGroundedAt(chargeGroundHit);
+                RaycastHit2D chargeSlopeHit = default;
+                bool canFollowChargeSlope = isChargeGrounded
+                    && TryGetGroundHit(groundProbeForwardDistance, out chargeSlopeHit)
+                    && IsWalkableSlope(chargeGroundHit.normal)
+                    && IsWalkableSlope(chargeSlopeHit.normal);
+                if (canFollowChargeSlope)
+                {
+                    Vector2 chargeSlopeTangent = new Vector2(chargeSlopeHit.normal.y, -chargeSlopeHit.normal.x).normalized;
+                    pausedVelocity = chargeSlopeTangent * (directionSign * attackLungeSpeed);
+                }
+                else
+                {
+                    pausedVelocity.x = directionSign * attackLungeSpeed;
+                    if (isChargeGrounded || wasAttackChargeGrounded)
+                    {
+                        pausedVelocity.y = 0f;
+                    }
+                }
+
+                wasAttackChargeGrounded = isChargeGrounded;
+            }
+            else if (attackLungeRemainingTime > 0f)
             {
                 float lungeStepDuration = Mathf.Min(Time.fixedDeltaTime, attackLungeRemainingTime);
                 pausedVelocity.x = directionSign * attackLungeSpeed * (lungeStepDuration / Time.fixedDeltaTime);
@@ -269,7 +301,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
             }
 
             int targetDirection = horizontalDistanceToTarget > 0f ? 1 : -1;
-            if (targetDirection != directionSign)
+            if (!isFacingLocked && targetDirection != directionSign)
             {
                 directionSign = targetDirection;
                 ApplyFacing();
@@ -344,10 +376,10 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         FaceTarget(target);
     }
 
-    /// <summary>Faces a target horizontally without changing the current movement state.</summary>
+    /// <summary>Faces a target horizontally unless the current attack animation has locked the facing direction.</summary>
     public void FaceTarget(Transform target)
     {
-        if (target == null)
+        if (target == null || isAttackFacingLocked || isFacingLocked)
         {
             return;
         }
@@ -366,11 +398,29 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         }
     }
 
+    /// <summary>Locks the current visual facing direction, such as when the enemy dies.</summary>
+    public void LockFacing()
+    {
+        isFacingLocked = true;
+    }
+
+    /// <summary>Locks facing during the attack animation and tracks the chase target again when unlocked.</summary>
+    public void SetAttackFacingLocked(bool locked)
+    {
+        isAttackFacingLocked = locked;
+        if (!locked && isChasing && chaseTarget != null)
+        {
+            FaceTarget(chaseTarget);
+        }
+    }
+
     /// <summary>Pauses horizontal movement while the attack animation plays, preserving vertical physics.</summary>
     public void SetAttackPaused(bool paused)
     {
         bool wasAttackPaused = isAttackPaused;
         isAttackPaused = paused;
+        isAttackChargeActive = false;
+        wasAttackChargeGrounded = false;
         attackLungeRemainingTime = 0f;
         attackLungeSpeed = 0f;
         if (body == null || (!paused && !wasAttackPaused))
@@ -391,15 +441,31 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
             return;
         }
 
+        isAttackChargeActive = false;
         attackLungeRemainingTime = duration;
         attackLungeSpeed = distance / duration;
     }
 
-    /// <summary>Stops an active attack lunge without changing the enemy's vertical velocity.</summary>
+    /// <summary>Starts continuous horizontal charge movement while attack movement is paused.</summary>
+    /// <param name="speed">Horizontal charge speed in world units per second.</param>
+    public void StartAttackCharge(float speed)
+    {
+        if (!isAttackPaused || body == null || speed <= 0f)
+        {
+            return;
+        }
+
+        attackLungeRemainingTime = 0f;
+        attackLungeSpeed = speed;
+        isAttackChargeActive = true;
+    }
+
+    /// <summary>Stops an active attack lunge or charge without changing the enemy's vertical velocity.</summary>
     public void StopAttackLunge()
     {
         attackLungeRemainingTime = 0f;
         attackLungeSpeed = 0f;
+        isAttackChargeActive = false;
         if (body == null || !isAttackPaused)
         {
             return;
@@ -447,6 +513,11 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
     /// <summary>Reverses patrol direction and flips only the assigned visual root.</summary>
     public void TurnAround()
     {
+        if (isFacingLocked)
+        {
+            return;
+        }
+
         directionSign = -directionSign;
         ApplyFacing();
     }
@@ -522,10 +593,57 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         return Vector2.Angle(surfaceNormal, Vector2.up) <= maximumWalkableSlopeAngle;
     }
 
-    private bool HasWallInFront()
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        Collider2D contactedCollider = collision.collider;
+        if (contactedCollider == null)
+        {
+            return;
+        }
+
+        int contactedLayerMask = 1 << contactedCollider.gameObject.layer;
+        if ((GetWallLayerMask().value & contactedLayerMask) != 0)
+        {
+            WallContact?.Invoke(contactedCollider);
+        }
+    }
+
+    /// <summary>Returns whether a wall on the configured wall layers is immediately ahead in the current facing direction.</summary>
+    public bool HasWallInFront()
     {
         int facingDirection = directionSign == 0 ? (startMovingRight ? 1 : -1) : directionSign;
         return TryGetWallHit(facingDirection, out _);
+    }
+
+    /// <summary>Returns whether the enemy's main collider is touching or within a small contact distance of a wall.</summary>
+    public bool HasWallContactInFront()
+    {
+        if (groundCollider == null)
+        {
+            return false;
+        }
+
+        LayerMask layersToCheck = GetWallLayerMask();
+        if (layersToCheck.value == 0)
+        {
+            return false;
+        }
+
+        ContactFilter2D filter = new ContactFilter2D();
+        filter.SetLayerMask(layersToCheck);
+        filter.useTriggers = false;
+        Vector2 direction = Vector2.right * directionSign;
+        int hitCount = groundCollider.Cast(direction, filter, probeHits, 0.03f);
+        for (int index = 0; index < hitCount; index++)
+        {
+            RaycastHit2D hit = probeHits[index];
+            if (hit.collider != null && !IsOwnCollider(hit.collider))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool TryGetWallHit(int facingDirection, out RaycastHit2D wallHit)
@@ -635,7 +753,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
 
     private void ApplyFacing()
     {
-        if (visualRoot == null)
+        if (visualRoot == null || isFacingLocked)
         {
             return;
         }

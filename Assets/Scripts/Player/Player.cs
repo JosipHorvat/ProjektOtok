@@ -31,6 +31,11 @@ public class Player : MonoBehaviour
     private const float MaximumGroundingDownwardSpeed = 0.1f;
     private const int GroundContactLossGraceSteps = 1;
     private const int GroundProbeCapacity = 16;
+    private const int EnemyOverlapCapacity = 16;
+    private const string EnemyLayerName = "Enemy";
+    private const float EnemyResistanceTransitionSpeed = 8f;
+    private const float MinimumEnemyOverlapDepth = 0.001f;
+    private const float MaximumEnemyOverlapCorrectionPerStep = 0.015f;
 
     #endregion
 
@@ -159,6 +164,14 @@ public class Player : MonoBehaviour
     public float wallCheckDistance = 0.5f;
     public LayerMask whatIsWall;
 
+    [Header("Enemy Separation")]
+    [Tooltip("Fraction of player-enemy overlap corrected each physics step. Lower values allow smoother pass-through; 1 fully separates immediately.")]
+    [SerializeField, Range(0f, 1f)] private float enemyOverlapPushStrength = 0.5f;
+    [Tooltip("Small clearance kept after nudging the player out of an enemy.")]
+    [SerializeField, Min(0f)] private float enemyOverlapSeparationSkin = 0.02f;
+    [Tooltip("Horizontal movement multiplier while pressing into an overlapping enemy. Lower values make it harder to force through; 1 keeps normal speed.")]
+    [SerializeField, Range(0.1f, 1f)] private float enemyPassThroughSpeedMultiplier = 0.85f;
+
     #endregion
 
     #region Runtime State
@@ -174,6 +187,10 @@ public class Player : MonoBehaviour
     private GroundInfo currentGroundInfo;
     private int groundContactLossSteps;
     private readonly RaycastHit2D[] groundProbeHits = new RaycastHit2D[GroundProbeCapacity];
+    private readonly Collider2D[] enemyOverlapResults = new Collider2D[EnemyOverlapCapacity];
+    private int enemyLayerMask;
+    private bool isPushingIntoEnemy;
+    private float enemyResistanceBlend;
     private Vector2 previousMotorTangent = Vector2.right;
     private bool hasGroundMotorVelocity;
     private bool hasWalkPlaybackSpeedAnimatorParameter;
@@ -214,6 +231,8 @@ public class Player : MonoBehaviour
             {
                 movementInput.x *= CommittedMeleeMovementMultiplier;
             }
+
+            movementInput.x *= Mathf.Lerp(1f, enemyPassThroughSpeedMultiplier, enemyResistanceBlend);
 
             return movementInput;
         }
@@ -264,6 +283,8 @@ public class Player : MonoBehaviour
     {
         InitializeStates();
         CacheComponents();
+        int enemyLayer = LayerMask.NameToLayer(EnemyLayerName);
+        enemyLayerMask = enemyLayer >= 0 ? 1 << enemyLayer : 0;
 
         rb.gravityScale = 0f;
     }
@@ -290,6 +311,86 @@ public class Player : MonoBehaviour
         ResolveGroundedState();
 
         stateMachine.CurrentState?.FixedUpdate();
+        ResolveEnemyOverlap();
+        float targetResistanceBlend = isPushingIntoEnemy ? 1f : 0f;
+        enemyResistanceBlend = Mathf.MoveTowards(
+            enemyResistanceBlend,
+            targetResistanceBlend,
+            EnemyResistanceTransitionSpeed * Time.fixedDeltaTime);
+    }
+
+    private void ResolveEnemyOverlap()
+    {
+        isPushingIntoEnemy = false;
+        if (capsuleCollider == null || rb == null || enemyLayerMask == 0 || enemyOverlapPushStrength <= 0f)
+        {
+            return;
+        }
+
+        ContactFilter2D contactFilter = new ContactFilter2D();
+        contactFilter.SetLayerMask(enemyLayerMask);
+        contactFilter.useTriggers = false;
+        int overlapCount = Physics2D.OverlapCollider(capsuleCollider, contactFilter, enemyOverlapResults);
+        float deepestOverlap = MinimumEnemyOverlapDepth;
+        Vector2 correction = Vector2.zero;
+
+        for (int index = 0; index < overlapCount; index++)
+        {
+            Collider2D enemyCollider = enemyOverlapResults[index];
+            if (enemyCollider == null || !enemyCollider.enabled || enemyCollider == capsuleCollider)
+            {
+                continue;
+            }
+
+            EnemyHealth enemyHealth = enemyCollider.GetComponentInParent<EnemyHealth>();
+            if (enemyHealth == null
+                || enemyHealth.IsDead
+                || enemyCollider.attachedRigidbody != enemyHealth.GetComponent<Rigidbody2D>())
+            {
+                continue;
+            }
+
+            ColliderDistance2D overlap = capsuleCollider.Distance(enemyCollider);
+            if (!overlap.isOverlapped
+                || float.IsNaN(overlap.distance)
+                || float.IsInfinity(overlap.distance)
+                || overlap.normal.sqrMagnitude <= Mathf.Epsilon)
+            {
+                continue;
+            }
+
+            Vector2 separationDirection = overlap.normal;
+            Vector2 centerSeparation = capsuleCollider.bounds.center - enemyCollider.bounds.center;
+            if (centerSeparation.sqrMagnitude > Mathf.Epsilon
+                && Vector2.Dot(separationDirection, centerSeparation) < 0f)
+            {
+                separationDirection = -separationDirection;
+            }
+
+            float horizontalInput = InputReader != null ? InputReader.MoveInput.x : 0f;
+            if (Mathf.Abs(horizontalInput) > MinimumInput
+                && horizontalInput * separationDirection.x < 0f)
+            {
+                isPushingIntoEnemy = true;
+            }
+
+            float overlapDepth = -overlap.distance;
+            if (overlapDepth <= deepestOverlap)
+            {
+                continue;
+            }
+
+            deepestOverlap = overlapDepth;
+            float correctionDistance = Mathf.Min(
+                (overlapDepth + enemyOverlapSeparationSkin) * enemyOverlapPushStrength,
+                MaximumEnemyOverlapCorrectionPerStep);
+            correction = separationDirection * correctionDistance;
+        }
+
+        if (correction != Vector2.zero)
+        {
+            rb.position += correction;
+        }
     }
 
     #endregion

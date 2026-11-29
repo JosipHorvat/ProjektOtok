@@ -83,6 +83,7 @@ public sealed class EnemyDeathHandler : MonoBehaviour
 
         if (movement != null)
         {
+            movement.LockFacing();
             movement.enabled = false;
         }
 
