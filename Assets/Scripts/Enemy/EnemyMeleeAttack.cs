@@ -19,6 +19,7 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private const float DefaultNoArmsCooldownMultiplier = 1.5f;
     private const float MinimumHitDirectionSqrMagnitude = 0.0001f;
     private const float DefaultChargeAnimatorSpeedMultiplier = 1.25f;
+    private const int AttackHitboxOverlapCapacity = 32;
 
     private enum ChargePhase
     {
@@ -81,6 +82,7 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
 
     private readonly HashSet<IDamageable2D> hitTargets = new HashSet<IDamageable2D>();
     private readonly HashSet<Transform> chargeKnockbackTargets = new HashSet<Transform>();
+    private readonly Collider2D[] attackHitboxOverlapResults = new Collider2D[AttackHitboxOverlapCapacity];
     private Collider2D[] chargeTargetColliders = new Collider2D[0];
     private EnemyPatrolMovement movement;
     private EnemyPatrolStateMachine stateMachine;
@@ -140,6 +142,7 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         {
             attackHitbox.isTrigger = true;
             attackHitbox.enabled = false;
+            ConfigureAttackHitboxPlayerCollision();
         }
 
         if ((animator == null || attackHitbox == null || movement == null || stateMachine == null || playerDetector == null)
@@ -148,6 +151,21 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
             Debug.LogWarning($"{nameof(EnemyMeleeAttack)} on '{name}' requires an Animator, BoxCollider2D, patrol movement, state machine, and player detector.", this);
             hasWarnedMissingSetup = true;
         }
+    }
+
+    private void ConfigureAttackHitboxPlayerCollision()
+    {
+        int playerLayer = LayerMask.NameToLayer("Player");
+        if (playerLayer < 0)
+        {
+            Debug.LogWarning($"{nameof(EnemyMeleeAttack)} on '{name}' cannot include the Player layer because it is not defined.", this);
+            return;
+        }
+
+        LayerMask includedLayers = attackHitbox.includeLayers;
+        includedLayers |= 1 << playerLayer;
+        attackHitbox.includeLayers = includedLayers;
+        attackHitbox.layerOverridePriority = Mathf.Max(attackHitbox.layerOverridePriority, 1);
     }
 
     private void OnEnable()
@@ -206,6 +224,40 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         if (health != null)
         {
             health.Died -= HandleDeath;
+        }
+
+    }
+
+    private void FixedUpdate()
+    {
+        if (!attackInProgress || activeChargeAttack || attackHitbox == null || !attackHitbox.enabled)
+        {
+            return;
+        }
+
+        ApplyDamageToCurrentOverlaps();
+    }
+
+    private void ApplyDamageToCurrentOverlaps()
+    {
+        if (attackHitbox == null || !attackHitbox.enabled || activeChargeAttack)
+        {
+            return;
+        }
+
+        ContactFilter2D contactFilter = new ContactFilter2D();
+        contactFilter.useTriggers = true;
+        Physics2D.SyncTransforms();
+        int overlapCount = Physics2D.OverlapCollider(attackHitbox, contactFilter, attackHitboxOverlapResults);
+        for (int index = 0; index < overlapCount; index++)
+        {
+            Collider2D other = attackHitboxOverlapResults[index];
+            if (other == null || other.transform.root == transform.root)
+            {
+                continue;
+            }
+
+            ApplyAxeDamageToCollider(other);
         }
     }
 
@@ -389,6 +441,7 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
             && (characterStagger == null || !characterStagger.IsStaggered))
         {
             attackHitbox.enabled = true;
+            ApplyDamageToCurrentOverlaps();
         }
     }
 
@@ -418,19 +471,37 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
             return;
         }
 
-        MonoBehaviour[] targetComponents = other.GetComponentsInParent<MonoBehaviour>();
-        for (int i = 0; i < targetComponents.Length; i++)
+        ApplyAxeDamageToCollider(other);
+    }
+
+    private void ApplyAxeDamageToCollider(Collider2D other)
+    {
+        if (other == null || other.transform.root == transform.root)
         {
-            IDamageable2D damageable = targetComponents[i] as IDamageable2D;
-            if (damageable == null || !hitTargets.Add(damageable))
+            return;
+        }
+
+        MonoBehaviour[] targetComponents = other.GetComponentsInParent<MonoBehaviour>();
+        for (int index = 0; index < targetComponents.Length; index++)
+        {
+            if (!(targetComponents[index] is IDamageable2D damageable) || !hitTargets.Add(damageable))
             {
                 continue;
             }
 
             Vector2 hitPoint = other.ClosestPoint(transform.position);
-            Vector2 hitDirection = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
+            Vector2 hitDirection = (Vector2)other.transform.position - (Vector2)transform.position;
+            if (hitDirection.sqrMagnitude <= MinimumHitDirectionSqrMagnitude)
+            {
+                hitDirection = Vector2.right * (movement != null && movement.FacingDirection < 0 ? -1f : 1f);
+            }
+            else
+            {
+                hitDirection.Normalize();
+            }
+
             damageable.ReceiveDamage(currentAttackDamage, hitPoint, hitDirection);
-            break;
+            return;
         }
     }
 

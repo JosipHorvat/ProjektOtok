@@ -1883,6 +1883,11 @@ GameObject:
   - component: {fileID: 930068580}
   - component: {fileID: 930068581}
   - component: {fileID: 930068582}
+  - component: {fileID: 930068583}
+  - component: {fileID: 930068584}
+  - component: {fileID: 930068585}
+  - component: {fileID: 930068586}
+  - component: {fileID: 930068587}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -2306,6 +2311,80 @@ MonoBehaviour:
   chest: {fileID: 5283110697418119746}
   maximumAimAngle: 85
   aimBlendSpeed: 540
+--- !u!114 &930068583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930068568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9a2dbe698af4c9489c97dcafe4699be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  maximumHealth: 100
+--- !u!114 &930068584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930068568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178c1abf0c590da4ba362a70479e613b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHitStagger
+  health: {fileID: 930068583}
+  player: {fileID: 930068573}
+  meleeAttackController: {fileID: 930068581}
+  staggerDuration: 0.35
+--- !u!114 &930068585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930068568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 899e74cf2ea79a04f963559c6c8c9b5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerRagdoll2D
+  deathImpulse: 8
+  maximumDeathImpulse: 10
+  upwardImpulseBias: 0.45
+  settleDuration: 0.6
+--- !u!114 &930068586
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930068568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dba39ed6343e23a4180d70674f990793, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDeathHandler
+  animator: {fileID: 7505100604846629294}
+--- !u!114 &930068587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930068568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c013c451ab81444c99969e146efe0a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterVisualFeedback
+  damageEventSource: {fileID: 930068583}
+  spriteRenderers: []
+  hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  hitFlashDuration: 0.1
 --- !u!1 &931254159
 GameObject:
   m_ObjectHideFlags: 0
@@ -3861,6 +3940,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 32.404
       objectReference: {fileID: 0}
+    - target: {fileID: 1269090287891419153, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_IncludeLayers.m_Bits
+      value: 512
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269090287891419153, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_LayerOverridePriority
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1331810157638377508, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -3940,6 +4027,14 @@ PrefabInstance:
     - target: {fileID: 4732029283281678561, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: attackRange
       value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732029283281678561, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: attackDamage
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 4732029283281678561, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: chargeDamage
+      value: 60
       objectReference: {fileID: 0}
     - target: {fileID: 4732029283281678561, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: attackCooldown

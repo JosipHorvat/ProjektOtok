@@ -29,6 +29,8 @@ public sealed class PlayerInputReader : MonoBehaviour
     private bool climbUpPressedThisFrame;
     private bool meleeAttackCommitted;
     private bool aimSourceIsGamepad;
+    private bool temporaryGameplayInputLocked;
+    private bool permanentlyGameplayInputLocked;
 
     [SerializeField]
     private bool logInputDebug = true;
@@ -277,8 +279,10 @@ public sealed class PlayerInputReader : MonoBehaviour
         inputActions.Player.Jump.WasReleasedThisFrame();
 
     private bool CanReadGameplayInput =>
-        GameManager.Instance == null ||
-        !GameManager.Instance.IsGameplayInputLocked;
+        !temporaryGameplayInputLocked &&
+        !permanentlyGameplayInputLocked &&
+        (GameManager.Instance == null ||
+         !GameManager.Instance.IsGameplayInputLocked);
 
     private bool CanUseGameplayActionInput =>
         CanReadGameplayInput &&
@@ -410,6 +414,26 @@ public sealed class PlayerInputReader : MonoBehaviour
         previousClimbInput = inputActions != null
             ? inputActions.Player.Climb.ReadValue<float>()
             : 0f;
+    }
+
+    /// <summary>Blocks player-local gameplay input without changing the global input lock or pausing.</summary>
+    public void SetTemporaryGameplayInputLocked(bool locked)
+    {
+        if (permanentlyGameplayInputLocked || temporaryGameplayInputLocked == locked)
+        {
+            return;
+        }
+
+        temporaryGameplayInputLocked = locked;
+        ClearGameplayInput();
+    }
+
+    /// <summary>Permanently blocks this player's gameplay input while leaving Pause input readable.</summary>
+    public void SetPermanentGameplayInputLocked()
+    {
+        permanentlyGameplayInputLocked = true;
+        temporaryGameplayInputLocked = false;
+        ClearGameplayInput();
     }
 
     private void UpdateAimInputSource()

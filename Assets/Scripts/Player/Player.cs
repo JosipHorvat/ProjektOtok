@@ -194,6 +194,8 @@ public class Player : MonoBehaviour
     private Vector2 previousMotorTangent = Vector2.right;
     private bool hasGroundMotorVelocity;
     private bool hasWalkPlaybackSpeedAnimatorParameter;
+    private bool isHitStaggered;
+    private bool isDeathLocked;
 
     private GroundInfo lastWalkableGroundInfo = new GroundInfo(
         false,
@@ -264,6 +266,7 @@ public class Player : MonoBehaviour
 
     public bool HasGroundContact => currentGroundInfo.HasGround;
     public bool IsGroundContactLossConfirmed => groundContactLossSteps > GroundContactLossGraceSteps;
+    public bool IsGameplayMovementLocked => isHitStaggered || isDeathLocked;
     public bool IsOnLadder => stateMachine != null && stateMachine.CurrentState == ladderState;
     public bool CanGrabAvailableLadder =>
         availableLadder != null &&
@@ -297,6 +300,11 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        if (IsGameplayMovementLocked)
+        {
+            return;
+        }
+
         stateMachine.CurrentState?.Update();
         UpdateRunAnimationSpeed();
         UpdateLocomotionAnimationSpeed();
@@ -306,6 +314,11 @@ public class Player : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (IsGameplayMovementLocked)
+        {
+            return;
+        }
+
         // Ground information is refreshed before any state physics runs.
         RefreshGroundInfo();
         ResolveGroundedState();
@@ -655,6 +668,48 @@ public class Player : MonoBehaviour
         }
 
         stateMachine.ChangeState(ladderState);
+    }
+
+    /// <summary>Temporarily interrupts movement and player-local gameplay input after a hit.</summary>
+    public void SetHitStaggered(bool staggered)
+    {
+        if (isDeathLocked || isHitStaggered == staggered)
+        {
+            return;
+        }
+
+        isHitStaggered = staggered;
+        InputReader?.SetTemporaryGameplayInputLocked(staggered);
+        if (!staggered)
+        {
+            return;
+        }
+
+        SetZeroVelocity();
+        if (stateMachine == null || stateMachine.CurrentState == null)
+        {
+            return;
+        }
+
+        PlayerState interruptState = HasGroundContact ? idleState : airState;
+        if (interruptState != null && stateMachine.CurrentState != interruptState)
+        {
+            stateMachine.ChangeState(interruptState);
+        }
+    }
+
+    /// <summary>Permanently disables player gameplay movement and input after death.</summary>
+    public void SetDeathLocked()
+    {
+        if (isDeathLocked)
+        {
+            return;
+        }
+
+        isDeathLocked = true;
+        isHitStaggered = false;
+        InputReader?.SetPermanentGameplayInputLocked();
+        SetZeroVelocity();
     }
 
     public void SetZeroVelocity() =>

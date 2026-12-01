@@ -1,0 +1,100 @@
+using System;
+using UnityEngine;
+
+/// <summary>Stores player health and publishes accepted damage and death events.</summary>
+[DisallowMultipleComponent]
+public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedbackSource, ISaveManager
+{
+    private const float DefaultMaximumHealth = 100f;
+    private const float MinimumMaximumHealth = 1f;
+
+    [Header("Health")]
+    [Tooltip("Maximum and starting health for this player instance.")]
+    [SerializeField, Min(MinimumMaximumHealth)] private float maximumHealth = DefaultMaximumHealth;
+
+    private float currentHealth;
+
+    /// <summary>The maximum health assigned to this player.</summary>
+    public float MaximumHealth => maximumHealth;
+
+    /// <summary>The player's current health.</summary>
+    public float CurrentHealth => currentHealth;
+
+    /// <summary>Whether the player has already died.</summary>
+    public bool IsDead { get; private set; }
+
+    /// <summary>Raised after health changes, with current and maximum health values.</summary>
+    public event Action<float, float> HealthChanged;
+
+    /// <summary>Raised when positive damage is accepted, before Died on a lethal hit.</summary>
+    public event Action<float, Vector2, Vector2> Damaged;
+
+    /// <summary>Raised once when health reaches zero.</summary>
+    public event Action Died;
+
+    private void Awake()
+    {
+        maximumHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth);
+        currentHealth = maximumHealth;
+        IsDead = false;
+    }
+
+    private void OnValidate()
+    {
+        maximumHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth);
+    }
+
+    /// <summary>Restores saved health, treating missing or depleted legacy/death saves as a fresh full-health player.</summary>
+    public void LoadData(GameData data)
+    {
+        if (data == null)
+        {
+            return;
+        }
+
+        maximumHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth);
+        currentHealth = data.playerCurrentHealth > 0f
+            ? Mathf.Clamp(data.playerCurrentHealth, 0f, maximumHealth)
+            : maximumHealth;
+        if (currentHealth <= 0f)
+        {
+            currentHealth = maximumHealth;
+        }
+
+        IsDead = false;
+        HealthChanged?.Invoke(currentHealth, maximumHealth);
+    }
+
+    /// <summary>Copies current player health into the active slot before JSON serialization.</summary>
+    public void SaveData(ref GameData data)
+    {
+        if (data == null)
+        {
+            data = new GameData();
+        }
+
+        data.playerCurrentHealth = IsDead || currentHealth <= 0f
+            ? maximumHealth
+            : Mathf.Clamp(currentHealth, 0f, maximumHealth);
+    }
+
+
+    /// <summary>Applies incoming damage, ignoring invalid damage and hits after death.</summary>
+    public void ReceiveDamage(float damage, Vector2 hitPoint, Vector2 hitDirection)
+    {
+        if (IsDead || damage <= 0f)
+        {
+            return;
+        }
+
+        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        HealthChanged?.Invoke(currentHealth, maximumHealth);
+        Damaged?.Invoke(damage, hitPoint, hitDirection);
+
+        if (currentHealth <= 0f)
+        {
+            IsDead = true;
+            Died?.Invoke();
+        }
+    }
+}

@@ -448,6 +448,8 @@ public sealed class IngameUIManager : MonoBehaviour
     #region Scene Availability and Input
 
     private bool gameplaySceneActive;
+    private PlayerDeathMenuController playerDeathMenuController;
+    private bool deathSequenceActive;
 
     private InputSystem_Actions inputActions;
 
@@ -464,6 +466,8 @@ public sealed class IngameUIManager : MonoBehaviour
         inputActions = new InputSystem_Actions();
         inputActions.Player.Enable();
         inventoryMenuUI = GetComponent<InventoryMenuUI>();
+        playerDeathMenuController = GetComponent<PlayerDeathMenuController>();
+        deathSequenceActive = playerDeathMenuController != null && playerDeathMenuController.IsDeathSequenceActive;
         shopMenuUI = GetComponent<ShopMenuUI>();
         workbenchMenuUI = GetComponent<WorkbenchMenuUI>();
         if (shopMenuUI == null)
@@ -486,6 +490,12 @@ public sealed class IngameUIManager : MonoBehaviour
         inputActions?.Player.Enable();
         SceneManager.sceneLoaded += HandleSceneLoaded;
         ItemPickupFeedbackUI.OpenInventoryRequested += OpenInventoryMenu;
+        if (playerDeathMenuController != null)
+        {
+            playerDeathMenuController.DeathSequenceStateChanged += HandleDeathSequenceStateChanged;
+            deathSequenceActive = playerDeathMenuController.IsDeathSequenceActive;
+        }
+
         RegisterButtonListeners();
     }
 
@@ -493,6 +503,12 @@ public sealed class IngameUIManager : MonoBehaviour
     {
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         ItemPickupFeedbackUI.OpenInventoryRequested -= OpenInventoryMenu;
+        if (playerDeathMenuController != null)
+        {
+            playerDeathMenuController.DeathSequenceStateChanged -= HandleDeathSequenceStateChanged;
+        }
+
+        deathSequenceActive = false;
         UnregisterButtonListeners();
         inputActions?.Player.Disable();
         if (Instance == this)
@@ -511,9 +527,14 @@ public sealed class IngameUIManager : MonoBehaviour
         inputActions?.Dispose();
     }
 
+    private void HandleDeathSequenceStateChanged(bool isActive)
+    {
+        deathSequenceActive = isActive;
+    }
+
     private void Update()
     {
-        if (!gameplaySceneActive || inputActions == null)
+        if (!gameplaySceneActive || inputActions == null || deathSequenceActive)
         {
             return;
         }

@@ -8,6 +8,8 @@ public sealed class GameData
     public SerializableDictionary<string, bool> completedEventIds;
     public SerializableDictionary<string, int> worldPickupQuantities;
     public SerializableDictionary<string, int> shopStockCounts;
+    /// <summary>Current player health saved with the active slot.</summary>
+    public float playerCurrentHealth;
     public InventorySaveData inventoryState;
     public int extraLifeCount;
     public int slotNumber;
@@ -24,6 +26,7 @@ public sealed class GameData
         completedEventIds = new SerializableDictionary<string, bool>();
         worldPickupQuantities = new SerializableDictionary<string, int>();
         shopStockCounts = new SerializableDictionary<string, int>();
+        playerCurrentHealth = -1f;
         inventoryState = new InventorySaveData();
         extraLifeCount = 0;
         slotNumber = 1;
