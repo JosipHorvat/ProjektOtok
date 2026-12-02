@@ -13,6 +13,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
     [SerializeField, Min(MinimumMaximumHealth)] private float maximumHealth = DefaultMaximumHealth;
 
     private float currentHealth;
+    private PlayerRagdoll2D ragdoll;
 
     /// <summary>The maximum health assigned to this player.</summary>
     public float MaximumHealth => maximumHealth;
@@ -37,6 +38,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
         maximumHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth);
         currentHealth = maximumHealth;
         IsDead = false;
+        ragdoll = GetComponent<PlayerRagdoll2D>();
     }
 
     private void OnValidate()
@@ -82,7 +84,12 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
     /// <summary>Applies incoming damage, ignoring invalid damage and hits after death.</summary>
     public void ReceiveDamage(float damage, Vector2 hitPoint, Vector2 hitDirection)
     {
-        if (IsDead || damage <= 0f)
+        if (ragdoll == null)
+        {
+            ragdoll = GetComponent<PlayerRagdoll2D>();
+        }
+
+        if (IsDead || damage <= 0f || (ragdoll != null && ragdoll.IsKnockdownActive))
         {
             return;
         }

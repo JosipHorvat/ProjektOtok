@@ -25,6 +25,7 @@ public sealed class PlayerHitStagger : MonoBehaviour
     [SerializeField, Min(MinimumStaggerDuration)] private float staggerDuration = DefaultStaggerDuration;
 
     private PlayerInputReader inputReader;
+    private PlayerRagdoll2D ragdoll;
     private Animator animator;
     private float staggerTimeRemaining;
     private float hurtAnimationTimeRemaining;
@@ -75,6 +76,14 @@ public sealed class PlayerHitStagger : MonoBehaviour
     private void Update()
     {
         float deltaTime = Time.deltaTime;
+        if (ragdoll != null && ragdoll.IsKnockdownActive)
+        {
+            staggerTimeRemaining = 0f;
+            hurtAnimationTimeRemaining = 0f;
+            SetHurtLayerWeight(0f);
+            return;
+        }
+
         if (!deathLocked && staggerTimeRemaining > 0f)
         {
             staggerTimeRemaining -= deltaTime;
@@ -122,6 +131,11 @@ public sealed class PlayerHitStagger : MonoBehaviour
         if (meleeAttackController == null)
         {
             meleeAttackController = GetComponent<PlayerMeleeAttackController>();
+        }
+
+        if (ragdoll == null)
+        {
+            ragdoll = GetComponent<PlayerRagdoll2D>();
         }
 
         CacheAnimatorReference();

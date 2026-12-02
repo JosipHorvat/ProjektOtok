@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Locks player gameplay and activates the player ragdoll once on lethal damage.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerHealth))]
-public sealed class PlayerDeathHandler : MonoBehaviour
+public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
 {
     [Header("References")]
     [Tooltip("Optional Animator on the player rig. The ragdoll handoff disables it.")]
@@ -22,6 +22,10 @@ public sealed class PlayerDeathHandler : MonoBehaviour
     private Vector2 lastHitPoint;
     private Vector2 lastHitDirection;
     private bool hasHandledDeath;
+    private bool isChargeKnockdownActive;
+    private bool playerWasEnabled;
+    private bool rootBodyWasSimulated;
+    private bool rootMovementColliderWasEnabled;
 
     private void Awake()
     {
@@ -112,6 +116,98 @@ public sealed class PlayerDeathHandler : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (isChargeKnockdownActive && ragdoll != null && !ragdoll.IsKnockdownActive)
+        {
+            RestorePlayerAfterChargeKnockdown();
+        }
+    }
+
+    /// <summary>Whether the player is currently ragdolled by a nonlethal knockdown.</summary>
+    public bool IsKnockedDown => ragdoll != null && ragdoll.IsKnockdownActive;
+
+    /// <inheritdoc />
+    public bool TryKnockdown(Vector2 hitPoint, Vector2 hitDirection, float impulse)
+    {
+        return TryBeginChargeKnockdown(hitPoint, hitDirection, impulse);
+    }
+
+    /// <summary>Temporarily gives the player rig to the ragdoll after a nonlethal heavy impact.</summary>
+    public bool TryBeginChargeKnockdown(Vector2 hitPoint, Vector2 hitDirection, float impulse = 0f)
+    {
+        CacheReferences();
+        if (hasHandledDeath || health == null || health.IsDead || ragdoll == null || ragdoll.IsKnockdownActive)
+        {
+            return false;
+        }
+
+        playerWasEnabled = player != null && player.enabled;
+        rootBodyWasSimulated = rootBody != null && rootBody.simulated;
+        rootMovementColliderWasEnabled = rootMovementCollider != null && rootMovementCollider.enabled;
+        player?.SetHitStaggered(true);
+        inputReader?.SetTemporaryGameplayInputLocked(true);
+
+        if (rootBody != null)
+        {
+            rootBody.linearVelocity = Vector2.zero;
+            rootBody.angularVelocity = 0f;
+            rootBody.simulated = false;
+        }
+
+        if (rootMovementCollider != null)
+        {
+            rootMovementCollider.enabled = false;
+        }
+
+        if (player != null)
+        {
+            player.enabled = false;
+        }
+
+        if (!ragdoll.ActivateKnockdown(hitPoint, hitDirection, impulse))
+        {
+            RestorePlayerAfterChargeKnockdown();
+            return false;
+        }
+
+        isChargeKnockdownActive = true;
+        return true;
+    }
+
+    private void RestorePlayerAfterChargeKnockdown()
+    {
+        isChargeKnockdownActive = false;
+        if (health == null || health.IsDead)
+        {
+            return;
+        }
+
+        if (rootBody != null)
+        {
+            rootBody.simulated = rootBodyWasSimulated;
+            rootBody.position = transform.position;
+            rootBody.linearVelocity = Vector2.zero;
+            rootBody.angularVelocity = 0f;
+        }
+
+        if (rootMovementCollider != null)
+        {
+            rootMovementCollider.enabled = rootMovementColliderWasEnabled;
+        }
+
+        if (player != null)
+        {
+            player.enabled = playerWasEnabled;
+            if (playerWasEnabled)
+            {
+                player.SetHitStaggered(false);
+            }
+        }
+
+        inputReader?.SetTemporaryGameplayInputLocked(false);
+    }
+
     private void HandleDamaged(float damage, Vector2 hitPoint, Vector2 hitDirection)
     {
         lastHitPoint = hitPoint;
@@ -126,6 +222,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour
         }
 
         hasHandledDeath = true;
+        isChargeKnockdownActive = false;
         inputReader?.SetPermanentGameplayInputLocked();
         player?.SetDeathLocked();
 

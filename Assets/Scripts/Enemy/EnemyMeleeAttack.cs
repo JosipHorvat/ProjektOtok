@@ -20,6 +20,10 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private const float MinimumHitDirectionSqrMagnitude = 0.0001f;
     private const float DefaultChargeAnimatorSpeedMultiplier = 1.25f;
     private const int AttackHitboxOverlapCapacity = 32;
+    private const float ChargeContactForwardReach = 1.5f;
+    private const float ChargeContactBackReach = 0.3f;
+    private const float ChargeContactBottomMargin = 0.1f;
+    private const float ChargeContactHeight = 2f;
 
     private enum ChargePhase
     {
@@ -71,6 +75,8 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     [SerializeField, Min(0f)] private float chargeDamage = 20f;
     [Tooltip("Impulse applied to a contacted target's attached Rigidbody2D during a bull rush.")]
     [SerializeField, Min(0f)] private float chargeKnockback = 5f;
+    [Tooltip("Seconds the enemy keeps charging after launching the player before it gives up if no wall is reached.")]
+    [SerializeField, Min(0f)] private float chargePostHitMaximumDuration = 2f;
 
     [Header("References")]
     [Tooltip("Animator on this GameObject or a child. Automatically cached when left empty.")]
@@ -84,6 +90,7 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private readonly HashSet<Transform> chargeKnockbackTargets = new HashSet<Transform>();
     private readonly Collider2D[] attackHitboxOverlapResults = new Collider2D[AttackHitboxOverlapCapacity];
     private Collider2D[] chargeTargetColliders = new Collider2D[0];
+    private Player chargeTargetPlayer;
     private EnemyPatrolMovement movement;
     private EnemyPatrolStateMachine stateMachine;
     private EnemyPlayerDetector playerDetector;
@@ -95,7 +102,10 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     private float effectiveCooldownMultiplier = 1f;
     private float currentAttackDamage;
     private float chargePhaseRemaining;
+    private float chargePostHitElapsed;
     private float originalAnimatorSpeed = 1f;
+    private bool chargeHitPlayer;
+    private bool chargePlayerCollisionIgnored;
     private bool attackInProgress;
     private bool isCoolingDown;
     private bool activeChargeAttack;
@@ -525,27 +535,71 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
             hitDirection.Normalize();
         }
 
-        if (targetBody != null && chargeKnockback > 0f)
+        Player playerTarget = other.GetComponentInParent<Player>();
+        if (targetBody != null && chargeKnockback > 0f && playerTarget == null)
         {
             targetBody.AddForce(hitDirection * chargeKnockback, ForceMode2D.Impulse);
         }
 
-        MonoBehaviour[] targetComponents = other.GetComponentsInParent<MonoBehaviour>();
-        for (int i = 0; i < targetComponents.Length; i++)
+        IDamageable2D damageable = playerTarget != null
+            ? playerTarget.GetComponent<PlayerHealth>()
+            : null;
+        if (damageable == null)
         {
-            IDamageable2D damageable = targetComponents[i] as IDamageable2D;
-            if (damageable == null || !hitTargets.Add(damageable))
+            MonoBehaviour[] targetComponents = other.GetComponentsInParent<MonoBehaviour>();
+            for (int i = 0; i < targetComponents.Length; i++)
             {
-                continue;
+                if (targetComponents[i] is IDamageable2D candidateDamageable)
+                {
+                    damageable = candidateDamageable;
+                    break;
+                }
             }
-
-            damageable.ReceiveDamage(currentAttackDamage, hitPoint, hitDirection);
-            break;
         }
 
-        if (other.GetComponentInParent<Player>() != null)
+        if (damageable != null && hitTargets.Add(damageable))
         {
-            BeginChargeRecovery();
+            damageable.ReceiveDamage(currentAttackDamage, hitPoint, hitDirection);
+        }
+
+        if (playerTarget != null)
+        {
+            PlayerHealth playerHealth = playerTarget.GetComponent<PlayerHealth>();
+            IKnockdownReceiver2D knockdownReceiver = playerTarget.GetComponent<IKnockdownReceiver2D>();
+            if ((playerHealth == null || !playerHealth.IsDead) && knockdownReceiver != null)
+            {
+                // Launch the player along the charge direction so the enemy runs through while they fly ahead.
+                float chargeFacingSign = movement != null && movement.FacingDirection < 0 ? -1f : 1f;
+                knockdownReceiver.TryKnockdown(hitPoint, Vector2.right * chargeFacingSign, 0f);
+            }
+
+            chargeHitPlayer = true;
+            chargePostHitElapsed = 0f;
+            SetChargePlayerCollisionIgnored(true);
+        }
+    }
+
+    private void SetChargePlayerCollisionIgnored(bool ignored)
+    {
+        if (ignored == chargePlayerCollisionIgnored)
+        {
+            return;
+        }
+
+        chargePlayerCollisionIgnored = ignored;
+        Transform enemyRoot = movement != null ? movement.transform : transform.root;
+        Collider2D[] ownColliders = enemyRoot.GetComponentsInChildren<Collider2D>(true);
+        for (int ownIndex = 0; ownIndex < ownColliders.Length; ownIndex++)
+        {
+            for (int targetIndex = 0; targetIndex < chargeTargetColliders.Length; targetIndex++)
+            {
+                Collider2D ownCollider = ownColliders[ownIndex];
+                Collider2D targetCollider = chargeTargetColliders[targetIndex];
+                if (ownCollider != null && targetCollider != null && ownCollider != targetCollider)
+                {
+                    Physics2D.IgnoreCollision(ownCollider, targetCollider, ignored);
+                }
+            }
         }
     }
 
@@ -585,6 +639,8 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         isCoolingDown = Time.time < nextAttackTime;
         hitTargets.Clear();
         chargeKnockbackTargets.Clear();
+        SetChargePlayerCollisionIgnored(false);
+        chargeHitPlayer = false;
 
         if (TryStartPendingFinalCharge())
         {
@@ -640,8 +696,11 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         movement.SetAttackPaused(true);
         hitTargets.Clear();
         chargeKnockbackTargets.Clear();
+        chargeTargetPlayer = target.GetComponentInParent<Player>();
         chargeTargetColliders = target.root.GetComponentsInChildren<Collider2D>();
         chargeHitWall = false;
+        chargeHitPlayer = false;
+        chargePostHitElapsed = 0f;
         attackInProgress = true;
         activeChargeAttack = true;
         activeFinalCharge = isFinalCharge;
@@ -705,6 +764,17 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
     {
         if (chargePhase == ChargePhase.Dash)
         {
+            if (TryHandleChargePlayerOverlap())
+            {
+                return;
+            }
+
+            CheckForOverlappingChargeTarget();
+            if (!attackInProgress || chargePhase != ChargePhase.Dash)
+            {
+                return;
+            }
+
             if (movement != null && movement.HasWallContactInFront())
             {
                 chargeHitWall = true;
@@ -712,7 +782,15 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
                 return;
             }
 
-            CheckForOverlappingChargeTarget();
+            if (chargeHitPlayer)
+            {
+                chargePostHitElapsed += Time.deltaTime;
+                if (chargePostHitElapsed >= chargePostHitMaximumDuration)
+                {
+                    BeginChargeRecovery();
+                }
+            }
+
             return;
         }
 
@@ -741,9 +819,46 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         }
     }
 
+    private bool TryHandleChargePlayerOverlap()
+    {
+        if (chargeTargetPlayer == null || chargeHitPlayer)
+        {
+            return false;
+        }
+
+        Collider2D playerCollider = chargeTargetPlayer.BodyCollider;
+        if (playerCollider == null || !playerCollider.enabled || playerCollider.isTrigger)
+        {
+            return false;
+        }
+
+        // Rig-independent reach box measured from the enemy root, so contact does not rely on the animated hitbox collider.
+        Transform enemyRoot = movement != null ? movement.transform : transform.root;
+        float facingSign = movement != null && movement.FacingDirection < 0 ? -1f : 1f;
+        float forwardEdge = enemyRoot.position.x + facingSign * ChargeContactForwardReach;
+        float backEdge = enemyRoot.position.x - facingSign * ChargeContactBackReach;
+        float reachMinX = Mathf.Min(forwardEdge, backEdge);
+        float reachMaxX = Mathf.Max(forwardEdge, backEdge);
+        float reachMinY = enemyRoot.position.y - ChargeContactBottomMargin;
+        float reachMaxY = enemyRoot.position.y + ChargeContactHeight;
+        Bounds playerBounds = playerCollider.bounds;
+        bool overlapsReach = playerBounds.max.x >= reachMinX
+            && playerBounds.min.x <= reachMaxX
+            && playerBounds.max.y >= reachMinY
+            && playerBounds.min.y <= reachMaxY;
+        bool overlapsHitbox = attackHitbox != null && attackHitbox.enabled && attackHitbox.bounds.Intersects(playerBounds);
+        if (!overlapsReach && !overlapsHitbox)
+        {
+            return false;
+        }
+
+        HandleChargeContact(playerCollider);
+        return true;
+    }
+
     private void CheckForOverlappingChargeTarget()
     {
-        if (attackHitbox == null || !attackHitbox.enabled)
+        if (chargeHitPlayer || attackHitbox == null || !attackHitbox.enabled)
         {
             return;
         }
@@ -874,6 +989,8 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
 
         hitTargets.Clear();
         chargeKnockbackTargets.Clear();
+        SetChargePlayerCollisionIgnored(false);
+        chargeHitPlayer = false;
 
         if (animator != null)
         {
