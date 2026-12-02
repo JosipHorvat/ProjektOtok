@@ -5,7 +5,11 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerHealth))]
 public sealed class PlayerHitStagger : MonoBehaviour
 {
-    private const float DefaultStaggerDuration = 0.35f;
+    private const string HurtAnimatorTrigger = "Hurt";
+    private const string HurtAnimatorLayer = "HitReaction";
+    private const float DefaultStaggerDuration = 0.15f;
+    private const float HurtAnimationDuration = 0.28f;
+    private const float HurtLayerFadeDuration = 0.08f;
     private const float MinimumStaggerDuration = 0.01f;
 
     [Header("References")]
@@ -21,8 +25,12 @@ public sealed class PlayerHitStagger : MonoBehaviour
     [SerializeField, Min(MinimumStaggerDuration)] private float staggerDuration = DefaultStaggerDuration;
 
     private PlayerInputReader inputReader;
+    private Animator animator;
     private float staggerTimeRemaining;
+    private float hurtAnimationTimeRemaining;
+    private int hurtAnimatorLayerIndex = -1;
     private bool deathLocked;
+    private bool hasHurtAnimatorTrigger;
 
     private void Awake()
     {
@@ -55,6 +63,8 @@ public sealed class PlayerHitStagger : MonoBehaviour
         }
 
         staggerTimeRemaining = 0f;
+        hurtAnimationTimeRemaining = 0f;
+        SetHurtLayerWeight(0f);
         if (!deathLocked && (health == null || !health.IsDead))
         {
             player?.SetHitStaggered(false);
@@ -64,17 +74,31 @@ public sealed class PlayerHitStagger : MonoBehaviour
 
     private void Update()
     {
-        if (deathLocked || staggerTimeRemaining <= 0f)
+        float deltaTime = Time.deltaTime;
+        if (!deathLocked && staggerTimeRemaining > 0f)
+        {
+            staggerTimeRemaining -= deltaTime;
+            if (staggerTimeRemaining <= 0f)
+            {
+                staggerTimeRemaining = 0f;
+                player?.SetHitStaggered(false);
+                inputReader?.SetTemporaryGameplayInputLocked(false);
+            }
+        }
+
+        if (hurtAnimationTimeRemaining <= 0f || hurtAnimatorLayerIndex < 0 || animator == null)
         {
             return;
         }
 
-        staggerTimeRemaining -= Time.deltaTime;
-        if (staggerTimeRemaining <= 0f)
+        hurtAnimationTimeRemaining = Mathf.Max(0f, hurtAnimationTimeRemaining - deltaTime);
+        float layerWeight = hurtAnimationTimeRemaining > HurtLayerFadeDuration
+            ? 1f
+            : hurtAnimationTimeRemaining / HurtLayerFadeDuration;
+        SetHurtLayerWeight(layerWeight);
+        if (hurtAnimationTimeRemaining <= 0f)
         {
-            staggerTimeRemaining = 0f;
-            player?.SetHitStaggered(false);
-            inputReader?.SetTemporaryGameplayInputLocked(false);
+            SetHurtLayerWeight(0f);
         }
     }
 
@@ -99,6 +123,40 @@ public sealed class PlayerHitStagger : MonoBehaviour
         {
             meleeAttackController = GetComponent<PlayerMeleeAttackController>();
         }
+
+        CacheAnimatorReference();
+    }
+
+    private void CacheAnimatorReference()
+    {
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>(true);
+        }
+
+        hasHurtAnimatorTrigger = false;
+        hurtAnimatorLayerIndex = -1;
+        if (animator == null || animator.runtimeAnimatorController == null)
+        {
+            return;
+        }
+
+        hurtAnimatorLayerIndex = animator.GetLayerIndex(HurtAnimatorLayer);
+        if (hurtAnimatorLayerIndex >= 0)
+        {
+            animator.SetLayerWeight(hurtAnimatorLayerIndex, 0f);
+        }
+
+        int hurtTriggerHash = Animator.StringToHash(HurtAnimatorTrigger);
+        AnimatorControllerParameter[] parameters = animator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].nameHash == hurtTriggerHash && parameters[i].type == AnimatorControllerParameterType.Trigger)
+            {
+                hasHurtAnimatorTrigger = true;
+                return;
+            }
+        }
     }
 
     private void HandleDamage(float damage, Vector2 hitPoint, Vector2 hitDirection)
@@ -115,6 +173,14 @@ public sealed class PlayerHitStagger : MonoBehaviour
             inputReader?.SetTemporaryGameplayInputLocked(true);
         }
 
+        if (hasHurtAnimatorTrigger && hurtAnimatorLayerIndex >= 0 && animator != null && animator.isActiveAndEnabled)
+        {
+            animator.ResetTrigger(HurtAnimatorTrigger);
+            animator.SetLayerWeight(hurtAnimatorLayerIndex, 1f);
+            hurtAnimationTimeRemaining = HurtAnimationDuration + HurtLayerFadeDuration;
+            animator.SetTrigger(HurtAnimatorTrigger);
+        }
+
         meleeAttackController?.CancelMeleeAttack();
     }
 
@@ -122,8 +188,18 @@ public sealed class PlayerHitStagger : MonoBehaviour
     {
         deathLocked = true;
         staggerTimeRemaining = 0f;
+        hurtAnimationTimeRemaining = 0f;
+        SetHurtLayerWeight(0f);
         player?.SetDeathLocked();
         inputReader?.SetPermanentGameplayInputLocked();
         meleeAttackController?.CancelMeleeAttack();
+    }
+
+    private void SetHurtLayerWeight(float weight)
+    {
+        if (animator != null && hurtAnimatorLayerIndex >= 0)
+        {
+            animator.SetLayerWeight(hurtAnimatorLayerIndex, weight);
+        }
     }
 }
