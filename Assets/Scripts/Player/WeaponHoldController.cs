@@ -21,8 +21,11 @@ public sealed class WeaponHoldController : MonoBehaviour
     private const float AimRotationSpeed = 1080f;
     private const float RelaxRotationSpeed = 360f;
     private const float HoldOffsetBlendSpeed = 6f;
-    private const string AimAnimatorParameter = "Aim";
-    private const string RangedWeaponEquippedAnimatorParameter = "HasRangedWeapon";
+    /// <summary>Raised whenever the ranged aim animation state is refreshed.</summary>
+    public event System.Action<bool> AimAnimationChanged;
+
+    /// <summary>Raised whenever ranged weapon animation eligibility is refreshed.</summary>
+    public event System.Action<bool> RangedWeaponEquippedChanged;
     private const string BackSocketPath = "root/pelvis/abdomen/chest";
 
     private const float AimBlendInSpeed = 8f;
@@ -178,7 +181,6 @@ public sealed class WeaponHoldController : MonoBehaviour
 
     private int testWeaponIndex = -1;
 
-    private Animator animator;
     private Player player;
     private PlayerItemInventory playerItemInventory;
     private PlayerReloadController reloadController;
@@ -202,8 +204,6 @@ public sealed class WeaponHoldController : MonoBehaviour
     private float currentRecoilDegrees;
     private float recoilRecoveryDegreesPerSecond = 28f;
     private bool aimPoseReady;
-    private bool hasRangedWeaponEquippedAnimatorParameter;
-    private int rangedWeaponEquippedAnimatorParameterHash;
     private Quaternion torsoRestLocalRotation;
     private bool hasTorsoRestLocalRotation;
 
@@ -253,11 +253,6 @@ public sealed class WeaponHoldController : MonoBehaviour
 
     private void Awake()
     {
-        animator = GetComponent<Animator>();
-        hasRangedWeaponEquippedAnimatorParameter = TryGetAnimatorBoolParameterHash(
-            animator,
-            RangedWeaponEquippedAnimatorParameter,
-            out rangedWeaponEquippedAnimatorParameterHash);
         UpdateRangedWeaponAnimatorParameter();
         player = GetComponentInParent<Player>();
         playerItemInventory = GetComponentInParent<PlayerItemInventory>();
@@ -399,10 +394,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         if (isLadderMode)
         {
             aimPoseReady = false;
-            if (animator != null)
-            {
-                animator.SetBool(AimAnimatorParameter, false);
-            }
+            AimAnimationChanged?.Invoke(false);
 
             SetArmWeights(1f, 1f, false);
             return;
@@ -430,10 +422,7 @@ public sealed class WeaponHoldController : MonoBehaviour
 
             wasAiming = false;
             hasHeadBaseLocalRotation = false;
-            if (animator != null)
-            {
-                animator.SetBool(AimAnimatorParameter, false);
-            }
+            AimAnimationChanged?.Invoke(false);
 
             BlendArmWeights(0f, 0f);
             return;
@@ -451,10 +440,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         bool isGrounded = player == null || player.HasGroundContact;
         bool isMoving = normalizedSpeed > MinimumSpeedThreshold || (inputReader != null && inputReader.MoveInput.sqrMagnitude > MoveInputDeadZoneSqr);
 
-        if (animator != null)
-        {
-            animator.SetBool(AimAnimatorParameter, isAiming);
-        }
+        AimAnimationChanged?.Invoke(isAiming);
 
         if (currentWeapon == null || weaponAimPivot == null)
         {
@@ -807,10 +793,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         aimPoseReady = false;
         firePoseUntilTime = 0f;
         currentRecoilDegrees = 0f;
-        if (animator != null)
-        {
-            animator.SetBool(AimAnimatorParameter, false);
-        }
+        AimAnimationChanged?.Invoke(false);
     }
 
     private void UpdateWeaponStow()
@@ -1115,30 +1098,7 @@ public sealed class WeaponHoldController : MonoBehaviour
 
     private void UpdateRangedWeaponAnimatorParameter()
     {
-        if (hasRangedWeaponEquippedAnimatorParameter && animator != null)
-        {
-            animator.SetBool(rangedWeaponEquippedAnimatorParameterHash, currentWeapon != null);
-        }
-    }
-
-    private static bool TryGetAnimatorBoolParameterHash(Animator targetAnimator, string parameterName, out int parameterHash)
-    {
-        parameterHash = 0;
-        if (targetAnimator == null)
-        {
-            return false;
-        }
-
-        foreach (AnimatorControllerParameter parameter in targetAnimator.parameters)
-        {
-            if (parameter.name == parameterName && parameter.type == AnimatorControllerParameterType.Bool)
-            {
-                parameterHash = Animator.StringToHash(parameterName);
-                return true;
-            }
-        }
-
-        return false;
+        RangedWeaponEquippedChanged?.Invoke(currentWeapon != null);
     }
 
     private static Transform GetChainRoot(LimbSolver2D solver)

@@ -5,14 +5,12 @@ public sealed class PlayerLadderState : PlayerState
 {
     private const float ClimbInputDeadZone = 0.1f;
     private const float LadderJumpAwaySpeed = 2.5f;
-    private const string OnLadderParameter = "OnLadder";
-    private const string ClimbParameter = "Climb";
 
     private LadderClimbVolume ladder;
     private int dismountDirection;
 
     public PlayerLadderState(Player player, PlayerStateMachine stateMachine)
-        : base(player, stateMachine, string.Empty)
+        : base(player, stateMachine)
     {
     }
 
@@ -54,10 +52,7 @@ public sealed class PlayerLadderState : PlayerState
         }
 
         float climbInput = ReadClimbInput();
-        if (player.anim != null)
-        {
-            player.anim.SetFloat(ClimbParameter, climbInput);
-        }
+        player.SetLadderClimbAnimationInput(climbInput);
 
         if (climbInput > 0f && ladder.IsAtEndpoint(player, true))
         {
@@ -111,11 +106,7 @@ public sealed class PlayerLadderState : PlayerState
         player.SetLadderGroundCollisionMode(false);
         player.SuppressAirborneLadderGrabUntilClimbReleased();
         player.SetLadderVisualMode(false);
-        if (player.anim != null)
-        {
-            player.anim.SetFloat(ClimbParameter, 0f);
-            player.anim.SetBool(OnLadderParameter, false);
-        }
+        player.SetLadderClimbAnimationInput(0f);
 
         player.ReleaseActiveLadder();
         ladder = null;

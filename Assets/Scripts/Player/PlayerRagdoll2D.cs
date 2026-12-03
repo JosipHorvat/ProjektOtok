@@ -18,11 +18,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private const float DefaultKnockdownUpwardBias = 0.6f;
     private const float DefaultKnockdownSpinSpeed = 180f;
     private const float DefaultKnockdownJointLimitScale = 0.8f;
-    private const float DefaultStandUpDuration = 0.4f;
-    private const float StandUpLimbLag = 0.3f;
-    private const float DefaultStandUpBlendInDuration = 0.12f;
-    private const float IdleCrossFadeDuration = 0.08f;
-    private const string IdleStateName = "Idle";
+
     private const float DefaultKnockdownGravityScale = 2.2f;
     private const float KnockdownAngularDamping = 0.3f;
     private const float DefaultAngularDamping = 2.2f;
@@ -30,9 +26,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private const float DefaultKnockdownMinimumDuration = 0.35f;
     private const float DefaultKnockdownMaximumDuration = 4f;
     private const float DefaultKnockdownSettleDuration = 0.12f;
-    private const string KnockdownGetUpStatePath = "Base Layer.StandUp";
-    private const string LocomotionSpeedParameter = "LocomotionSpeed";
-    private const string JumpParameter = "Jump";
+    private const float GetUpTimeoutSeconds = 3f;
     private const string GroundLayerName = "Ground";
 
     [Header("Death response")]
@@ -58,12 +52,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     [SerializeField, Range(0.3f, 6f)] private float knockdownJointLimitScale = DefaultKnockdownJointLimitScale;
     [Tooltip("Gravity multiplier while knocked down; higher values give a snappier, punchier arc.")]
     [SerializeField, Range(1f, 5f)] private float knockdownGravityScale = DefaultKnockdownGravityScale;
-    [Tooltip("Authored stand-up clip (DetectiveStandUp). Plays after the landed pose blends into its first frame. Edit the clip in the Animation window to change the get-up.")]
-    [SerializeField] private AnimationClip standUpClip;
-    [Tooltip("Seconds taken to blend from the landed pose into the first frame of the stand-up clip.")]
-    [SerializeField, Min(0.02f)] private float standUpBlendInDuration = DefaultStandUpBlendInDuration;
-    [Tooltip("Fallback blend time to the upright pose, used only when no stand-up clip is assigned.")]
-    [SerializeField, Min(0.1f)] private float standUpDuration = DefaultStandUpDuration;
+
     [Tooltip("Minimum time the player remains ragdolled, in seconds.")]
     [SerializeField, Min(0.1f)] private float knockdownMinimumDuration = DefaultKnockdownMinimumDuration;
     [Tooltip("Maximum time before the temporary knockdown is recovered, even if ground contact is not detected.")]
@@ -102,6 +91,9 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private readonly List<Behaviour> rigDriversToRestore = new List<Behaviour>();
     private Animator rigAnimator;
     private Transform skeletonRoot;
+    private Transform rigPoseRoot;
+    private Vector3 initialRigPoseRootLocalPosition;
+    private Quaternion initialRigPoseRootLocalRotation;
     private Transform pelvisTransform;
     private Rigidbody2D chestBody;
     private Collider2D rootMovementCollider;
@@ -109,6 +101,9 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private bool isActive;
     private bool isKnockdown;
     private bool isGettingUp;
+    private bool hasLoggedGetUpRecoveryWarning;
+    private float getUpElapsed;
+    private PlayerAnimationController animationController;
     private float settleTimer;
     private float knockdownElapsed;
     private Vector3 knockdownPelvisOffset;
@@ -124,6 +119,11 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     /// <summary>Raised after the player has been restored from a nonlethal knockdown.</summary>
     public event System.Action KnockdownEnded;
 
+    /// <summary>Requests the authored get-up matching the landed pose.</summary>
+    public event System.Action<bool> GetUpAnimationRequested;
+    /// <summary>Requests the neutral recovery pose.</summary>
+    public event System.Action RecoveryPoseRequested;
+
     private void Awake()
     {
         knockdownLaunchSpeed = knockdownLaunchSpeed > 0f ? knockdownLaunchSpeed : DefaultKnockdownLaunchSpeed;
@@ -135,7 +135,28 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         knockdownRootColliderBottomOffset = rootMovementCollider != null
             ? rootMovementCollider.bounds.min.y - transform.position.y
             : 0f;
+        animationController = GetComponentInChildren<PlayerAnimationController>(true);
         InitializeRagdoll();
+    }
+
+    private void OnEnable()
+    {
+        if (animationController != null)
+            animationController.FullBodyActionFinished += HandleFullBodyActionFinished;
+    }
+
+    private void OnDisable()
+    {
+        if (animationController != null)
+            animationController.FullBodyActionFinished -= HandleFullBodyActionFinished;
+    }
+
+    private void Update()
+    {
+        if (isGettingUp)
+        {
+            UpdateGetUpCompletion();
+        }
     }
 
     private void FixedUpdate()
@@ -200,13 +221,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         settleTimer = 0f;
         knockdownRootPosition = transform.position;
         knockdownPelvisOffset = pelvisTransform.position - transform.position;
-        for (int index = 0; index < ragdollBones.Count; index++)
-        {
-            RagdollBone bone = ragdollBones[index];
-            bone.KnockdownLocalPosition = bone.Transform.localPosition;
-            bone.KnockdownLocalRotation = bone.Transform.localRotation;
-        }
-
         DisableRigDrivers();
         EnableRagdollPhysics();
         float launchSpeed = launchSpeedOverride > 0f ? launchSpeedOverride : knockdownLaunchSpeed;
@@ -293,6 +307,15 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         }
 
         skeletonRoot = rigAnimator.transform;
+        rigPoseRoot = skeletonRoot.Find("root");
+        if (rigPoseRoot == null)
+        {
+            Debug.LogError($"{nameof(PlayerRagdoll2D)} on '{name}' could not find the rig root beneath '{skeletonRoot.name}'.", this);
+            return false;
+        }
+
+        initialRigPoseRootLocalPosition = rigPoseRoot.localPosition;
+        initialRigPoseRootLocalRotation = rigPoseRoot.localRotation;
         Transform[] boneTransforms = new Transform[BoneDefinitions.Length];
         StringBuilder missingPaths = new StringBuilder();
         for (int index = 0; index < BoneDefinitions.Length; index++)
@@ -456,6 +479,26 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             || behaviour is PlayerReloadController;
     }
 
+    private void EnableAnimatorForGetUp()
+    {
+        if (rigAnimator == null)
+        {
+            return;
+        }
+
+        // The authored get-up owns the full visual pose; keep IK and procedural pose drivers disabled until it ends.
+        for (int index = 0; index < rigDriversToRestore.Count; index++)
+        {
+            if (rigDriversToRestore[index] == rigAnimator)
+            {
+                rigAnimator.enabled = true;
+                return;
+            }
+        }
+
+        rigAnimator.enabled = true;
+    }
+
     private void RestoreRigDrivers()
     {
         for (int index = 0; index < rigDriversToRestore.Count; index++)
@@ -524,7 +567,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             lowestBoneY = Mathf.Min(lowestBoneY, ragdollBones[index].Collider.bounds.min.y);
         }
 
-        // Stand exactly where the body came to rest: the lowest bone marks the ground contact point.
+        // Keep the player root aligned with the landed body without changing the ragdoll's visible pose.
         float recoveryRootY = float.IsInfinity(lowestBoneY)
             ? knockdownRootPosition.y
             : lowestBoneY - knockdownRootColliderBottomOffset;
@@ -538,7 +581,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             bone.Body.simulated = false;
         }
 
-        // Bones are children of the root, so moving it would drag the body along; reapply the landed world pose afterwards.
         Vector3[] landedPositions = new Vector3[ragdollBones.Count];
         Quaternion[] landedRotations = new Quaternion[ragdollBones.Count];
         for (int index = 0; index < ragdollBones.Count; index++)
@@ -553,105 +595,103 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             ragdollBones[index].Transform.SetPositionAndRotation(landedPositions[index], landedRotations[index]);
         }
 
-        for (int index = 0; index < ragdollBones.Count; index++)
-        {
-            RagdollBone bone = ragdollBones[index];
-            bone.StandUpStartLocalPosition = bone.Transform.localPosition;
-            bone.StandUpStartLocalRotation = bone.Transform.localRotation;
-            bone.Transform.localPosition = bone.KnockdownLocalPosition;
-            bone.Transform.localRotation = bone.KnockdownLocalRotation;
-        }
-
-        CaptureStandUpTargetPose();
-        for (int index = 0; index < ragdollBones.Count; index++)
-        {
-            RagdollBone bone = ragdollBones[index];
-            bone.Transform.localPosition = bone.StandUpStartLocalPosition;
-            bone.Transform.localRotation = bone.StandUpStartLocalRotation;
-        }
-
         Physics2D.SyncTransforms();
         settleTimer = 0f;
+        BeginAuthoredGetUp();
+    }
+
+    private void BeginAuthoredGetUp()
+    {
+        bool landedFaceUp = pelvisTransform.up.y >= 0f;
         isGettingUp = true;
-        StartCoroutine(StandUpRoutine());
+        getUpElapsed = 0f;
+        EnableAnimatorForGetUp();
+        if (rigAnimator == null || !rigAnimator.isActiveAndEnabled || rigAnimator.runtimeAnimatorController == null)
+        {
+            WarnGetUpRecovery("could not enable the player Animator for get-up.");
+            CompleteKnockdownRecovery();
+            return;
+        }
+
+        if (GetUpAnimationRequested == null)
+        {
+            WarnGetUpRecovery("has no animation controller listening for get-up.");
+            CompleteKnockdownRecovery();
+            return;
+        }
+
+        GetUpAnimationRequested.Invoke(landedFaceUp);
     }
 
-    /// <summary>Evaluates the first frame of the authored stand-up clip so the landed pose can blend into it without a pop.</summary>
-    private void CaptureStandUpTargetPose()
+    private void UpdateGetUpCompletion()
     {
-        bool canEvaluateClip = standUpClip != null && rigAnimator != null;
-        if (canEvaluateClip)
+        if (rigAnimator == null || !rigAnimator.isActiveAndEnabled || rigAnimator.runtimeAnimatorController == null)
         {
-            rigAnimator.enabled = true;
-            rigAnimator.Play(KnockdownGetUpStatePath, 0, 0f);
-            rigAnimator.Update(0f);
-            rigAnimator.enabled = false;
+            WarnGetUpRecovery("lost its active Animator while the authored get-up was running.");
+            CompleteKnockdownRecovery();
+            return;
         }
 
-        for (int index = 0; index < ragdollBones.Count; index++)
+        getUpElapsed += Time.deltaTime;
+        if (getUpElapsed >= GetUpTimeoutSeconds)
         {
-            RagdollBone bone = ragdollBones[index];
-            bone.StandUpTargetLocalPosition = bone.Transform.localPosition;
-            bone.StandUpTargetLocalRotation = bone.Transform.localRotation;
+            WarnGetUpRecovery("timed out waiting for the authored get-up.");
+            CompleteKnockdownRecovery();
         }
     }
 
-    /// <summary>Blends the landed pose into the authored stand-up clip, plays the clip, then hands control back.</summary>
-    private System.Collections.IEnumerator StandUpRoutine()
+    private void HandleFullBodyActionFinished(PlayerAnimationAction action, bool completedNormally)
     {
-        bool hasClip = standUpClip != null && rigAnimator != null;
-        float blendDuration = hasClip ? standUpBlendInDuration : standUpDuration;
-        float elapsed = 0f;
-        while (elapsed < blendDuration)
-        {
-            elapsed += Time.deltaTime;
-            ApplyStandUpBlend(Mathf.Clamp01(elapsed / blendDuration));
-            yield return null;
-        }
+        if (!isGettingUp || (action != PlayerAnimationAction.GetUpFaceUp && action != PlayerAnimationAction.GetUpFaceDown))
+            return;
+        if (!completedNormally)
+            WarnGetUpRecovery("could not complete the authored get-up.");
+        CompleteKnockdownRecovery();
+    }
 
-        ApplyStandUpBlend(1f);
-        if (hasClip)
-        {
-            rigAnimator.enabled = true;
-            rigAnimator.SetFloat(LocomotionSpeedParameter, 0f);
-            rigAnimator.SetBool(JumpParameter, false);
-            rigAnimator.Play(KnockdownGetUpStatePath, 0, 0f);
-            yield return new WaitForSeconds(standUpClip.length);
-        }
-
+    private void CompleteKnockdownRecovery()
+    {
         isGettingUp = false;
         isActive = false;
         isKnockdown = false;
         FinishRecovery();
     }
 
-    /// <summary>Pelvis and torso lead the rise with an ease-out, while limbs follow slightly later and settle with a smooth ease.</summary>
-    private void ApplyStandUpBlend(float progress)
+    private void WarnGetUpRecovery(string message)
     {
-        float positionBlend = 1f - (1f - progress) * (1f - progress);
-        for (int index = 0; index < ragdollBones.Count; index++)
+        if (hasLoggedGetUpRecoveryWarning)
         {
-            RagdollBone bone = ragdollBones[index];
-            float delay = StandUpLimbLag * index / Mathf.Max(1, ragdollBones.Count - 1);
-            float rotationProgress = Mathf.Clamp01((progress - delay) / (1f - delay));
-            float rotationBlend = Mathf.SmoothStep(0f, 1f, rotationProgress);
-            bone.Transform.localPosition = Vector3.Lerp(bone.StandUpStartLocalPosition, bone.StandUpTargetLocalPosition, positionBlend);
-            bone.Transform.localRotation = Quaternion.Slerp(bone.StandUpStartLocalRotation, bone.StandUpTargetLocalRotation, rotationBlend);
+            return;
         }
+
+        hasLoggedGetUpRecoveryWarning = true;
+        Debug.LogWarning($"{nameof(PlayerRagdoll2D)} on '{name}' {message} Gameplay control will be restored without the authored get-up animation.", this);
     }
 
     private void FinishRecovery()
     {
-        RestoreRigDrivers();
-        if (rigAnimator != null && rigAnimator.enabled)
-        {
-            rigAnimator.SetFloat(LocomotionSpeedParameter, 0f);
-            rigAnimator.SetBool(JumpParameter, false);
-            rigAnimator.CrossFadeInFixedTime(IdleStateName, IdleCrossFadeDuration, 0);
-        }
+        RecoveryPoseRequested?.Invoke();
 
+        ResetRigToInitialPose();
+        RestoreRigDrivers();
         Physics2D.SyncTransforms();
         KnockdownEnded?.Invoke();
+    }
+
+    private void ResetRigToInitialPose()
+    {
+        if (rigPoseRoot != null)
+        {
+            rigPoseRoot.localPosition = initialRigPoseRootLocalPosition;
+            rigPoseRoot.localRotation = initialRigPoseRootLocalRotation;
+        }
+
+        for (int index = 0; index < ragdollBones.Count; index++)
+        {
+            RagdollBone bone = ragdollBones[index];
+            bone.Transform.localPosition = bone.InitialLocalPosition;
+            bone.Transform.localRotation = bone.InitialLocalRotation;
+        }
     }
 
     private bool AreAllBodiesSettled()
@@ -801,12 +841,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         public readonly HingeJoint2D Joint;
         public readonly Vector3 InitialLocalPosition;
         public readonly Quaternion InitialLocalRotation;
-        public Vector3 KnockdownLocalPosition;
-        public Quaternion KnockdownLocalRotation;
-        public Vector3 StandUpStartLocalPosition;
-        public Quaternion StandUpStartLocalRotation;
-        public Vector3 StandUpTargetLocalPosition;
-        public Quaternion StandUpTargetLocalRotation;
 
         public RagdollBone(
             BoneDefinition definition,
@@ -822,8 +856,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             Joint = joint;
             InitialLocalPosition = transform.localPosition;
             InitialLocalRotation = transform.localRotation;
-            KnockdownLocalPosition = InitialLocalPosition;
-            KnockdownLocalRotation = InitialLocalRotation;
         }
     }
 }

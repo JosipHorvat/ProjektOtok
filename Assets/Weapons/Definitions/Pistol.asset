@@ -66,15 +66,15 @@ MonoBehaviour:
   shellEjectionForce: 1.5
   shellEjectionAngleRange: 55
   shellSpinDegreesPerSecond: 720
-  semiAutomaticFireTrigger: Fire
-  automaticFireBool: Firing
+  semiAutomaticFireTrigger: Player_Fire
+  automaticFireBool: Player_Firing
   reloadStyle: 0
   reloadDuration: 1.7
   roundInsertInterval: 0.5
-  magazineReloadTrigger: ReloadPistol
-  roundByRoundReloadTrigger: ReloadRoundByRound
-  reloadSpeedParameter: ReloadSpeed
-  reloadCancelTrigger: ReloadComplete
+  magazineReloadTrigger: Player_ReloadPistol
+  roundByRoundReloadTrigger: Player_ReloadRoundByRound
+  reloadSpeedParameter: Player_ReloadSpeed
+  reloadCancelTrigger: Player_ReloadComplete
   upgradeOptions:
   - upgradeType: 2
     maximumLevel: 2

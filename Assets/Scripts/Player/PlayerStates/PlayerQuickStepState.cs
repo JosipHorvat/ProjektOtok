@@ -7,7 +7,7 @@ public sealed class PlayerQuickStepState : PlayerState
     private float elapsedTime;
 
     public PlayerQuickStepState(Player player, PlayerStateMachine stateMachine)
-        : base(player, stateMachine, string.Empty)
+        : base(player, stateMachine)
     {
     }
 

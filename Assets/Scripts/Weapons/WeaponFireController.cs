@@ -16,7 +16,14 @@ public sealed class WeaponFireController : MonoBehaviour
 
     public PlayerReloadController reloadController;
 
-    public Animator animator;
+    /// <summary>Raised after each successful shot and its recoil.</summary>
+    public event System.Action<WeaponDefinition> ShotFired;
+
+    /// <summary>Raised to update automatic-fire animation feedback.</summary>
+    public event System.Action<WeaponDefinition, bool> AutomaticFireChanged;
+
+    /// <summary>Raised when staged fire animation must be cleared for melee.</summary>
+    public event System.Action<WeaponDefinition> PendingFireCleared;
 
     public Camera aimCamera;
 
@@ -29,8 +36,6 @@ public sealed class WeaponFireController : MonoBehaviour
     private WeaponDefinition pendingShotDefinition;
     private float nextShotTime;
     private float currentAimedSpreadBloomDegrees;
-    private int automaticFireParameterHash;
-    private bool automaticFireParameterActive;
     private bool hasPendingShot;
     private bool pendingShotRequiresAimPose;
 
@@ -73,17 +78,18 @@ public sealed class WeaponFireController : MonoBehaviour
             reloadController = GetComponentInChildren<PlayerReloadController>();
         }
 
-        if (animator == null)
-        {
-            animator = GetComponentInChildren<Animator>();
-        }
-
         if (aimCamera == null)
         {
             aimCamera = Camera.main;
         }
 
         player = GetComponentInParent<Player>();
+    }
+
+    private void OnDisable()
+    {
+        ClearPendingShot();
+        ClearAutomaticFireParameter();
     }
 
     private void Update()
@@ -249,11 +255,7 @@ public sealed class WeaponFireController : MonoBehaviour
             : observedWeapon != null ? observedWeapon.Definition : null;
         ClearPendingShot();
         ClearAutomaticFireParameter();
-        if (animator != null && stagedDefinition != null &&
-            !string.IsNullOrWhiteSpace(stagedDefinition.SemiAutomaticFireTrigger))
-        {
-            animator.ResetTrigger(stagedDefinition.SemiAutomaticFireTrigger);
-        }
+        PendingFireCleared?.Invoke(stagedDefinition);
     }
 
     private bool IsBlocked()
@@ -322,14 +324,10 @@ public sealed class WeaponFireController : MonoBehaviour
         SpawnMuzzleEffect(definition.MuzzleSmokePrefab, muzzle.position, shotRotation, definition.MuzzleSmokeDuration, definition.MuzzleSmokeScale);
         SpawnShellCasing(weapon, definition, direction);
         weaponHoldController.ApplyShotRecoil(definition.RecoilDegrees, definition.RecoilRecoveryDegreesPerSecond);
+        ShotFired?.Invoke(definition);
         if (isAimedShot)
         {
             AddAimedSpreadBloom(definition, runtimeStats);
-        }
-
-        if (definition.Mode == WeaponDefinition.FireMode.SemiAutomatic)
-        {
-            PlayPistolFireAnimation(definition);
         }
 
         return true;
@@ -437,42 +435,13 @@ public sealed class WeaponFireController : MonoBehaviour
         casing.Initialize(ejectionDirection * force, spin);
     }
 
-    private void PlayPistolFireAnimation(WeaponDefinition definition)
-    {
-        if (animator == null || string.IsNullOrWhiteSpace(definition.SemiAutomaticFireTrigger))
-        {
-            return;
-        }
-
-        animator.SetTrigger(definition.SemiAutomaticFireTrigger);
-    }
-
     private void SetAutomaticFireParameter(WeaponDefinition definition, bool isActive)
     {
-        if (animator == null || string.IsNullOrWhiteSpace(definition.AutomaticFireBool))
-        {
-            ClearAutomaticFireParameter();
-            return;
-        }
-
-        int parameterHash = Animator.StringToHash(definition.AutomaticFireBool);
-        if (automaticFireParameterActive && automaticFireParameterHash != parameterHash)
-        {
-            animator.SetBool(automaticFireParameterHash, false);
-        }
-
-        automaticFireParameterHash = parameterHash;
-        automaticFireParameterActive = isActive;
-        animator.SetBool(automaticFireParameterHash, isActive);
+        AutomaticFireChanged?.Invoke(definition, isActive);
     }
 
     private void ClearAutomaticFireParameter()
     {
-        if (animator != null && automaticFireParameterActive && automaticFireParameterHash != 0)
-        {
-            animator.SetBool(automaticFireParameterHash, false);
-        }
-
-        automaticFireParameterActive = false;
+        AutomaticFireChanged?.Invoke(null, false);
     }
 }

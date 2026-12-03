@@ -4,6 +4,20 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D), typeof(PlayerInputReader))]
 public class Player : MonoBehaviour
 {
+    /// <summary>Raised when the quick-step animation should start.</summary>
+    public event System.Action QuickStepAnimationRequested;
+    /// <summary>Raised when ladder visuals change, including the facing direction.</summary>
+    public event System.Action<bool, bool> LadderVisualModeChanged;
+    /// <summary>Raised at jump takeoff.</summary>
+    public event System.Action JumpTakeoff;
+    /// <summary>Raised on landing with downward impact speed.</summary>
+    public event System.Action<float> Landed;
+
+    /// <summary>Latest input for the ladder animation.</summary>
+    public float LadderClimbAnimationInput { get; private set; }
+    /// <summary>Updates the ladder animation input.</summary>
+    public void SetLadderClimbAnimationInput(float value) => LadderClimbAnimationInput = value;
+
     #region Constants
 
     private const float MinimumInput = PlayerState.HorizontalInputThreshold;
@@ -17,14 +31,6 @@ public class Player : MonoBehaviour
     private const float MinimumLocomotionAnimationDampTime = 0.01f;
     private const float DefaultLocomotionAnimationDampTime = 0.12f;
     private const float CommittedMeleeMovementMultiplier = 0.4f;
-    private const string OnLadderAnimatorParameter = "OnLadder";
-    private const string ClimbAnimatorParameter = "Climb";
-    private const string LadderAnimatorLayerName = "Ladder";
-    private const string LadderFacingRightAnimatorParameter = "LadderFacingRight";
-    private const string QuickStepAnimatorTrigger = "QuickStep";
-    private const string LocomotionSpeed = "LocomotionSpeed";
-    private const string RunSpeedAnimatorParameter = "RunSpeed";
-    private const string WalkPlaybackSpeedAnimatorParameter = "WalkPlaybackSpeed";
     private const float GroundProbeMinimumSize = 0.01f;
     private const float GroundProbeLift = 0.02f;
     private const float SupportContinuityTolerance = 0.04f;
@@ -41,17 +47,12 @@ public class Player : MonoBehaviour
 
     #region Component References
 
-    public Animator anim { get; private set; }
     public Rigidbody2D rb { get; private set; }
     public PlayerInputReader InputReader { get; private set; }
 
     private CapsuleCollider2D capsuleCollider;
     private PlayerSquash playerSquash;
     private WeaponHoldController weaponHoldController;
-    private bool hasQuickStepAnimatorTrigger;
-    private bool hasRunSpeedAnimatorParameter;
-    private int locomotionSpeedAnimatorParameterHash;
-    private bool hasLocomotionSpeedAnimatorParameter;
     private LadderClimbVolume availableLadder;
     private LadderClimbVolume activeLadder;
     private readonly List<Collider2D> ladderIgnoredGroundColliders = new List<Collider2D>();
@@ -193,7 +194,6 @@ public class Player : MonoBehaviour
     private float enemyResistanceBlend;
     private Vector2 previousMotorTangent = Vector2.right;
     private bool hasGroundMotorVelocity;
-    private bool hasWalkPlaybackSpeedAnimatorParameter;
     private bool isHitStaggered;
     private bool isDeathLocked;
 
@@ -306,8 +306,6 @@ public class Player : MonoBehaviour
         }
 
         stateMachine.CurrentState?.Update();
-        UpdateRunAnimationSpeed();
-        UpdateLocomotionAnimationSpeed();
         TryGrabNearbyLadder();
         TryEnterNearbyLadder();
     }
@@ -504,18 +502,8 @@ public class Player : MonoBehaviour
     /// <summary>Enables or restores animation, IK, and weapon behavior for ladder traversal.</summary>
     public void SetLadderVisualMode(bool isClimbing)
     {
-        if (anim != null)
-        {
-            anim.SetBool(OnLadderAnimatorParameter, isClimbing);
-            anim.SetBool(LadderFacingRightAnimatorParameter, facingDir > 0);
-            anim.SetFloat(ClimbAnimatorParameter, 0f);
-
-            int ladderLayerIndex = anim.GetLayerIndex(LadderAnimatorLayerName);
-            if (ladderLayerIndex >= 0)
-            {
-                anim.SetLayerWeight(ladderLayerIndex, isClimbing ? 1f : 0f);
-            }
-        }
+        LadderClimbAnimationInput = 0f;
+        LadderVisualModeChanged?.Invoke(isClimbing, facingDir > 0);
 
         weaponHoldController?.SetLadderMode(isClimbing);
         playerSquash?.SetLadderClimbing(isClimbing);
@@ -988,12 +976,14 @@ public class Player : MonoBehaviour
     public void TriggerJumpTakeoffStretch()
     {
         playerSquash?.TriggerJumpTakeoff();
+        JumpTakeoff?.Invoke();
     }
 
     /// <summary>Plays the landing squash, scaled by how fast the player hit the ground.</summary>
     public void TriggerLandingSquash(float impactSpeed)
     {
         playerSquash?.TriggerSquash(impactSpeed);
+        Landed?.Invoke(impactSpeed);
     }
 
     public float GetAnimationVerticalVelocity() =>
@@ -1004,70 +994,32 @@ public class Player : MonoBehaviour
     /// <summary>Triggers the authored quick-step animation when this Animator supports it.</summary>
     public void TriggerQuickStepAnimation()
     {
-        if (anim != null && hasQuickStepAnimatorTrigger)
-        {
-            anim.ResetTrigger(QuickStepAnimatorTrigger);
-            anim.SetTrigger(QuickStepAnimatorTrigger);
-        }
+        QuickStepAnimationRequested?.Invoke();
     }
 
-    private void UpdateRunAnimationSpeed()
-    {
-        if (anim != null && hasRunSpeedAnimatorParameter)
-        {
-            anim.SetFloat(
-                RunSpeedAnimatorParameter,
-                IsForwardRunRequested ? runSpeedMultiplier : 1f);
-        }
-    }
+    /// <summary>Run cycle multiplier for the current input.</summary>
+    public float AnimationRunSpeedMultiplier => IsForwardRunRequested ? runSpeedMultiplier : 1f;
 
-    private void UpdateLocomotionAnimationSpeed()
+    /// <summary>Actual movement speed relative to the current walking reference speed.</summary>
+    public float AnimationWalkPlaybackSpeed
     {
-        if (anim != null && rb != null && hasLocomotionSpeedAnimatorParameter)
+        get
         {
-            // Vertical support correction is not stride travel.
+            if (rb == null) return 0f;
             Vector2 tangent = CurrentGroundInfo.Tangent;
             float movementSpeed = HasGroundContact
                 ? Mathf.Abs(rb.linearVelocity.x) / Mathf.Max(tangent.x, MinimumTangentHorizontal)
                 : Mathf.Abs(rb.linearVelocity.x);
             bool isAiming = InputReader != null && InputReader.FocusAimHeld;
             float referenceSpeed = moveSpeed * (isAiming ? aimingMoveSpeedMultiplier : 1f);
-            float normalizedMovementSpeed = Mathf.Clamp01(
-                movementSpeed / Mathf.Max(referenceSpeed, MinimumLocomotionSpeedDenominator));
-            if (hasWalkPlaybackSpeedAnimatorParameter)
-            {
-                anim.SetFloat(WalkPlaybackSpeedAnimatorParameter,
-                    movementSpeed / Mathf.Max(referenceSpeed, MinimumLocomotionSpeedDenominator));
-            }
-
-            anim.SetFloat(
-                locomotionSpeedAnimatorParameterHash,
-                normalizedMovementSpeed,
-                Mathf.Max(locomotionAnimationDampTime, MinimumLocomotionAnimationDampTime),
-                Time.deltaTime);
+            return movementSpeed / Mathf.Max(referenceSpeed, MinimumLocomotionSpeedDenominator);
         }
     }
 
-    private static bool HasAnimatorParameter(
-        Animator animator,
-        string parameterName,
-        AnimatorControllerParameterType parameterType)
-    {
-        if (animator == null)
-        {
-            return false;
-        }
-
-        foreach (AnimatorControllerParameter parameter in animator.parameters)
-        {
-            if (parameter.name == parameterName && parameter.type == parameterType)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <summary>Normalized locomotion blend target.</summary>
+    public float AnimationNormalizedLocomotionSpeed => Mathf.Clamp01(AnimationWalkPlaybackSpeed);
+    /// <summary>Damping time used for the locomotion blend.</summary>
+    public float LocomotionAnimationDampTime => Mathf.Max(locomotionAnimationDampTime, MinimumLocomotionAnimationDampTime);
 
     #endregion
 
@@ -1078,30 +1030,10 @@ public class Player : MonoBehaviour
         stateMachine =
             new PlayerStateMachine();
 
-        // Locomotion blend trees use speed; grounded states no longer need animation bools.
-        idleState =
-            new PlayerIdleState(
-                this,
-                stateMachine,
-                string.Empty);
-
-        moveState =
-            new PlayerMoveState(
-                this,
-                stateMachine,
-                string.Empty);
-
-        jumpState =
-            new PlayerJumpState(
-                this,
-                stateMachine,
-                "Jump");
-
-        airState =
-            new PlayerAirState(
-                this,
-                stateMachine,
-                "Jump");
+        idleState = new PlayerIdleState(this, stateMachine);
+        moveState = new PlayerMoveState(this, stateMachine);
+        jumpState = new PlayerJumpState(this, stateMachine);
+        airState = new PlayerAirState(this, stateMachine);
 
         ladderState =
             new PlayerLadderState(
@@ -1116,24 +1048,6 @@ public class Player : MonoBehaviour
 
     private void CacheComponents()
     {
-        anim =
-            GetComponentInChildren<Animator>();
-        hasQuickStepAnimatorTrigger = HasAnimatorParameter(
-            anim,
-            QuickStepAnimatorTrigger,
-            AnimatorControllerParameterType.Trigger);
-        hasRunSpeedAnimatorParameter = HasAnimatorParameter(
-            anim,
-            RunSpeedAnimatorParameter,
-            AnimatorControllerParameterType.Float);
-        hasWalkPlaybackSpeedAnimatorParameter = HasAnimatorParameter(
-            anim, WalkPlaybackSpeedAnimatorParameter, AnimatorControllerParameterType.Float);
-        locomotionSpeedAnimatorParameterHash = Animator.StringToHash(LocomotionSpeed);
-        hasLocomotionSpeedAnimatorParameter = HasAnimatorParameter(
-            anim,
-            LocomotionSpeed,
-            AnimatorControllerParameterType.Float);
-
         playerSquash =
             GetComponentInChildren<PlayerSquash>();
 

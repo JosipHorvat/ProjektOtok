@@ -8,12 +8,10 @@ public sealed class PlayerJumpState : PlayerState
 
     public PlayerJumpState(
         Player player,
-        PlayerStateMachine stateMachine,
-        string animBoolName)
+        PlayerStateMachine stateMachine)
         : base(
             player,
-            stateMachine,
-            animBoolName)
+            stateMachine)
     {
     }
 

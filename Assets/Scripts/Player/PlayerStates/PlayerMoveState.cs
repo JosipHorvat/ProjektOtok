@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>Player state used while horizontal movement input is active.</summary>
 public sealed class PlayerMoveState : PlayerGroundedState
 {
-    public PlayerMoveState(Player player, PlayerStateMachine stateMachine, string animBoolName)
-        : base(player, stateMachine, animBoolName)
+    public PlayerMoveState(Player player, PlayerStateMachine stateMachine)
+        : base(player, stateMachine)
     {
     }
 

@@ -37,8 +37,9 @@ MonoBehaviour:
   shotsPerSecond: 2.5
   magazineCapacity: 8
   damage: 10
+  criticalChance: 0.08
+  criticalMultiplier: 1.5
   staggerImpact: 18
-  knockbackImpulse: 6
   pierce: 0
   shotPower: 1
   projectilePrefab: {fileID: 6755061141863262301, guid: f07f4aba246172a4bb7ad199a8b3595c, type: 3}
@@ -65,13 +66,13 @@ MonoBehaviour:
   shellEjectionForce: 1.5
   shellEjectionAngleRange: 55
   shellSpinDegreesPerSecond: 720
-  semiAutomaticFireTrigger: Fire
-  automaticFireBool: Firing
+  semiAutomaticFireTrigger: Player_Fire
+  automaticFireBool: Player_Firing
   reloadStyle: 0
   reloadDuration: 2
   roundInsertInterval: 0.55
-  magazineReloadTrigger: ReloadMagazine
-  roundByRoundReloadTrigger: ReloadRoundByRound
-  reloadSpeedParameter: ReloadSpeed
-  reloadCancelTrigger: ReloadComplete
+  magazineReloadTrigger: Player_ReloadMagazine
+  roundByRoundReloadTrigger: Player_ReloadRoundByRound
+  reloadSpeedParameter: Player_ReloadSpeed
+  reloadCancelTrigger: Player_ReloadComplete
   upgradeOptions: []

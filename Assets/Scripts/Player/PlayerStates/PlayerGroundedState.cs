@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>Shared behavior for player states that require ground contact.</summary>
 public class PlayerGroundedState : PlayerState
 {
-    public PlayerGroundedState(Player player, PlayerStateMachine stateMachine, string animBoolName)
-        : base(player, stateMachine, animBoolName)
+    public PlayerGroundedState(Player player, PlayerStateMachine stateMachine)
+        : base(player, stateMachine)
     {
     }
 

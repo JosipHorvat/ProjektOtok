@@ -5,12 +5,10 @@ public sealed class PlayerAirState : PlayerState
 {
     public PlayerAirState(
         Player player,
-        PlayerStateMachine stateMachine,
-        string animBoolName)
+        PlayerStateMachine stateMachine)
         : base(
             player,
-            stateMachine,
-            animBoolName)
+            stateMachine)
     {
     }
 

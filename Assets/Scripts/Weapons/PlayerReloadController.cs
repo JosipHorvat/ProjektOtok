@@ -13,17 +13,20 @@ public sealed class PlayerReloadController : MonoBehaviour
     private PlayerAmmoInventory ammoInventory;
     private WeaponHoldController weaponHoldController;
     private WeaponFireController weaponFireController;
-    private Animator animator;
+
+    /// <summary>Raised when an animation-synchronized reload begins.</summary>
+    public event System.Action<WeaponDefinition, WeaponDefinition.ReloadStyle, float> ReloadAnimationStarted;
+
+    /// <summary>Raised when the active reload completes or is cancelled.</summary>
+    public event System.Action ReloadAnimationEnded;
 
     private HeldWeapon reloadingWeapon;
     private WeaponDefinition reloadingDefinition;
     private WeaponAmmoState reloadingAmmoState;
     private WeaponDefinition.ReloadStyle activeReloadStyle;
-    private int activeSpeedParameterHash;
-    private int activeCancelTriggerHash;
-    private int activeReloadTriggerHash;
     private float nextRoundInsertionTime;
     private bool isReloading;
+    private bool isEndingReload;
     private bool hasTransferredAmmo;
 
     /// <summary>Returns true while a reload is active and firing must be blocked.</summary>
@@ -36,11 +39,6 @@ public sealed class PlayerReloadController : MonoBehaviour
         ammoInventory = GetComponentInParent<PlayerAmmoInventory>();
         weaponHoldController = GetComponentInChildren<WeaponHoldController>();
         weaponFireController = GetComponentInParent<WeaponFireController>();
-        animator = GetComponent<Animator>();
-        if (animator == null)
-        {
-            animator = GetComponentInChildren<Animator>();
-        }
     }
 
     private void Update()
@@ -145,8 +143,8 @@ public sealed class PlayerReloadController : MonoBehaviour
 
     private bool TryBeginReload()
     {
-        if (IsGameplayInputBlocked() || player == null || player.IsOnLadder || IsQuickStepping() ||
-            weaponHoldController == null || ammoInventory == null || animator == null)
+        if (isEndingReload || IsGameplayInputBlocked() || player == null || player.IsOnLadder || IsQuickStepping() ||
+            weaponHoldController == null || ammoInventory == null || ReloadAnimationStarted == null)
         {
             return false;
         }
@@ -169,42 +167,18 @@ public sealed class PlayerReloadController : MonoBehaviour
         nextRoundInsertionTime = 0f;
         isReloading = true;
         weaponFireController?.NotifyReloadStarted();
-
-        activeSpeedParameterHash = string.IsNullOrWhiteSpace(definition.ReloadSpeedParameter)
-            ? 0
-            : Animator.StringToHash(definition.ReloadSpeedParameter);
-        activeCancelTriggerHash = string.IsNullOrWhiteSpace(definition.ReloadCancelTrigger)
-            ? 0
-            : Animator.StringToHash(definition.ReloadCancelTrigger);
+        if (!isReloading)
+        {
+            return false;
+        }
 
         float targetReloadDuration = activeReloadStyle == WeaponDefinition.ReloadStyle.MagazineSwap
             ? definition.ReloadDuration
             : definition.RoundInsertInterval;
         float reloadStateSpeed = AuthoredReloadClipLengthSeconds / Mathf.Max(MinimumReloadDuration, targetReloadDuration);
-        if (activeSpeedParameterHash != 0)
-        {
-            animator.SetFloat(activeSpeedParameterHash, reloadStateSpeed);
-        }
+        ReloadAnimationStarted?.Invoke(definition, activeReloadStyle, reloadStateSpeed);
 
-        string reloadTrigger = activeReloadStyle == WeaponDefinition.ReloadStyle.MagazineSwap
-            ? definition.MagazineReloadTrigger
-            : definition.RoundByRoundReloadTrigger;
-        activeReloadTriggerHash = string.IsNullOrWhiteSpace(reloadTrigger)
-            ? 0
-            : Animator.StringToHash(reloadTrigger);
-
-        if (activeCancelTriggerHash != 0)
-        {
-            animator.ResetTrigger(activeCancelTriggerHash);
-        }
-
-        if (activeReloadTriggerHash != 0)
-        {
-            animator.ResetTrigger(activeReloadTriggerHash);
-            animator.SetTrigger(activeReloadTriggerHash);
-        }
-
-        return true;
+        return isReloading;
     }
 
     private bool IsActiveReloadSnapshot(WeaponDefinition.ReloadStyle expectedStyle)
@@ -250,8 +224,16 @@ public sealed class PlayerReloadController : MonoBehaviour
         }
 
         isReloading = false;
-        SignalAnimatorReloadExit();
-        ClearReloadSnapshot();
+        isEndingReload = true;
+        try
+        {
+            SignalAnimatorReloadExit();
+        }
+        finally
+        {
+            ClearReloadSnapshot();
+            isEndingReload = false;
+        }
     }
 
     /// <summary>Cancels the active reload while retaining all ammo already transferred.</summary>
@@ -263,32 +245,21 @@ public sealed class PlayerReloadController : MonoBehaviour
         }
 
         isReloading = false;
-        SignalAnimatorReloadExit();
-        ClearReloadSnapshot();
+        isEndingReload = true;
+        try
+        {
+            SignalAnimatorReloadExit();
+        }
+        finally
+        {
+            ClearReloadSnapshot();
+            isEndingReload = false;
+        }
     }
 
     private void SignalAnimatorReloadExit()
     {
-        if (animator == null)
-        {
-            return;
-        }
-
-        if (activeReloadTriggerHash != 0)
-        {
-            animator.ResetTrigger(activeReloadTriggerHash);
-        }
-
-        if (activeCancelTriggerHash != 0)
-        {
-            animator.ResetTrigger(activeCancelTriggerHash);
-            animator.SetTrigger(activeCancelTriggerHash);
-        }
-
-        if (activeSpeedParameterHash != 0)
-        {
-            animator.SetFloat(activeSpeedParameterHash, 1f);
-        }
+        ReloadAnimationEnded?.Invoke();
     }
 
     private void ClearReloadSnapshot()
@@ -296,9 +267,6 @@ public sealed class PlayerReloadController : MonoBehaviour
         reloadingWeapon = null;
         reloadingDefinition = null;
         reloadingAmmoState = null;
-        activeSpeedParameterHash = 0;
-        activeCancelTriggerHash = 0;
-        activeReloadTriggerHash = 0;
         hasTransferredAmmo = false;
     }
 }

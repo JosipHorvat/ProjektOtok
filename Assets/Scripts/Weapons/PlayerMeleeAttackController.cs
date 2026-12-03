@@ -7,8 +7,8 @@ using UnityEngine;
 [DefaultExecutionOrder(-50)]
 public sealed class PlayerMeleeAttackController : MonoBehaviour
 {
-    private const string StandardSlashTrigger = "MeleeSlash";
-    private const string AimedSlashTrigger = "KnifeAimSlash";
+    private const string StandardSlashTrigger = PlayerAnimatorIds.MeleeSlashName;
+    private const string AimedSlashTrigger = PlayerAnimatorIds.KnifeAimSlashName;
     private const float DefaultSlashImpactTime = 0.29f;
     private const float DefaultSlashFinishTime = 0.58f;
     private const float DefaultSweepAngle = 100f;
@@ -30,8 +30,14 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
     /// <summary>True only during a committed directional aimed slash, not a Q stab.</summary>
     public bool IsAimedSlashCommitted => isAttackCommitted && isAimedSlash;
-    private const string MeleeAttackActiveParameter = "MeleeAttackActive";
-    private const string WeaponActionsLayerName = "WeaponActions";
+    /// <summary>Raised after committing the attack with its selected animation trigger.</summary>
+    public event Action<string> AttackAnimationStarted;
+
+    /// <summary>Raised when a committed attack completes or is cancelled.</summary>
+    public event Action AttackAnimationEnded;
+
+    /// <summary>Raised once when an attack's damage sweep completes.</summary>
+    public event Action<bool> DamageApplied;
     private const float KnifeDrawNormalizedTime = 0.20f;
     private const float KnifeResheathNormalizedTime = 0.90f;
     private const float MinimumAttackRange = 0.05f;
@@ -53,7 +59,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
     private Player player;
     private PlayerInputReader inputReader;
-    private Animator animator;
     private WeaponFireController weaponFireController;
     private PlayerReloadController reloadController;
     private PlayerMeleeWeaponController meleeWeaponController;
@@ -74,11 +79,10 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private float attackEndTime;
     private float nextAttackTime;
     private bool isAttackCommitted;
+    private bool isCompletingAttack;
     private bool hasAppliedDamage;
     private bool hasDrawnKnife;
     private bool hasResheathedKnife;
-    private int suppressedWeaponActionsLayerIndex = -1;
-    private float weaponActionsLayerWeightBeforeAttack;
     private string activeSlashTrigger = StandardSlashTrigger;
 
     /// <summary>Returns whether a committed melee slash is currently controlling the player.</summary>
@@ -112,7 +116,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 return;
             }
 
-            SuppressWeaponActionsLayer();
             if (Time.time >= knifeResheathTime)
             {
                 SheatheMeleeKnife();
@@ -127,7 +130,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 ApplyMeleeDamage();
             }
 
-            if (IsAttackAnimationFinished() || Time.time >= attackEndTime)
+            if (Time.time >= attackEndTime)
             {
                 CompleteAttack();
             }
@@ -144,14 +147,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         if (inputSource != MeleeAttackInputSource.None)
         {
             TryBeginAttack(inputSource);
-        }
-    }
-
-    private void LateUpdate()
-    {
-        if (isAttackCommitted)
-        {
-            SuppressWeaponActionsLayer();
         }
     }
 
@@ -226,7 +221,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         ResolveReferences();
         if (aimedSlash && (weaponHoldController == null || weaponHoldController.CurrentWeapon != null ||
             inputReader == null || !inputReader.FocusAimHeld)) return false;
-        if (!isActiveAndEnabled || isAttackCommitted ||
+        if (!isActiveAndEnabled || isAttackCommitted || isCompletingAttack ||
             player == null || !player.isActiveAndEnabled || inputReader == null || !inputReader.isActiveAndEnabled ||
             meleeWeaponController == null || !meleeWeaponController.isActiveAndEnabled ||
             weaponHoldController != null && !weaponHoldController.isActiveAndEnabled ||
@@ -277,18 +272,13 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             inputReader.SetMeleeAttackCommitted(true);
             inputReader.ConsumeJumpBuffer();
             weaponFireController?.NotifyMeleeAttackStarted();
+            if (!isAttackCommitted) return false;
             meleeWeaponController.SetAttackVisualActive(aimedSlash);
             weaponHoldController?.SetMeleeMode(true);
-            SuppressWeaponActionsLayer();
+            if (!isAttackCommitted) return false;
+            AttackAnimationStarted?.Invoke(activeSlashTrigger);
 
-            if (animator != null)
-            {
-                animator.ResetTrigger(activeSlashTrigger);
-                animator.SetBool(MeleeAttackActiveParameter, true);
-                animator.SetTrigger(activeSlashTrigger);
-            }
-
-            return true;
+            return isAttackCommitted;
         }
         catch (Exception exception)
         {
@@ -296,17 +286,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             CompleteAttack();
             return false;
         }
-    }
-
-    private bool IsAttackAnimationFinished()
-    {
-        if (animator == null)
-        {
-            return false;
-        }
-
-        AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
-        return stateInfo.IsName(isAimedSlash ? "Base Layer.KnifeAimSlash" : "Base Layer.MeleeSlash") && stateInfo.normalizedTime >= 1f;
     }
 
     private void ApplyMeleeDamage()
@@ -337,6 +316,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 ApplyDamageToColliders(Physics2D.OverlapBoxAll(center,
                     new Vector2(activeAttackRange, aimedSlashSweepWidth), angle), center);
             }
+            DamageApplied?.Invoke(damagedTargets.Count > 0);
             return;
         }
         Vector2 boxSize = new Vector2(
@@ -347,6 +327,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         Collider2D[] hitColliders = Physics2D.OverlapBoxAll(boxCenter, boxSize, boxAngle);
 
         ApplyDamageToColliders(hitColliders, boxCenter);
+        DamageApplied?.Invoke(damagedTargets.Count > 0);
     }
 
     private void ApplyDamageToColliders(Collider2D[] hitColliders, Vector2 boxCenter)
@@ -474,58 +455,34 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             GameManager.Instance != null && GameManager.Instance.IsGameplayInputLocked;
     }
 
-    private void SuppressWeaponActionsLayer()
-    {
-        if (animator == null)
-        {
-            return;
-        }
-
-        if (suppressedWeaponActionsLayerIndex < 0)
-        {
-            int layerIndex = animator.GetLayerIndex(WeaponActionsLayerName);
-            if (layerIndex < 0)
-            {
-                return;
-            }
-
-            suppressedWeaponActionsLayerIndex = layerIndex;
-            weaponActionsLayerWeightBeforeAttack = animator.GetLayerWeight(layerIndex);
-        }
-
-        animator.SetLayerWeight(suppressedWeaponActionsLayerIndex, 0f);
-    }
-
     private void CompleteAttack()
     {
+        if (isCompletingAttack) return;
         bool wasCommitted = isAttackCommitted;
         isAttackCommitted = false;
-        if (animator != null)
+        isCompletingAttack = true;
+        try
         {
             if (wasCommitted)
             {
-                animator.ResetTrigger(activeSlashTrigger);
-                animator.SetBool(MeleeAttackActiveParameter, false);
-            }
-
-            if (suppressedWeaponActionsLayerIndex >= 0 && suppressedWeaponActionsLayerIndex < animator.layerCount)
-            {
-                animator.SetLayerWeight(suppressedWeaponActionsLayerIndex, weaponActionsLayerWeightBeforeAttack);
+                AttackAnimationEnded?.Invoke();
             }
         }
-
-        suppressedWeaponActionsLayerIndex = -1;
-        if (wasCommitted)
+        finally
         {
-            inputReader?.SetMeleeAttackCommitted(false);
-            weaponHoldController?.SetMeleeMode(false);
-        }
+            if (wasCommitted)
+            {
+                inputReader?.SetMeleeAttackCommitted(false);
+                weaponHoldController?.SetMeleeMode(false);
+            }
 
-        meleeWeaponController?.SetAttackVisualActive(false);
-        weaponAtAttackStart = null;
-        hasAppliedDamage = false;
-        hasDrawnKnife = false;
-        hasResheathedKnife = true;
+            meleeWeaponController?.SetAttackVisualActive(false);
+            weaponAtAttackStart = null;
+            hasAppliedDamage = false;
+            hasDrawnKnife = false;
+            hasResheathedKnife = true;
+            isCompletingAttack = false;
+        }
     }
 
     private void ResolveReferences()
@@ -538,11 +495,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         if (inputReader == null)
         {
             inputReader = GetComponent<PlayerInputReader>();
-        }
-
-        if (animator == null)
-        {
-            animator = GetComponentInChildren<Animator>(true);
         }
 
         if (weaponFireController == null)

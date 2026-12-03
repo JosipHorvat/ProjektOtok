@@ -6,7 +6,8 @@ using UnityEngine;
 [DefaultExecutionOrder(-15)]
 public sealed class PlayerKnifeAimController : MonoBehaviour
 {
-    private const string ReadyParameter = "KnifeAimReady";
+    /// <summary>Raised whenever the knife guard animation readiness is refreshed.</summary>
+    public event System.Action<bool> ReadyChanged;
     private const string ChestPath = "root/pelvis/abdomen/chest";
     private const float DefaultAimBlendSpeed = 540f;
     private const float DefaultMaximumAimAngle = 85f;
@@ -106,7 +107,7 @@ public sealed class PlayerKnifeAimController : MonoBehaviour
         if (!eligible && attack != null && attack.IsAimedSlashCommitted) attack.CancelMeleeAttack();
         bool slashing = attack != null && attack.IsAimedSlashCommitted;
         IsReady = eligible && (slashing || (!input.IsMeleeAttackCommitted && input.FocusAimHeld));
-        if (animator != null) animator.SetBool(ReadyParameter, IsReady);
+        ReadyChanged?.Invoke(IsReady);
         knife?.SetReadyVisualActive(IsReady);
         hold?.SetKnifeAimMode(IsReady);
     }
@@ -131,7 +132,7 @@ public sealed class PlayerKnifeAimController : MonoBehaviour
         if (attack != null && attack.IsAimedSlashCommitted) attack.CancelMeleeAttack();
         IsReady = false;
         aimAngle = 0f;
-        if (animator != null) animator.SetBool(ReadyParameter, false);
+        ReadyChanged?.Invoke(false);
         knife?.SetReadyVisualActive(false);
         hold?.SetKnifeAimMode(false);
     }

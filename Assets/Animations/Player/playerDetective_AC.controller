@@ -7,7 +7,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: WeaponIdle
+  m_Name: Player_WeaponIdle
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -35,7 +35,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Hurt
+  m_Name: Player_Hurt
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -88,10 +88,10 @@ AnimatorStateMachine:
   m_ChildStates:
   - serializedVersion: 1
     m_State: {fileID: -5122004128916566264}
-    m_Position: {x: 0, y: 0, z: 0}
+    m_Position: {x: 20, y: -50, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -9131068837080436017}
-    m_Position: {x: 250, y: 80, z: 0}
+    m_Position: {x: 440, y: 0, z: 0}
   m_ChildStateMachines: []
   m_AnyStateTransitions:
   - {fileID: -2095151336486583218}
@@ -130,6 +130,9 @@ AnimatorStateMachine:
   - serializedVersion: 1
     m_State: {fileID: -6222938300332741677}
     m_Position: {x: 1180, y: 560, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: 4562486078878522084}
+    m_Position: {x: 1450, y: 760, z: 0}
   m_ChildStateMachines:
   - serializedVersion: 1
     m_StateMachine: {fileID: -1922273913390302232}
@@ -159,7 +162,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -184,7 +187,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 3
-    m_ConditionEvent: yVelocity
+    m_ConditionEvent: Player_VerticalVelocity
     m_EventTreshold: 0.1
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -2345304809197551543}
@@ -207,7 +210,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderDownRight
+  m_Name: Player_LadderDownRight
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -257,6 +260,32 @@ AnimatorStateMachine:
   m_ExitPosition: {x: 800, y: 120, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
   m_DefaultState: {fileID: -2345304809197551543}
+--- !u!1102 &-7727651484561191148
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Player_Additive_None
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions: []
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 0
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 0}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &-7627721144004930585
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -266,13 +295,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 250231608374152226}
@@ -337,7 +366,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadComplete
+    m_ConditionEvent: Player_ReloadComplete
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -362,7 +391,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -385,7 +414,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderEmpty
+  m_Name: Player_LadderEmpty
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -413,7 +442,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: PistolRecoil
+  m_Name: Player_PistolRecoil
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -446,10 +475,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6858306808168763601}
@@ -474,13 +503,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: LadderFacingRight
+    m_ConditionEvent: Player_LadderFacingRight
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 250231608374152226}
@@ -503,11 +532,11 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: StandUp
-  m_Speed: 1
+  m_Name: Player_GetUp_FaceUp
+  m_Speed: 2.5
   m_CycleOffset: 0
   m_Transitions:
-  - {fileID: 4298141743842516796}
+  - {fileID: -1997960827775116800}
   m_StateMachineBehaviours: []
   m_Position: {x: 50, y: 50, z: 0}
   m_IKOnFeet: 0
@@ -517,7 +546,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 7400000, guid: 0efb9a734a731074195f65d63327ff66, type: 2}
+  m_Motion: {fileID: 7400000, guid: 337a14760aa7ebf4c953cf19ec17531d, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -532,10 +561,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7374822912932469327}
@@ -560,7 +589,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -585,7 +614,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: HasRangedWeapon
+    m_ConditionEvent: Player_HasRangedWeapon
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7938272204244752579}
@@ -610,13 +639,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -3291703781623178886}
@@ -641,7 +670,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: HasRangedWeapon
+    m_ConditionEvent: Player_HasRangedWeapon
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 4841473672518496795}
@@ -666,10 +695,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 5483963152571588795}
@@ -685,6 +714,28 @@ AnimatorStateTransition:
   m_InterruptionSource: 3
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1107 &-5333319001139053839
+AnimatorStateMachine:
+  serializedVersion: 7
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AdditiveBreathing
+  m_ChildStates:
+  - serializedVersion: 1
+    m_State: {fileID: -4587821242982590558}
+    m_Position: {x: 320, y: 140, z: 0}
+  m_ChildStateMachines: []
+  m_AnyStateTransitions: []
+  m_EntryTransitions: []
+  m_StateMachineTransitions: {}
+  m_StateMachineBehaviours: []
+  m_AnyStatePosition: {x: 50, y: 20, z: 0}
+  m_EntryPosition: {x: 50, y: 120, z: 0}
+  m_ExitPosition: {x: 800, y: 120, z: 0}
+  m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
+  m_DefaultState: {fileID: -4587821242982590558}
 --- !u!1101 &-5186536058996155981
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -694,13 +745,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -2345304809197551543}
@@ -725,7 +776,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: HasRangedWeapon
+    m_ConditionEvent: Player_HasRangedWeapon
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 4841473672518496795}
@@ -748,7 +799,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Idle
+  m_Name: Player_Idle
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions: []
@@ -776,7 +827,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: Firing
+    m_ConditionEvent: Player_Firing
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -801,16 +852,16 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Firing
+    m_ConditionEvent: Player_Firing
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -836531620532244406}
@@ -835,7 +886,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: yVelocity
+    m_ConditionEvent: Player_VerticalVelocity
     m_EventTreshold: -0.05
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -1634434694164041559}
@@ -860,7 +911,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadComplete
+    m_ConditionEvent: Player_ReloadComplete
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -876,6 +927,54 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1101 &-4601246733863882940
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions: []
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -7727651484561191148}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.05
+  m_TransitionOffset: 0
+  m_ExitTime: 1
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 0
+--- !u!1102 &-4587821242982590558
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Player_Additive_Breathing
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions: []
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 0
+  m_Mirror: 0
+  m_SpeedParameterActive: 1
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 7400000, guid: 3539b1cce0e284443ab4bc017230caaf, type: 2}
+  m_Tag: 
+  m_SpeedParameter: Player_BreathSpeed
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &-4468345810380118851
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -885,7 +984,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -910,16 +1009,16 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadPistol
+    m_ConditionEvent: Player_ReloadPistol
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -709633017145000250}
@@ -944,13 +1043,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 250231608374152226}
@@ -990,7 +1089,7 @@ BlendTree:
     m_CycleOffset: 0
     m_DirectBlendParameter: 
     m_Mirror: 0
-  m_BlendParameter: LocomotionSpeed
+  m_BlendParameter: Player_LocomotionSpeed
   m_BlendParameterY: Blend
   m_MinThreshold: 0
   m_MaxThreshold: 1
@@ -1006,7 +1105,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1029,7 +1128,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderUpLeft
+  m_Name: Player_LadderUpLeft
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1060,7 +1159,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1083,7 +1182,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderIdleRight
+  m_Name: Player_LadderIdleRight
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1114,7 +1213,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1139,7 +1238,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadComplete
+    m_ConditionEvent: Player_ReloadComplete
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1164,19 +1263,19 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: HasRangedWeapon
+    m_ConditionEvent: Player_HasRangedWeapon
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -212033866416218436}
@@ -1201,16 +1300,16 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadRifle
+    m_ConditionEvent: Player_ReloadRifle
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7261396394959598301}
@@ -1233,7 +1332,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Jump
+  m_Name: Player_Jump
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1254,6 +1353,28 @@ AnimatorState:
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
+--- !u!1101 &-2198978308076001999
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions: []
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -7727651484561191148}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.05
+  m_TransitionOffset: 0
+  m_ExitTime: 1
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 0
 --- !u!1101 &-2095151336486583218
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -1263,7 +1384,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Hurt
+    m_ConditionEvent: Player_Hurt
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9131068837080436017}
@@ -1279,6 +1400,28 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 1
+--- !u!1101 &-1997960827775116800
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions: []
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: 7997856053235068205}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.04
+  m_TransitionOffset: 0
+  m_ExitTime: 1
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 0
 --- !u!1107 &-1922273913390302232
 AnimatorStateMachine:
   serializedVersion: 7
@@ -1313,7 +1456,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1338,10 +1481,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -1366,10 +1509,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6858306808168763601}
@@ -1385,6 +1528,33 @@ AnimatorStateTransition:
   m_InterruptionSource: 3
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1102 &-1703144672234482672
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Player_Additive_LandImpact
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: -2198978308076001999}
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 0
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 7400000, guid: 8727bbc756185484d950b61dff85e25c, type: 2}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1102 &-1634434694164041559
 AnimatorState:
   serializedVersion: 6
@@ -1392,7 +1562,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Fall
+  m_Name: Player_Fall
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1420,7 +1590,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Land
+  m_Name: Player_Land
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1450,7 +1620,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1475,10 +1645,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7374822912932469327}
@@ -1503,10 +1673,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -3649904260675957479}
@@ -1531,7 +1701,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1556,7 +1726,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -1579,7 +1749,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: RifleFiring
+  m_Name: Player_RifleFiring
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1609,7 +1779,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: PistolMagazineReload
+  m_Name: Player_PistolMagazineReload
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1628,7 +1798,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7400000, guid: 8e9e642c44ca46547aac72377a2a7895, type: 2}
   m_Tag: 
-  m_SpeedParameter: ReloadSpeed
+  m_SpeedParameter: Player_ReloadSpeed
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
@@ -1641,13 +1811,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -3291703781623178886}
@@ -1672,10 +1842,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 5483963152571588795}
@@ -1700,10 +1870,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -8245751399845349945}
@@ -1726,7 +1896,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: KnifeAimReady
+  m_Name: Player_KnifeAimReady
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -1745,7 +1915,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7196806449803672421}
   m_Tag: 
-  m_SpeedParameter: RunSpeed
+  m_SpeedParameter: Player_RunSpeed
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
@@ -1758,147 +1928,153 @@ AnimatorController:
   m_Name: playerDetective_AC
   serializedVersion: 6
   m_AnimatorParameters:
-  - m_Name: Jump
+  - m_Name: Player_Jump
     m_Type: 4
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: yVelocity
+  - m_Name: Player_VerticalVelocity
     m_Type: 1
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: Aim
+  - m_Name: Player_Aim
     m_Type: 4
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: OnLadder
+  - m_Name: Player_OnLadder
     m_Type: 4
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: Climb
+  - m_Name: Player_Climb
     m_Type: 1
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: LadderFacingRight
+  - m_Name: Player_LadderFacingRight
     m_Type: 4
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: QuickStep
+  - m_Name: Player_QuickStep
     m_Type: 9
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: RunSpeed
-    m_Type: 1
-    m_DefaultFloat: 1
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: Fire
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: Firing
-    m_Type: 4
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: ReloadSpeed
+  - m_Name: Player_RunSpeed
     m_Type: 1
     m_DefaultFloat: 1
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: ReloadMagazine
+  - m_Name: Player_Fire
     m_Type: 9
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: ReloadPistol
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: ReloadRifle
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: ReloadRoundByRound
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: ReloadComplete
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: MeleeSlash
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: MeleeAttackActive
+  - m_Name: Player_Firing
     m_Type: 4
     m_DefaultFloat: 0
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: HasRangedWeapon
-    m_Type: 4
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: LocomotionSpeed
-    m_Type: 1
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: KnifeAimReady
-    m_Type: 4
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: KnifeAimSlash
-    m_Type: 9
-    m_DefaultFloat: 0
-    m_DefaultInt: 0
-    m_DefaultBool: 0
-    m_Controller: {fileID: 9100000}
-  - m_Name: WalkPlaybackSpeed
+  - m_Name: Player_ReloadSpeed
     m_Type: 1
     m_DefaultFloat: 1
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
-  - m_Name: Hurt
+  - m_Name: Player_ReloadMagazine
     m_Type: 9
     m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_ReloadPistol
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_ReloadRifle
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_ReloadRoundByRound
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_ReloadComplete
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_MeleeSlash
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_MeleeAttackActive
+    m_Type: 4
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_HasRangedWeapon
+    m_Type: 4
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_LocomotionSpeed
+    m_Type: 1
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_KnifeAimReady
+    m_Type: 4
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_KnifeAimSlash
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_WalkPlaybackSpeed
+    m_Type: 1
+    m_DefaultFloat: 1
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_Hurt
+    m_Type: 9
+    m_DefaultFloat: 0
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
+  - m_Name: Player_BreathSpeed
+    m_Type: 1
+    m_DefaultFloat: 1
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
@@ -1963,6 +2139,30 @@ AnimatorController:
     m_IKPass: 0
     m_SyncedLayerAffectsTiming: 0
     m_Controller: {fileID: 9100000}
+  - serializedVersion: 5
+    m_Name: AdditiveBreathing
+    m_StateMachine: {fileID: -5333319001139053839}
+    m_Mask: {fileID: 0}
+    m_Motions: []
+    m_Behaviours: []
+    m_BlendingMode: 1
+    m_SyncedLayerIndex: -1
+    m_DefaultWeight: 1
+    m_IKPass: 0
+    m_SyncedLayerAffectsTiming: 0
+    m_Controller: {fileID: 9100000}
+  - serializedVersion: 5
+    m_Name: AdditiveImpulse
+    m_StateMachine: {fileID: 8226616053890255303}
+    m_Mask: {fileID: 0}
+    m_Motions: []
+    m_Behaviours: []
+    m_BlendingMode: 1
+    m_SyncedLayerIndex: -1
+    m_DefaultWeight: 1
+    m_IKPass: 0
+    m_SyncedLayerAffectsTiming: 0
+    m_Controller: {fileID: 9100000}
   m_EvaluateTransitionsOnStart: 1
 --- !u!1101 &66033172245459229
 AnimatorStateTransition:
@@ -1973,7 +2173,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -1998,7 +2198,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -2021,7 +2221,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderIdleLeft
+  m_Name: Player_LadderIdleLeft
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2052,13 +2252,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -2345304809197551543}
@@ -2083,10 +2283,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6858306808168763601}
@@ -2109,7 +2309,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: RoundByRoundReload
+  m_Name: Player_RoundByRoundReload
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2128,7 +2328,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7400000, guid: ae65ae8768aa3ab489541b09365096c0, type: 2}
   m_Tag: 
-  m_SpeedParameter: ReloadSpeed
+  m_SpeedParameter: Player_ReloadSpeed
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
@@ -2141,10 +2341,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 4
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: -0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -8245751399845349945}
@@ -2169,7 +2369,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -2185,6 +2385,28 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1101 &1326455131568488417
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions: []
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: 7997856053235068205}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.04
+  m_TransitionOffset: 0
+  m_ExitTime: 1
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 0
 --- !u!1101 &1814000549490524265
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -2194,13 +2416,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: QuickStep
+    m_ConditionEvent: Player_QuickStep
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 3660238024744167603}
@@ -2225,10 +2447,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6858306808168763601}
@@ -2244,6 +2466,33 @@ AnimatorStateTransition:
   m_InterruptionSource: 3
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1102 &2041712080269776235
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Player_Additive_ShotKick
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: 8877523364767229745}
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 0
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 7400000, guid: 07f76d1b18e0ed84286fe11d71a0978b, type: 2}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &2283714551198764984
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -2253,7 +2502,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -1629874430581301332}
@@ -2278,13 +2527,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeSlash
+    m_ConditionEvent: Player_MeleeSlash
     m_EventTreshold: 0
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 6799534938880083934}
@@ -2309,10 +2558,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -2345304809197551543}
@@ -2337,16 +2586,16 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Fire
+    m_ConditionEvent: Player_Fire
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6757704528632068560}
@@ -2371,16 +2620,16 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadMagazine
+    m_ConditionEvent: Player_ReloadMagazine
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -709633017145000250}
@@ -2405,10 +2654,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6858306808168763601}
@@ -2431,7 +2680,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: QuickStep
+  m_Name: Player_QuickStep
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2460,7 +2709,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -2485,13 +2734,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimSlash
+    m_ConditionEvent: Player_KnifeAimSlash
     m_EventTreshold: 0
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 4046804775584054836}
@@ -2514,7 +2763,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: KnifeAimSlash
+  m_Name: Player_KnifeAimSlash
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2544,7 +2793,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -1629874430581301332}
@@ -2560,28 +2809,6 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
---- !u!1101 &4298141743842516796
-AnimatorStateTransition:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  m_Conditions: []
-  m_DstStateMachine: {fileID: 0}
-  m_DstState: {fileID: 7997856053235068205}
-  m_Solo: 0
-  m_Mute: 0
-  m_IsExit: 0
-  serializedVersion: 3
-  m_TransitionDuration: 0.08
-  m_TransitionOffset: 0
-  m_ExitTime: 1
-  m_HasExitTime: 1
-  m_HasFixedDuration: 1
-  m_InterruptionSource: 0
-  m_OrderedInterruption: 1
-  m_CanTransitionToSelf: 0
 --- !u!1101 &4502405002975997324
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -2591,7 +2818,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: HasRangedWeapon
+    m_ConditionEvent: Player_HasRangedWeapon
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -2616,7 +2843,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -2632,6 +2859,33 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1102 &4562486078878522084
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Player_GetUp_FaceDown
+  m_Speed: 2.5
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: 1326455131568488417}
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 0
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 7400000, guid: 938182af254d7dc4cb56f08a84fa772e, type: 2}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
 --- !u!1101 &4657839265681933209
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -2641,7 +2895,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7997856053235068205}
@@ -2664,7 +2918,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: UnarmedLocomotion
+  m_Name: Player_UnarmedLocomotion
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2681,7 +2935,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7792801984973379722}
   m_Tag: 
-  m_SpeedParameter: RunSpeed
+  m_SpeedParameter: Player_RunSpeed
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
@@ -2716,7 +2970,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -2741,10 +2995,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6858306808168763601}
@@ -2769,7 +3023,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Jump
+    m_ConditionEvent: Player_Jump
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -2345304809197551543}
@@ -2792,7 +3046,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderDownLeft
+  m_Name: Player_LadderDownLeft
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2845,7 +3099,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: HasRangedWeapon
+    m_ConditionEvent: Player_HasRangedWeapon
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 7938272204244752579}
@@ -2870,7 +3124,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -2895,7 +3149,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadComplete
+    m_ConditionEvent: Player_ReloadComplete
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -2960,7 +3214,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: MeleeSlash
+  m_Name: Player_MeleeSlash
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -2987,7 +3241,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: PlayerBlink
+  m_Name: Player_Blink
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions: []
@@ -3001,6 +3255,33 @@ AnimatorState:
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7400000, guid: dd4c511dfcf305845b4b0f347be4b6c0, type: 2}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
+--- !u!1102 &6959919359375316225
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Player_Additive_MeleeImpact
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions:
+  - {fileID: -4601246733863882940}
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 0
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 7400000, guid: 736371caa4cf1c748a97f1615cd54213, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -3030,7 +3311,7 @@ BlendTree:
     m_CycleOffset: 0
     m_DirectBlendParameter: 
     m_Mirror: 0
-  m_BlendParameter: LocomotionSpeed
+  m_BlendParameter: Player_LocomotionSpeed
   m_BlendParameterY: Blend
   m_MinThreshold: 0
   m_MaxThreshold: 1
@@ -3044,7 +3325,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: RifleMagazineReload
+  m_Name: Player_RifleMagazineReload
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -3063,7 +3344,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7400000, guid: 601c971b3b9ef194b8758ab3cf75a78c, type: 2}
   m_Tag: 
-  m_SpeedParameter: ReloadSpeed
+  m_SpeedParameter: Player_ReloadSpeed
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
@@ -3074,7 +3355,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: LadderUpRight
+  m_Name: Player_LadderUpRight
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -3105,16 +3386,16 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: ReloadRoundByRound
+    m_ConditionEvent: Player_ReloadRoundByRound
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: 1028578850044659461}
@@ -3154,7 +3435,7 @@ BlendTree:
     m_CycleOffset: 0
     m_DirectBlendParameter: 
     m_Mirror: 0
-  m_BlendParameter: LocomotionSpeed
+  m_BlendParameter: Player_LocomotionSpeed
   m_BlendParameterY: Blend
   m_MinThreshold: 0
   m_MaxThreshold: 1
@@ -3168,7 +3449,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: ArmedLocomotion
+  m_Name: Player_ArmedLocomotion
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -3185,7 +3466,7 @@ AnimatorState:
   m_TimeParameterActive: 0
   m_Motion: {fileID: -4125137319001697901}
   m_Tag: 
-  m_SpeedParameter: RunSpeed
+  m_SpeedParameter: Player_RunSpeed
   m_MirrorParameter: 
   m_CycleOffsetParameter: 
   m_TimeParameter: 
@@ -3196,7 +3477,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Recovery
+  m_Name: Player_Recovery
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
@@ -3227,13 +3508,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   - m_ConditionMode: 1
-    m_ConditionEvent: LadderFacingRight
+    m_ConditionEvent: Player_LadderFacingRight
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -3291703781623178886}
@@ -3249,6 +3530,37 @@ AnimatorStateTransition:
   m_InterruptionSource: 3
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1107 &8226616053890255303
+AnimatorStateMachine:
+  serializedVersion: 7
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AdditiveImpulse
+  m_ChildStates:
+  - serializedVersion: 1
+    m_State: {fileID: -7727651484561191148}
+    m_Position: {x: 650, y: 240, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: -1703144672234482672}
+    m_Position: {x: 320, y: 120, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: 2041712080269776235}
+    m_Position: {x: 320, y: 220, z: 0}
+  - serializedVersion: 1
+    m_State: {fileID: 6959919359375316225}
+    m_Position: {x: 320, y: 320, z: 0}
+  m_ChildStateMachines: []
+  m_AnyStateTransitions: []
+  m_EntryTransitions: []
+  m_StateMachineTransitions: {}
+  m_StateMachineBehaviours: []
+  m_AnyStatePosition: {x: 50, y: 20, z: 0}
+  m_EntryPosition: {x: 50, y: 120, z: 0}
+  m_ExitPosition: {x: 800, y: 120, z: 0}
+  m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
+  m_DefaultState: {fileID: -7727651484561191148}
 --- !u!1101 &8323486719167488476
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -3258,13 +3570,13 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: Fire
+    m_ConditionEvent: Player_Fire
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 2
-    m_ConditionEvent: OnLadder
+    m_ConditionEvent: Player_OnLadder
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -6757704528632068560}
@@ -3302,6 +3614,28 @@ AnimatorStateTransition:
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
   m_CanTransitionToSelf: 0
+--- !u!1101 &8877523364767229745
+AnimatorStateTransition:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_Conditions: []
+  m_DstStateMachine: {fileID: 0}
+  m_DstState: {fileID: -7727651484561191148}
+  m_Solo: 0
+  m_Mute: 0
+  m_IsExit: 0
+  serializedVersion: 3
+  m_TransitionDuration: 0.05
+  m_TransitionOffset: 0
+  m_ExitTime: 1
+  m_HasExitTime: 1
+  m_HasFixedDuration: 1
+  m_InterruptionSource: 0
+  m_OrderedInterruption: 1
+  m_CanTransitionToSelf: 0
 --- !u!1101 &8924262222997220598
 AnimatorStateTransition:
   m_ObjectHideFlags: 1
@@ -3311,7 +3645,7 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -9166027596154339367}
@@ -3336,10 +3670,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 3
-    m_ConditionEvent: Climb
+    m_ConditionEvent: Player_Climb
     m_EventTreshold: 0.1
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -3649904260675957479}
@@ -3364,10 +3698,10 @@ AnimatorStateTransition:
   m_Name: 
   m_Conditions:
   - m_ConditionMode: 2
-    m_ConditionEvent: MeleeAttackActive
+    m_ConditionEvent: Player_MeleeAttackActive
     m_EventTreshold: 0
   - m_ConditionMode: 1
-    m_ConditionEvent: KnifeAimReady
+    m_ConditionEvent: Player_KnifeAimReady
     m_EventTreshold: 0
   m_DstStateMachine: {fileID: 0}
   m_DstState: {fileID: -212033866416218436}

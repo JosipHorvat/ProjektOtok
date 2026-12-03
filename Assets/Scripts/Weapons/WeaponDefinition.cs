@@ -75,9 +75,9 @@ public sealed class WeaponDefinition : ItemDefinition
     [Min(0f)] public float shellEjectionAngleRange = 55f;
     [Min(0f)] public float shellSpinDegreesPerSecond = 720f;
     [Tooltip("Animator trigger used for a successful semi-automatic shot.")]
-    public string semiAutomaticFireTrigger = "Fire";
+    public string semiAutomaticFireTrigger = "Player_Fire";
     [Tooltip("Animator bool held while an automatic weapon is actively firing.")]
-    public string automaticFireBool = "Firing";
+    public string automaticFireBool = "Player_Firing";
 
     [Header("Reload")]
     [Tooltip("MagazineSwap replaces the magazine at one animation event. RoundByRound transfers one round per insertion event.")]
@@ -87,13 +87,13 @@ public sealed class WeaponDefinition : ItemDefinition
     [Tooltip("Duration, in seconds, of one round-insertion animation loop.")]
     [Min(0.05f)] public float roundInsertInterval = 0.5f;
     [Tooltip("Animator trigger used to start a magazine-swap reload.")]
-    public string magazineReloadTrigger = "ReloadMagazine";
+    public string magazineReloadTrigger = "Player_ReloadMagazine";
     [Tooltip("Animator trigger used to start a round-by-round reload.")]
-    public string roundByRoundReloadTrigger = "ReloadRoundByRound";
+    public string roundByRoundReloadTrigger = "Player_ReloadRoundByRound";
     [Tooltip("Animator float parameter used only to scale the active reload state.")]
-    public string reloadSpeedParameter = "ReloadSpeed";
+    public string reloadSpeedParameter = "Player_ReloadSpeed";
     [Tooltip("Animator trigger used to leave an interrupted or completed reload state.")]
-    public string reloadCancelTrigger = "ReloadComplete";
+    public string reloadCancelTrigger = "Player_ReloadComplete";
 
     [Header("Available upgrades")]
     [Tooltip("Upgrade options supported by this weapon. Runtime upgrade levels belong to individual owned weapon instances, never this shared asset.")]
