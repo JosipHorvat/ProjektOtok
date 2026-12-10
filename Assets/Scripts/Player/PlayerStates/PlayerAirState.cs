@@ -12,6 +12,12 @@ public sealed class PlayerAirState : PlayerState
     {
     }
 
+    public override void Enter()
+    {
+        base.Enter();
+        player.ClearQuickStepInput();
+    }
+
     public override void Update()
     {
         base.Update();

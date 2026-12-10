@@ -14,6 +14,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
 
     private float currentHealth;
     private PlayerRagdoll2D ragdoll;
+    private bool dashInvulnerabilityActive;
 
     /// <summary>The maximum health assigned to this player.</summary>
     public float MaximumHealth => maximumHealth;
@@ -23,6 +24,9 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
 
     /// <summary>Whether the player has already died.</summary>
     public bool IsDead { get; private set; }
+
+    /// <summary>Whether the player is currently protected by the forward-roll window.</summary>
+    public bool IsInvulnerable => dashInvulnerabilityActive;
 
     /// <summary>Raised after health changes, with current and maximum health values.</summary>
     public event Action<float, float> HealthChanged;
@@ -46,6 +50,17 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
         maximumHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth);
     }
 
+    private void OnDisable()
+    {
+        dashInvulnerabilityActive = false;
+    }
+
+    /// <summary>Enables or clears the narrowly scoped forward-dash invulnerability window.</summary>
+    public void SetDashInvulnerabilityActive(bool active)
+    {
+        dashInvulnerabilityActive = active && !IsDead;
+    }
+
     /// <summary>Restores saved health, treating missing or depleted legacy/death saves as a fresh full-health player.</summary>
     public void LoadData(GameData data)
     {
@@ -64,6 +79,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
         }
 
         IsDead = false;
+        dashInvulnerabilityActive = false;
         HealthChanged?.Invoke(currentHealth, maximumHealth);
     }
 
@@ -89,7 +105,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
             ragdoll = GetComponent<PlayerRagdoll2D>();
         }
 
-        if (IsDead || damage <= 0f || (ragdoll != null && ragdoll.IsKnockdownActive))
+        if (IsDead || IsInvulnerable || damage <= 0f || (ragdoll != null && ragdoll.IsKnockdownActive))
         {
             return;
         }
@@ -101,6 +117,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
         if (currentHealth <= 0f)
         {
             IsDead = true;
+            dashInvulnerabilityActive = false;
             Died?.Invoke();
         }
     }

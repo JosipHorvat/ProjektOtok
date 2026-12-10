@@ -14,6 +14,7 @@ public class PlayerGroundedState : PlayerState
 
         if (!player.HasGroundContact)
         {
+            player.ClearQuickStepInput();
             if (TryStartBufferedJump())
             {
                 return;

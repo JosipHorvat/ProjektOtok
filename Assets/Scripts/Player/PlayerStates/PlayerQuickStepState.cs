@@ -1,9 +1,10 @@
 using UnityEngine;
 
-/// <summary>Runs a short committed grounded evade, then returns to normal locomotion.</summary>
+/// <summary>Runs a committed forward dash or backward hop, then recovers into locomotion.</summary>
 public sealed class PlayerQuickStepState : PlayerState
 {
     private int movementDirection = -1;
+    private PlayerDefensiveAction defensiveAction;
     private float elapsedTime;
 
     public PlayerQuickStepState(Player player, PlayerStateMachine stateMachine)
@@ -11,41 +12,64 @@ public sealed class PlayerQuickStepState : PlayerState
     {
     }
 
-    /// <summary>Sets the horizontal direction used by the next quick-step.</summary>
-    public void SetMovementDirection(int direction)
+    /// <summary>Configures the action and locked world direction for the next defensive move.</summary>
+    public void SetDefensiveAction(PlayerDefensiveAction action, int direction)
     {
+        defensiveAction = action;
         movementDirection = direction < 0 ? -1 : 1;
     }
 
-    /// <summary>Starts the quick-step animation and resets its committed movement timer.</summary>
+    /// <summary>Starts the selected defensive animation and initializes its action timing.</summary>
     public override void Enter()
     {
         base.Enter();
         elapsedTime = 0f;
-        player.TriggerQuickStepAnimation();
+        player.TriggerQuickStepAnimation(defensiveAction);
+
+        if (defensiveAction == PlayerDefensiveAction.BackwardHop)
+        {
+            player.SetVerticalVelocity(player.BackwardHopVerticalImpulse);
+        }
     }
 
-    /// <summary>Transitions to running when held forward, otherwise exits after the step and recovery.</summary>
+    /// <summary>Completes the committed action, handing airborne hops to the air state.</summary>
     public override void Update()
     {
         base.Update();
         elapsedTime += Time.deltaTime;
 
-        if (!player.HasGroundContact)
+        if (defensiveAction == PlayerDefensiveAction.ForwardDash)
         {
-            stateMachine.ChangeState(player.airState);
-            return;
-        }
+            UpdateDashInvulnerability();
 
-        if (elapsedTime >= player.QuickStepRunHoldThreshold && player.IsForwardRunRequested)
-        {
-            stateMachine.ChangeState(player.moveState);
-            return;
-        }
+            if (!player.HasGroundContact)
+            {
+                stateMachine.ChangeState(player.airState);
+                return;
+            }
 
-        if (elapsedTime < player.QuickStepTotalDuration)
+            if (elapsedTime < player.QuickStepTotalDuration)
+            {
+                return;
+            }
+        }
+        else
         {
-            return;
+            if (elapsedTime < player.BackwardHopTotalDuration)
+            {
+                return;
+            }
+
+            if (!player.HasGroundContact)
+            {
+                if (TryStartBufferedJump())
+                {
+                    return;
+                }
+
+                stateMachine.ChangeState(player.airState);
+                return;
+            }
         }
 
         if (TryStartBufferedJump())
@@ -59,28 +83,58 @@ public sealed class PlayerQuickStepState : PlayerState
                 : player.idleState);
     }
 
-    /// <summary>Applies the quick-step impulse and controlled recovery along the current ground.</summary>
+    /// <summary>Applies the committed travel profile through the ground or backward-hop motor.</summary>
     public override void FixedUpdate()
     {
-        if (!player.HasGroundContact)
-        {
-            return;
-        }
+        float travelDuration = defensiveAction == PlayerDefensiveAction.ForwardDash
+            ? player.QuickStepTravelDuration
+            : player.BackwardHopTravelDuration;
+        float totalDuration = defensiveAction == PlayerDefensiveAction.ForwardDash
+            ? player.QuickStepTotalDuration
+            : player.BackwardHopTotalDuration;
 
         float movementBlend = 1f;
-        if (elapsedTime >= player.QuickStepTravelDuration)
+        if (elapsedTime >= travelDuration)
         {
-            float totalDuration = player.QuickStepTotalDuration;
-            movementBlend = totalDuration > player.QuickStepTravelDuration
-                ? 1f - Mathf.InverseLerp(
-                    player.QuickStepTravelDuration,
-                    totalDuration,
-                    elapsedTime)
+            movementBlend = totalDuration > travelDuration
+                ? 1f - Mathf.InverseLerp(travelDuration, totalDuration, elapsedTime)
                 : 0f;
         }
 
-        player.ApplyQuickStepMovement(
-            movementDirection * Mathf.Clamp01(movementBlend),
-            player.QuickStepSpeed);
+        float committedInput = movementDirection * Mathf.Clamp01(movementBlend);
+        if (defensiveAction == PlayerDefensiveAction.ForwardDash)
+        {
+            if (player.HasGroundContact)
+            {
+                player.ApplyQuickStepMovement(committedInput, player.QuickStepSpeed);
+            }
+
+            return;
+        }
+
+        player.ApplyBackwardHopMovement(committedInput, player.BackwardHopSpeed);
+    }
+
+    /// <summary>Stops any active dash immunity and discards stale input when this state exits.</summary>
+    public override void Exit()
+    {
+        player.SetDashInvulnerabilityActive(false);
+        player.ClearQuickStepInput();
+        player.StartDefensiveActionRearmRecovery();
+    }
+
+    /// <summary>Performs the same cleanup if the player component is disabled mid-action.</summary>
+    public void CancelActiveAction()
+    {
+        player.SetDashInvulnerabilityActive(false);
+        player.ClearQuickStepInput();
+    }
+
+    private void UpdateDashInvulnerability()
+    {
+        float windowStart = player.ForwardDashInvulnerabilityStart;
+        float windowEnd = windowStart + player.ForwardDashInvulnerabilityDuration;
+        bool isInvulnerable = elapsedTime >= windowStart && elapsedTime < windowEnd;
+        player.SetDashInvulnerabilityActive(isInvulnerable);
     }
 }

@@ -25,8 +25,14 @@ public sealed class PlayerInputReader : MonoBehaviour
     private Player player;
     private Vector2 moveInput;
     private float lastJumpPressedTime = float.NegativeInfinity;
+    private float quickStepPressStartedAt = float.NegativeInfinity;
+    private float quickStepLastHeldDuration;
+    private float quickStepReleasedMovementIntent;
+    private int quickStepReleasedFrame = -1;
     private float previousClimbInput;
     private bool climbUpPressedThisFrame;
+    private bool quickStepPressTracked;
+    private bool quickStepReleasePending;
     private bool meleeAttackCommitted;
     private bool aimSourceIsGamepad;
     private bool temporaryGameplayInputLocked;
@@ -160,6 +166,35 @@ public sealed class PlayerInputReader : MonoBehaviour
         CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.QuickStep.WasPressedThisFrame();
+
+    /// <summary>Returns true during the frame in which Quick Step is released.</summary>
+    public bool QuickStepReleasedThisFrame =>
+        CanUseCombatInput && quickStepReleasedFrame == Time.frameCount;
+
+    /// <summary>Returns the current or most recently completed Quick Step press duration.</summary>
+    public float QuickStepHeldDuration =>
+        quickStepPressTracked && inputActions != null && inputActions.Player.QuickStep.IsPressed()
+            ? Mathf.Max(0f, Time.unscaledTime - quickStepPressStartedAt)
+            : quickStepLastHeldDuration;
+
+    /// <summary>Returns true while a Quick Step release is waiting to be consumed once.</summary>
+    public bool QuickStepReleasePending => CanUseCombatInput && quickStepReleasePending;
+
+    /// <summary>Consumes a short Quick Step release and returns its final duration and last non-neutral movement intent.</summary>
+    public bool TryConsumeQuickStepRelease(float maximumEvadeDuration, out float heldDuration, out float horizontalIntent)
+    {
+        if (!QuickStepReleasePending)
+        {
+            heldDuration = 0f;
+            horizontalIntent = 0f;
+            return false;
+        }
+
+        heldDuration = quickStepLastHeldDuration;
+        horizontalIntent = quickStepReleasedMovementIntent;
+        quickStepReleasePending = false;
+        return heldDuration < Mathf.Max(0f, maximumEvadeDuration);
+    }
 
     /// <summary>Returns the current vertical climb input, intended for ladder contexts.</summary>
     public float ClimbInput =>
@@ -305,6 +340,8 @@ public sealed class PlayerInputReader : MonoBehaviour
         gamepadAimAction = new InputAction(GamepadAimActionName, InputActionType.Value, GamepadRightStickBinding);
         grabLadderAction = inputActions.asset.FindAction("Player/GrabLadder", false);
         inputActions.Player.Aim.started += OnAimStarted;
+        inputActions.Player.QuickStep.started += OnQuickStepStarted;
+        inputActions.Player.QuickStep.canceled += OnQuickStepCanceled;
     }
 
     private void OnEnable()
@@ -327,6 +364,8 @@ public sealed class PlayerInputReader : MonoBehaviour
         if (inputActions != null)
         {
             inputActions.Player.Aim.started -= OnAimStarted;
+            inputActions.Player.QuickStep.started -= OnQuickStepStarted;
+            inputActions.Player.QuickStep.canceled -= OnQuickStepCanceled;
             inputActions.Dispose();
         }
 
@@ -394,6 +433,12 @@ public sealed class PlayerInputReader : MonoBehaviour
                Time.time - lastJumpPressedTime <= clampedDuration;
     }
 
+    /// <summary>Discards a held or released Quick Step input when the player cannot evade.</summary>
+    public void ClearQuickStepInput()
+    {
+        ClearQuickStepTiming();
+    }
+
     /// <summary>Clears the buffered jump input.</summary>
     public void ConsumeJumpBuffer()
     {
@@ -410,10 +455,76 @@ public sealed class PlayerInputReader : MonoBehaviour
 
         meleeAttackCommitted = committed;
         ConsumeJumpBuffer();
+        if (committed)
+        {
+            ClearQuickStepTiming();
+        }
+
         climbUpPressedThisFrame = false;
         previousClimbInput = inputActions != null
             ? inputActions.Player.Climb.ReadValue<float>()
             : 0f;
+    }
+
+    private void OnQuickStepStarted(InputAction.CallbackContext context)
+    {
+        if (!CanUseCombatInput)
+        {
+            ClearQuickStepTiming();
+            return;
+        }
+
+        quickStepPressStartedAt = Time.unscaledTime;
+        quickStepLastHeldDuration = 0f;
+        quickStepReleasedMovementIntent = 0f;
+        quickStepPressTracked = true;
+        quickStepReleasePending = false;
+        quickStepReleasedFrame = -1;
+    }
+
+    private void OnQuickStepCanceled(InputAction.CallbackContext context)
+    {
+        if (!quickStepPressTracked)
+        {
+            return;
+        }
+
+        if (!CanUseCombatInput)
+        {
+            ClearQuickStepTiming();
+            return;
+        }
+
+        quickStepLastHeldDuration = Mathf.Max(0f, Time.unscaledTime - quickStepPressStartedAt);
+        float horizontalIntent = ReadHorizontalMovementIntent();
+        quickStepReleasedMovementIntent = HasMeaningfulHorizontalIntent(horizontalIntent)
+            ? horizontalIntent
+            : 0f;
+        quickStepPressTracked = false;
+        quickStepReleasedFrame = Time.frameCount;
+        quickStepReleasePending = true;
+    }
+
+    private float ReadHorizontalMovementIntent()
+    {
+        return inputActions != null
+            ? inputActions.Player.Move.ReadValue<Vector2>().x
+            : moveInput.x;
+    }
+
+    private bool HasMeaningfulHorizontalIntent(float horizontalIntent)
+    {
+        return Mathf.Abs(horizontalIntent) > PlayerState.HorizontalInputThreshold;
+    }
+
+    private void ClearQuickStepTiming()
+    {
+        quickStepPressStartedAt = float.NegativeInfinity;
+        quickStepLastHeldDuration = 0f;
+        quickStepReleasedMovementIntent = 0f;
+        quickStepPressTracked = false;
+        quickStepReleasedFrame = -1;
+        quickStepReleasePending = false;
     }
 
     /// <summary>Blocks player-local gameplay input without changing the global input lock or pausing.</summary>
@@ -467,6 +578,7 @@ public sealed class PlayerInputReader : MonoBehaviour
         previousClimbInput = 0f;
         climbUpPressedThisFrame = false;
         ConsumeJumpBuffer();
+        ClearQuickStepTiming();
     }
 
     private void SetMoveInput(Vector2 nextInput)

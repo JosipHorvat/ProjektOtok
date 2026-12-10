@@ -1,8 +1,12 @@
 using UnityEngine;
 
 /// <summary>Shapes the visual character from vertical jump velocity without changing physics.</summary>
+[DefaultExecutionOrder(PlayerSquash.ExecutionOrder)]
 public sealed class PlayerSquash : MonoBehaviour
 {
+    /// <summary>Runs before slope tilt, weapon aim and IK so they always see the rig at its authored scale.</summary>
+    public const int ExecutionOrder = -30;
+
     private const float MinimumApexVelocity = 0.01f;
     private const float FullCircleRadians = Mathf.PI * 2f;
     private const float FinishedEpsilon = 0.0005f;
@@ -42,6 +46,7 @@ public sealed class PlayerSquash : MonoBehaviour
 
     private Vector3 baseLocalScale;
     private Vector3 baseLocalPosition;
+    private Vector2 currentRelativeScale = Vector2.one;
     private Rigidbody2D playerRigidbody;
     private float feetOffsetY;
     private float landingIntensity = 1f;
@@ -161,9 +166,8 @@ public sealed class PlayerSquash : MonoBehaviour
         ApplyScale(Vector2.Lerp(CurrentRelativeScale, targetScale, blend));
     }
 
-    private Vector2 CurrentRelativeScale => new Vector2(
-        baseLocalScale.x != 0f ? transform.localScale.x / baseLocalScale.x : 1f,
-        baseLocalScale.y != 0f ? transform.localScale.y / baseLocalScale.y : 1f);
+    // Tracked internally: reading transform.localScale would feed back any scale written by the Animator or other systems.
+    private Vector2 CurrentRelativeScale => currentRelativeScale;
 
     private void ApplyLandingFrame()
     {
@@ -186,6 +190,7 @@ public sealed class PlayerSquash : MonoBehaviour
 
     private void ApplyScale(Vector2 scale)
     {
+        currentRelativeScale = scale;
         transform.localScale = new Vector3(
             baseLocalScale.x * scale.x,
             baseLocalScale.y * scale.y,
@@ -221,6 +226,7 @@ public sealed class PlayerSquash : MonoBehaviour
     {
         isAirborne = false;
         isLanding = false;
+        currentRelativeScale = Vector2.one;
         transform.localScale = baseLocalScale;
         transform.localPosition = baseLocalPosition;
     }

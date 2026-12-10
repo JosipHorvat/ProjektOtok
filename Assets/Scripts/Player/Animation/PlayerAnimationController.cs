@@ -305,7 +305,14 @@ public sealed class PlayerAnimationController : MonoBehaviour
     {
         SetBool(PlayerAnimatorIds.Jump, player != null && (current == player.jumpState || current == player.airState));
     }
-    private void OnQuickStep() { ResetTrigger(PlayerAnimatorIds.QuickStep); SetTrigger(PlayerAnimatorIds.QuickStep); }
+    private void OnQuickStep(PlayerDefensiveAction action)
+    {
+        int trigger = action == PlayerDefensiveAction.ForwardDash
+            ? PlayerAnimatorIds.Dash
+            : PlayerAnimatorIds.QuickStep;
+        ResetTrigger(trigger);
+        SetTrigger(trigger);
+    }
     private void OnLadderMode(bool climbing, bool facingRight)
     {
         SetBool(PlayerAnimatorIds.OnLadder, climbing);

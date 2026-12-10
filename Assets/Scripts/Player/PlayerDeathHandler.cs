@@ -130,6 +130,12 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
     /// <inheritdoc />
     public bool TryKnockdown(Vector2 hitPoint, Vector2 hitDirection, float impulse)
     {
+        CacheReferences();
+        if (health != null && health.IsInvulnerable)
+        {
+            return false;
+        }
+
         return TryBeginChargeKnockdown(hitPoint, hitDirection, impulse);
     }
 
@@ -137,7 +143,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
     public bool TryBeginChargeKnockdown(Vector2 hitPoint, Vector2 hitDirection, float impulse = 0f)
     {
         CacheReferences();
-        if (hasHandledDeath || health == null || health.IsDead || ragdoll == null || ragdoll.IsKnockdownActive)
+        if (hasHandledDeath || health == null || health.IsDead || health.IsInvulnerable || ragdoll == null || ragdoll.IsKnockdownActive)
         {
             return false;
         }

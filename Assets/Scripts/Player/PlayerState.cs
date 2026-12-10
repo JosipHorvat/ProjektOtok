@@ -47,6 +47,7 @@ public abstract class PlayerState
         }
 
         player.InputReader.ConsumeJumpBuffer();
+        player.ClearQuickStepInput();
         player.ConsumeCoyoteJump();
         stateMachine.ChangeState(player.jumpState);
         return true;

@@ -541,6 +541,9 @@ public sealed class WeaponHoldController : MonoBehaviour
             targetHoldOffset = baseOffset + proceduralHoldOffset;
         }
 
+#if UNITY_EDITOR
+        LogAimDiagnostics(isAiming, targetAngle);
+#endif
         float rotationSpeed = isAiming ? AimRotationSpeed : RelaxRotationSpeed;
         currentAngle = Mathf.MoveTowardsAngle(currentAngle, targetAngle, rotationSpeed * Time.deltaTime);
         currentHoldOffset = Vector2.Lerp(currentHoldOffset, targetHoldOffset, HoldOffsetBlendSpeed * Time.deltaTime);
@@ -561,6 +564,57 @@ public sealed class WeaponHoldController : MonoBehaviour
             (currentHoldOffset - targetHoldOffset).sqrMagnitude <= 0.0004f &&
             mainArmSettled && supportArmSettled;
     }
+
+#if UNITY_EDITOR
+    private bool diagnosticLastAiming;
+    private bool diagnosticLastFocusHeld;
+    private bool diagnosticLastGamepad;
+    private float diagnosticNextPositionLogTime;
+
+    // TEMPORARY: logs aim state transitions to diagnose the post-shot aim bug. Remove after the cause is found.
+    private void LogAimDiagnostics(bool isAiming, float targetAngle)
+    {
+        bool focusHeld = inputReader != null && inputReader.FocusAimHeld;
+        bool gamepad = inputReader != null && inputReader.AimUsesGamepad;
+        bool stateChanged = isAiming != diagnosticLastAiming || focusHeld != diagnosticLastFocusHeld || gamepad != diagnosticLastGamepad;
+        if (!stateChanged && (!isAiming || Time.time < diagnosticNextPositionLogTime))
+        {
+            return;
+        }
+
+        diagnosticNextPositionLogTime = Time.time + 0.3f;
+        System.Text.StringBuilder chain = new System.Text.StringBuilder();
+        for (Transform node = transform; node != null; node = node.parent)
+        {
+            chain.Append($"[{node.name} localScale={node.localScale} localPos={node.localPosition} localEuler={node.localEulerAngles}] ");
+        }
+
+        Animator animatorForDiagnostic = GetComponent<Animator>();
+        string stateInfo = animatorForDiagnostic != null
+            ? $"animatorEnabled={animatorForDiagnostic.enabled} applyRootMotion={animatorForDiagnostic.applyRootMotion} " +
+              $"baseLayerHash={animatorForDiagnostic.GetCurrentAnimatorStateInfo(0).shortNameHash} " +
+              $"clips={string.Join(",", System.Array.ConvertAll(animatorForDiagnostic.GetCurrentAnimatorClipInfo(0), c => c.clip.name))}"
+            : "noAnimator";
+        Debug.Log($"[AimDiag-Chain] {chain} {stateInfo}", this);
+        Vector3 ejectPosition = currentWeapon != null ? currentWeapon.BulletEjectPoint.position : Vector3.zero;
+        Debug.Log($"[AimDiag-Pos] playerRoot={(player != null ? player.transform.position : transform.position)} " +
+            $"pivotBone={(aimPivotBone != null ? aimPivotBone.position : Vector3.zero)} pivot={weaponAimPivot.position} " +
+            $"weapon={currentWeapon.transform.position} eject={ejectPosition} " +
+            $"pivotLocalZ={weaponAimPivot.localEulerAngles.z:F1} facing={(player != null ? player.facingDir : 0)} " +
+            $"animatorLocalPos={transform.localPosition} animatorLossyScale={transform.lossyScale}", this);
+        if (!stateChanged)
+        {
+            return;
+        }
+
+        diagnosticLastAiming = isAiming;
+        diagnosticLastFocusHeld = focusHeld;
+        diagnosticLastGamepad = gamepad;
+        Debug.Log($"[AimDiag] t={Time.time:F2} isAiming={isAiming} focusHeld={focusHeld} gamepadAim={gamepad} " +
+            $"firePoseRemaining={firePoseUntilTime - Time.time:F2} target={targetAngle:F1} current={currentAngle:F1} " +
+            $"recoil={currentRecoilDegrees:F1} poseReady={aimPoseReady} reloading={(reloadController != null && reloadController.IsReloading)}", this);
+    }
+#endif
 
     /// <summary>Equips the owned weapon instance matching a held-weapon prefab.</summary>
     public void Equip(HeldWeapon weaponPrefab)

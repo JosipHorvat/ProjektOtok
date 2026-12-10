@@ -1,11 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Identifies the defensive action selected by a short Quick Step tap.</summary>
+public enum PlayerDefensiveAction
+{
+    ForwardDash,
+    BackwardHop
+}
+
 [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D), typeof(PlayerInputReader))]
 public class Player : MonoBehaviour
 {
-    /// <summary>Raised when the quick-step animation should start.</summary>
-    public event System.Action QuickStepAnimationRequested;
+    /// <summary>Raised when a selected defensive action animation should start.</summary>
+    public event System.Action<PlayerDefensiveAction> QuickStepAnimationRequested;
     /// <summary>Raised when ladder visuals change, including the facing direction.</summary>
     public event System.Action<bool, bool> LadderVisualModeChanged;
     /// <summary>Raised at jump takeoff.</summary>
@@ -52,6 +59,7 @@ public class Player : MonoBehaviour
 
     private CapsuleCollider2D capsuleCollider;
     private PlayerSquash playerSquash;
+    private PlayerHealth playerHealth;
     private WeaponHoldController weaponHoldController;
     private LadderClimbVolume availableLadder;
     private LadderClimbVolume activeLadder;
@@ -75,12 +83,32 @@ public class Player : MonoBehaviour
     [Tooltip("Walking acceleration while reversing direction, in units per second squared.")]
     [SerializeField, Min(0f)] private float groundReversalAcceleration = 85f;
 
-    [Header("Quick Step and Run")]
+    [Header("Forward Roll and Run")]
+    [Tooltip("Committed horizontal travel distance for a forward roll, in world units.")]
     [SerializeField, Min(0f)] private float quickStepDistance = 1.7f;
+    [Tooltip("Forward roll travel phase duration in gameplay seconds.")]
     [SerializeField, Min(MinimumQuickStepTravelDuration)] private float quickStepTravelDuration = 0.18f;
+    [Tooltip("Forward roll recovery duration after committed travel.")]
     [SerializeField, Min(0f)] private float quickStepRecoveryDuration = 0.08f;
-    [SerializeField, Min(0f)] private float quickStepRunHoldThreshold = 0.12f;
-    [SerializeField, Range(1f, 2f)] private float runSpeedMultiplier = 1.35f;
+    [Tooltip("A held forward Quick Step becomes a run only after this duration.")]
+    [SerializeField, Min(0f)] private float quickStepRunHoldThreshold = 0.28f;
+    [Tooltip("Start offset of the forward-dash invulnerability window.")]
+    [SerializeField, Min(0f)] private float forwardDashInvulnerabilityStart = 0.025f;
+    [Tooltip("Duration of the forward-dash invulnerability window.")]
+    [SerializeField, Min(0f)] private float forwardDashInvulnerabilityDuration = 0.1f;
+    [SerializeField, Range(1f, 2f)] private float runSpeedMultiplier = 1.9f;
+
+    [Header("Backward Hop")]
+    [Tooltip("Committed horizontal distance for the backward hop, in world units.")]
+    [SerializeField, Min(0f)] private float backwardHopDistance = 1.1f;
+    [Tooltip("Horizontal travel phase duration for the backward hop.")]
+    [SerializeField, Min(MinimumQuickStepTravelDuration)] private float backwardHopTravelDuration = 0.2f;
+    [Tooltip("Recovery duration after the backward-hop impulse.")]
+    [SerializeField, Min(0f)] private float backwardHopRecoveryDuration = 0.12f;
+    [Tooltip("Initial vertical velocity applied by the grounded backward hop.")]
+    [SerializeField, Min(0f)] private float backwardHopVerticalImpulse = 8.5f;
+    [Tooltip("Additional delay before another defensive action can start.")]
+    [SerializeField, Min(0f)] private float defensiveActionRearmRecoveryDuration = 0.08f;
 
     #endregion
 
@@ -196,6 +224,7 @@ public class Player : MonoBehaviour
     private bool hasGroundMotorVelocity;
     private bool isHitStaggered;
     private bool isDeathLocked;
+    private float defensiveActionRearmReadyAt;
 
     private GroundInfo lastWalkableGroundInfo = new GroundInfo(
         false,
@@ -255,9 +284,33 @@ public class Player : MonoBehaviour
     public float QuickStepTotalDuration =>
         QuickStepTravelDuration + QuickStepRecoveryDuration;
 
+    public float ForwardDashInvulnerabilityStart =>
+        Mathf.Max(0f, forwardDashInvulnerabilityStart);
+
+    public float ForwardDashInvulnerabilityDuration =>
+        Mathf.Max(0f, forwardDashInvulnerabilityDuration);
+
+    public float BackwardHopSpeed =>
+        backwardHopDistance / Mathf.Max(backwardHopTravelDuration, MinimumQuickStepTravelDuration);
+
+    public float BackwardHopTravelDuration =>
+        Mathf.Max(backwardHopTravelDuration, MinimumQuickStepTravelDuration);
+
+    public float BackwardHopTotalDuration =>
+        BackwardHopTravelDuration + Mathf.Max(0f, backwardHopRecoveryDuration);
+
+    public float BackwardHopVerticalImpulse =>
+        Mathf.Max(0f, backwardHopVerticalImpulse);
+
+    public float DefensiveActionRearmRecoveryDuration =>
+        Mathf.Max(0f, defensiveActionRearmRecoveryDuration);
+
+    public PlayerDefensiveAction ActiveDefensiveAction { get; private set; }
+
     public bool IsForwardRunRequested =>
         InputReader != null &&
         InputReader.QuickStepHeld &&
+        InputReader.QuickStepHeldDuration >= QuickStepRunHoldThreshold &&
         !InputReader.FocusAimHeld &&
         MoveInput.x * facingDir > MinimumInput;
 
@@ -328,6 +381,13 @@ public class Player : MonoBehaviour
             enemyResistanceBlend,
             targetResistanceBlend,
             EnemyResistanceTransitionSpeed * Time.fixedDeltaTime);
+    }
+
+    private void OnDisable()
+    {
+        ClearQuickStepInput();
+        quickStepState?.CancelActiveAction();
+        SetDashInvulnerabilityActive(false);
     }
 
     private void ResolveEnemyOverlap()
@@ -432,28 +492,28 @@ public class Player : MonoBehaviour
                 : idleState);
     }
 
-    /// <summary>Begins a grounded quick-step in the current input direction or backward when input is neutral.</summary>
+    /// <summary>Starts a short grounded evade using the movement intent sampled at Quick Step release.</summary>
     public bool TryStartQuickStep(float horizontalInput)
     {
         if (InputReader == null ||
-            !InputReader.QuickStepPressedThisFrame ||
             !HasGroundContact ||
-            (stateMachine.CurrentState != idleState && stateMachine.CurrentState != moveState))
+            Time.time < defensiveActionRearmReadyAt ||
+            (stateMachine.CurrentState != idleState && stateMachine.CurrentState != moveState) ||
+            !InputReader.TryConsumeQuickStepRelease(QuickStepRunHoldThreshold, out _, out float capturedMovementIntent))
         {
             return false;
         }
 
-        int movementDirection =
-            Mathf.Abs(horizontalInput) > MinimumInput
-                ? (horizontalInput > 0f ? 1 : -1)
-                : -facingDir;
+        float actionIntent = Mathf.Abs(capturedMovementIntent) > MinimumInput
+            ? capturedMovementIntent
+            : horizontalInput;
+        bool isForwardIntent = actionIntent * facingDir > MinimumInput;
+        PlayerDefensiveAction action = isForwardIntent
+            ? PlayerDefensiveAction.ForwardDash
+            : PlayerDefensiveAction.BackwardHop;
+        int movementDirection = isForwardIntent ? facingDir : -facingDir;
 
-        if (Mathf.Abs(horizontalInput) > MinimumInput)
-        {
-            CheckIfShouldFlip(movementDirection);
-        }
-
-        quickStepState.SetMovementDirection(movementDirection);
+        quickStepState.SetDefensiveAction(action, movementDirection);
         stateMachine.ChangeState(quickStepState);
         return true;
     }
@@ -467,6 +527,41 @@ public class Player : MonoBehaviour
         rb.linearVelocity = new Vector2(
             rb.linearVelocity.x,
             velocityY);
+
+    /// <summary>Applies the backward hop's committed horizontal impulse and gameplay gravity.</summary>
+    public void ApplyBackwardHopMovement(float horizontalInput, float hopSpeed)
+    {
+        SetHorizontalVelocity(horizontalInput * Mathf.Max(0f, hopSpeed));
+        ApplyGravity(false, false);
+    }
+
+    /// <summary>Clears any buffered Quick Step press when grounded eligibility is lost.</summary>
+    public void ClearQuickStepInput() => InputReader?.ClearQuickStepInput();
+
+    /// <summary>Sets the authoritative forward-dash invulnerability window on player health.</summary>
+    public void SetDashInvulnerabilityActive(bool active)
+    {
+        if (playerHealth == null)
+        {
+            playerHealth = GetComponent<PlayerHealth>();
+        }
+
+        playerHealth?.SetDashInvulnerabilityActive(active);
+    }
+
+    /// <summary>Starts the configured re-arm delay after a defensive action exits.</summary>
+    public void StartDefensiveActionRearmRecovery()
+    {
+        defensiveActionRearmReadyAt = Time.time + DefensiveActionRearmRecoveryDuration;
+    }
+
+    /// <summary>Updates the selected action and notifies the central animation controller.</summary>
+    public void TriggerQuickStepAnimation(PlayerDefensiveAction action)
+    {
+        ActiveDefensiveAction = action;
+        QuickStepAnimationRequested?.Invoke(action);
+    }
+
 
     /// <summary>Registers the ladder trigger currently overlapping this player.</summary>
     public void SetAvailableLadder(LadderClimbVolume ladder)
@@ -673,6 +768,8 @@ public class Player : MonoBehaviour
             return;
         }
 
+        SetDashInvulnerabilityActive(false);
+        ClearQuickStepInput();
         SetZeroVelocity();
         if (stateMachine == null || stateMachine.CurrentState == null)
         {
@@ -697,6 +794,8 @@ public class Player : MonoBehaviour
         isDeathLocked = true;
         isHitStaggered = false;
         InputReader?.SetPermanentGameplayInputLocked();
+        SetDashInvulnerabilityActive(false);
+        ClearQuickStepInput();
         SetZeroVelocity();
     }
 
@@ -761,7 +860,7 @@ public class Player : MonoBehaviour
     {
         if (!HasGroundContact)
         {
-            ApplyAirMovement(horizontalInput);
+            SetHorizontalVelocity(horizontalInput * Mathf.Max(0f, quickStepSpeed));
             ApplyGravity(false, false);
             return;
         }
@@ -991,10 +1090,10 @@ public class Player : MonoBehaviour
             ? 0f
             : rb.linearVelocity.y;
 
-    /// <summary>Triggers the authored quick-step animation when this Animator supports it.</summary>
+    /// <summary>Triggers the authored animation for the currently selected defensive action.</summary>
     public void TriggerQuickStepAnimation()
     {
-        QuickStepAnimationRequested?.Invoke();
+        TriggerQuickStepAnimation(ActiveDefensiveAction);
     }
 
     /// <summary>Run cycle multiplier for the current input.</summary>
@@ -1067,6 +1166,9 @@ public class Player : MonoBehaviour
 
         InputReader =
             GetComponent<PlayerInputReader>();
+
+        playerHealth =
+            GetComponent<PlayerHealth>();
     }
 
     #endregion

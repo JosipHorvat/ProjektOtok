@@ -213,8 +213,14 @@ public sealed class BulletProjectile2D : MonoBehaviour
         MonoBehaviour[] components = hitCollider.GetComponentsInParent<MonoBehaviour>(true);
         IDamageable2D damageable = null;
         IHitReactionReceiver2D hitReaction = null;
+        PlayerHealth playerHealth = null;
         for (int i = 0; i < components.Length; i++)
         {
+            if (playerHealth == null && components[i] is PlayerHealth playerHealthComponent)
+            {
+                playerHealth = playerHealthComponent;
+            }
+
             if (damageable == null && components[i] is IDamageable2D damageableComponent)
             {
                 damageable = damageableComponent;
@@ -225,10 +231,15 @@ public sealed class BulletProjectile2D : MonoBehaviour
                 hitReaction = reactionComponent;
             }
 
-            if (damageable != null && hitReaction != null)
+            if (damageable != null && hitReaction != null && playerHealth != null)
             {
                 break;
             }
+        }
+
+        if (playerHealth != null && playerHealth.IsInvulnerable)
+        {
+            return;
         }
 
         if (damageable == null || impactDamage <= 0f)

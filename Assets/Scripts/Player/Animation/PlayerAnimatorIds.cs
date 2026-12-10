@@ -10,6 +10,7 @@ public static class PlayerAnimatorIds
     public const string ClimbName = "Player_Climb";
     public const string LadderFacingRightName = "Player_LadderFacingRight";
     public const string QuickStepName = "Player_QuickStep";
+    public const string DashName = "Player_Dash";
     public const string RunSpeedName = "Player_RunSpeed";
     public const string FireName = "Player_Fire";
     public const string FiringName = "Player_Firing";
@@ -36,6 +37,7 @@ public static class PlayerAnimatorIds
     public static readonly int Climb = Animator.StringToHash(ClimbName);
     public static readonly int LadderFacingRight = Animator.StringToHash(LadderFacingRightName);
     public static readonly int QuickStep = Animator.StringToHash(QuickStepName);
+    public static readonly int Dash = Animator.StringToHash(DashName);
     public static readonly int RunSpeed = Animator.StringToHash(RunSpeedName);
     public static readonly int Fire = Animator.StringToHash(FireName);
     public static readonly int Firing = Animator.StringToHash(FiringName);
