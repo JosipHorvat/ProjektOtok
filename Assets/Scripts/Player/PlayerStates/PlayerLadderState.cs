@@ -90,7 +90,11 @@ public sealed class PlayerLadderState : PlayerState
 
     private void ExitAtEndpoint()
     {
-        player.SetFacingDirection(dismountDirection);
+        if (Mathf.Abs(xInput) > HorizontalInputThreshold)
+        {
+            player.SetFacingDirection(xInput > 0f ? 1 : -1);
+        }
+
         player.ExitLadderAtEndpoint(ladder, dismountDirection);
     }
 

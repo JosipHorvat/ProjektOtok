@@ -78,10 +78,11 @@ public sealed class LadderClimbVolume : MonoBehaviour
         }
     }
 
-    /// <summary>Returns whether the requested direction can enter from the player's current position.</summary>
+    /// <summary>Returns whether the player can enter from this position while already facing the ladder.</summary>
     public bool CanEnter(Player player, float direction)
     {
-        if (player == null || Mathf.Abs(direction) <= PlayerState.HorizontalInputThreshold)
+        if (player == null || player.facingDir != GetFacingDirectionToLadder(player) ||
+            Mathf.Abs(direction) <= PlayerState.HorizontalInputThreshold)
         {
             return false;
         }

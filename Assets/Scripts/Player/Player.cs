@@ -743,13 +743,13 @@ public class Player : MonoBehaviour
             return;
         }
 
-        activeLadder = ladder;
         int ladderDirection = ladder.GetFacingDirectionToLadder(this);
-        if (ladderDirection != 0)
+        if (ladderDirection == 0 || facingDir != ladderDirection)
         {
-            SetFacingDirection(ladderDirection);
+            return;
         }
 
+        activeLadder = ladder;
         stateMachine.ChangeState(ladderState);
     }
 
