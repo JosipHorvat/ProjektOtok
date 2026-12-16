@@ -14,7 +14,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
 
     private float currentHealth;
     private PlayerRagdoll2D ragdoll;
-    private bool dashInvulnerabilityActive;
+    private bool tumbleInvulnerabilityActive;
 
     /// <summary>The maximum health assigned to this player.</summary>
     public float MaximumHealth => maximumHealth;
@@ -25,8 +25,8 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
     /// <summary>Whether the player has already died.</summary>
     public bool IsDead { get; private set; }
 
-    /// <summary>Whether the player is currently protected by the forward-roll window.</summary>
-    public bool IsInvulnerable => dashInvulnerabilityActive;
+    /// <summary>Whether the player is currently protected by the tumble window.</summary>
+    public bool IsInvulnerable => tumbleInvulnerabilityActive;
 
     /// <summary>Raised after health changes, with current and maximum health values.</summary>
     public event Action<float, float> HealthChanged;
@@ -52,13 +52,13 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
 
     private void OnDisable()
     {
-        dashInvulnerabilityActive = false;
+        tumbleInvulnerabilityActive = false;
     }
 
-    /// <summary>Enables or clears the narrowly scoped forward-dash invulnerability window.</summary>
-    public void SetDashInvulnerabilityActive(bool active)
+    /// <summary>Enables or clears the narrowly scoped tumble invulnerability window.</summary>
+    public void SetTumbleInvulnerabilityActive(bool active)
     {
-        dashInvulnerabilityActive = active && !IsDead;
+        tumbleInvulnerabilityActive = active && !IsDead;
     }
 
     /// <summary>Restores saved health, treating missing or depleted legacy/death saves as a fresh full-health player.</summary>
@@ -79,7 +79,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
         }
 
         IsDead = false;
-        dashInvulnerabilityActive = false;
+        tumbleInvulnerabilityActive = false;
         HealthChanged?.Invoke(currentHealth, maximumHealth);
     }
 
@@ -117,7 +117,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
         if (currentHealth <= 0f)
         {
             IsDead = true;
-            dashInvulnerabilityActive = false;
+            tumbleInvulnerabilityActive = false;
             Died?.Invoke();
         }
     }

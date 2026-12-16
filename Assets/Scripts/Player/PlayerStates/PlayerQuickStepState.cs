@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Runs a committed forward dash or backward hop, then recovers into locomotion.</summary>
+/// <summary>Runs a committed forward tumble or backward hop, then recovers into locomotion.</summary>
 public sealed class PlayerQuickStepState : PlayerState
 {
     private int movementDirection = -1;
@@ -26,7 +26,11 @@ public sealed class PlayerQuickStepState : PlayerState
         elapsedTime = 0f;
         player.TriggerQuickStepAnimation(defensiveAction);
 
-        if (defensiveAction == PlayerDefensiveAction.BackwardHop)
+        if (defensiveAction == PlayerDefensiveAction.ForwardTumble)
+        {
+            player.BeginTumble();
+        }
+        else
         {
             player.SetVerticalVelocity(player.BackwardHopVerticalImpulse);
         }
@@ -38,9 +42,9 @@ public sealed class PlayerQuickStepState : PlayerState
         base.Update();
         elapsedTime += Time.deltaTime;
 
-        if (defensiveAction == PlayerDefensiveAction.ForwardDash)
+        if (defensiveAction == PlayerDefensiveAction.ForwardTumble)
         {
-            UpdateDashInvulnerability();
+            UpdateTumbleInvulnerability();
 
             if (!player.HasGroundContact)
             {
@@ -48,7 +52,7 @@ public sealed class PlayerQuickStepState : PlayerState
                 return;
             }
 
-            if (elapsedTime < player.QuickStepTotalDuration)
+            if (elapsedTime < player.TumbleDuration)
             {
                 return;
             }
@@ -86,12 +90,19 @@ public sealed class PlayerQuickStepState : PlayerState
     /// <summary>Applies the committed travel profile through the ground or backward-hop motor.</summary>
     public override void FixedUpdate()
     {
-        float travelDuration = defensiveAction == PlayerDefensiveAction.ForwardDash
-            ? player.QuickStepTravelDuration
-            : player.BackwardHopTravelDuration;
-        float totalDuration = defensiveAction == PlayerDefensiveAction.ForwardDash
-            ? player.QuickStepTotalDuration
-            : player.BackwardHopTotalDuration;
+        if (defensiveAction == PlayerDefensiveAction.ForwardTumble)
+        {
+            if (player.HasGroundContact)
+            {
+                float normalizedTime = Mathf.Clamp01(elapsedTime / player.TumbleDuration);
+                player.ApplyQuickStepMovement(movementDirection, player.GetTumbleSpeed(normalizedTime));
+            }
+
+            return;
+        }
+
+        float travelDuration = player.BackwardHopTravelDuration;
+        float totalDuration = player.BackwardHopTotalDuration;
 
         float movementBlend = 1f;
         if (elapsedTime >= travelDuration)
@@ -102,23 +113,18 @@ public sealed class PlayerQuickStepState : PlayerState
         }
 
         float committedInput = movementDirection * Mathf.Clamp01(movementBlend);
-        if (defensiveAction == PlayerDefensiveAction.ForwardDash)
-        {
-            if (player.HasGroundContact)
-            {
-                player.ApplyQuickStepMovement(committedInput, player.QuickStepSpeed);
-            }
-
-            return;
-        }
-
         player.ApplyBackwardHopMovement(committedInput, player.BackwardHopSpeed);
     }
 
-    /// <summary>Stops any active dash immunity and discards stale input when this state exits.</summary>
+    /// <summary>Stops any active tumble immunity and discards stale input when this state exits.</summary>
     public override void Exit()
     {
-        player.SetDashInvulnerabilityActive(false);
+        player.SetTumbleInvulnerabilityActive(false);
+        if (defensiveAction == PlayerDefensiveAction.ForwardTumble)
+        {
+            player.EndTumble();
+        }
+
         player.ClearQuickStepInput();
         player.StartDefensiveActionRearmRecovery();
     }
@@ -126,15 +132,16 @@ public sealed class PlayerQuickStepState : PlayerState
     /// <summary>Performs the same cleanup if the player component is disabled mid-action.</summary>
     public void CancelActiveAction()
     {
-        player.SetDashInvulnerabilityActive(false);
+        player.SetTumbleInvulnerabilityActive(false);
+        player.CancelTumble();
         player.ClearQuickStepInput();
     }
 
-    private void UpdateDashInvulnerability()
+    private void UpdateTumbleInvulnerability()
     {
-        float windowStart = player.ForwardDashInvulnerabilityStart;
-        float windowEnd = windowStart + player.ForwardDashInvulnerabilityDuration;
+        float windowStart = player.TumbleInvulnerabilityStart;
+        float windowEnd = windowStart + player.TumbleInvulnerabilityDuration;
         bool isInvulnerable = elapsedTime >= windowStart && elapsedTime < windowEnd;
-        player.SetDashInvulnerabilityActive(isInvulnerable);
+        player.SetTumbleInvulnerabilityActive(isInvulnerable);
     }
 }

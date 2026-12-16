@@ -307,8 +307,8 @@ public sealed class PlayerAnimationController : MonoBehaviour
     }
     private void OnQuickStep(PlayerDefensiveAction action)
     {
-        int trigger = action == PlayerDefensiveAction.ForwardDash
-            ? PlayerAnimatorIds.Dash
+        int trigger = action == PlayerDefensiveAction.ForwardTumble
+            ? PlayerAnimatorIds.Tumble
             : PlayerAnimatorIds.QuickStep;
         ResetTrigger(trigger);
         SetTrigger(trigger);

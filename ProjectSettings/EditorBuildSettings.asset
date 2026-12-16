@@ -21,5 +21,8 @@ EditorBuildSettings:
     path: Assets/Scenes/Levels/Sandbox1.unity
     guid: b614dcc8ba78766479a024bdfddbabdc
   m_configObjects:
+    com.unity.adaptivePerformance.basic.provider_settings: {fileID: 11400000, guid: 9f7fd07675380374bb6d9a3624d85524, type: 2}
+    com.unity.adaptiveperformance.loader_settings: {fileID: 11400000, guid: 88eccf18ec79e124a9b29be18f212e78, type: 2}
+    com.unity.adaptiveperformance.simulator.provider_settings: {fileID: 11400000, guid: 522cc0e980f5cda4193df32139bf99b5, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}

@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>Identifies the defensive action selected by a short Quick Step tap.</summary>
 public enum PlayerDefensiveAction
 {
-    ForwardDash,
+    ForwardTumble,
     BackwardHop
 }
 
@@ -13,6 +13,8 @@ public class Player : MonoBehaviour
 {
     /// <summary>Raised when a selected defensive action animation should start.</summary>
     public event System.Action<PlayerDefensiveAction> QuickStepAnimationRequested;
+    /// <summary>Raised when a tumble ends, with the cooldown in seconds before the next one.</summary>
+    public event System.Action<float> TumbleCooldownStarted;
     /// <summary>Raised when ladder visuals change, including the facing direction.</summary>
     public event System.Action<bool, bool> LadderVisualModeChanged;
     /// <summary>Raised at jump takeoff.</summary>
@@ -34,9 +36,17 @@ public class Player : MonoBehaviour
     private const float JumpApexVelocityThreshold = 2.5f;
     private const float LadderGrabInputDeadZone = 0.1f;
     private const float MinimumQuickStepTravelDuration = 0.01f;
+    private const float MinimumTumbleDuration = 0.05f;
+    private const float MinimumTumbleMomentumAverage = 0.01f;
+    private const int TumbleMomentumSampleCount = 32;
+    private const float MinimumTumbleColliderHeightMultiplier = 0.2f;
+    private const float TumbleHeadroomSkin = 0.02f;
+    private const float HalfExtentFactor = 0.5f;
+    private const int HeadroomOverlapCapacity = 1;
     private const float MinimumLocomotionSpeedDenominator = 0.01f;
     private const float MinimumLocomotionAnimationDampTime = 0.01f;
     private const float DefaultLocomotionAnimationDampTime = 0.12f;
+    private const float WalkRunBlendThreshold = 0.5f;
     private const float CommittedMeleeMovementMultiplier = 0.4f;
     private const float GroundProbeMinimumSize = 0.01f;
     private const float GroundProbeLift = 0.02f;
@@ -83,19 +93,27 @@ public class Player : MonoBehaviour
     [Tooltip("Walking acceleration while reversing direction, in units per second squared.")]
     [SerializeField, Min(0f)] private float groundReversalAcceleration = 85f;
 
-    [Header("Forward Roll and Run")]
-    [Tooltip("Committed horizontal travel distance for a forward roll, in world units.")]
-    [SerializeField, Min(0f)] private float quickStepDistance = 1.7f;
-    [Tooltip("Forward roll travel phase duration in gameplay seconds.")]
-    [SerializeField, Min(MinimumQuickStepTravelDuration)] private float quickStepTravelDuration = 0.18f;
-    [Tooltip("Forward roll recovery duration after committed travel.")]
-    [SerializeField, Min(0f)] private float quickStepRecoveryDuration = 0.08f;
+    [Header("Forward Tumble and Run")]
+    [Tooltip("Committed horizontal travel distance for a forward tumble, in world units.")]
+    [SerializeField, Min(0f)] private float tumbleDistance = 2.6f;
+    [Tooltip("Total tumble duration in gameplay seconds. Keep it in step with the Player_Tumble clip length.")]
+    [SerializeField, Min(MinimumTumbleDuration)] private float tumbleDuration = 0.5f;
+    [Tooltip("Relative forward speed across the normalized tumble. It is normalized, so the roll always covers Tumble Distance.")]
+    [SerializeField] private AnimationCurve tumbleMomentumCurve = new AnimationCurve(
+        new Keyframe(0f, 0.55f),
+        new Keyframe(0.18f, 1.2f),
+        new Keyframe(0.7f, 1f),
+        new Keyframe(1f, 0.45f));
+    [Tooltip("Seconds after a tumble ends before another tumble can start.")]
+    [SerializeField, Min(0f)] private float tumbleCooldown = 0.6f;
+    [Tooltip("Body collider height multiplier while tumbling. The collider stays pinned to the feet.")]
+    [SerializeField, Range(MinimumTumbleColliderHeightMultiplier, 1f)] private float tumbleColliderHeightMultiplier = 0.55f;
     [Tooltip("A held forward Quick Step becomes a run only after this duration.")]
     [SerializeField, Min(0f)] private float quickStepRunHoldThreshold = 0.28f;
-    [Tooltip("Start offset of the forward-dash invulnerability window.")]
-    [SerializeField, Min(0f)] private float forwardDashInvulnerabilityStart = 0.025f;
-    [Tooltip("Duration of the forward-dash invulnerability window.")]
-    [SerializeField, Min(0f)] private float forwardDashInvulnerabilityDuration = 0.1f;
+    [Tooltip("Start offset of the tumble invulnerability window.")]
+    [SerializeField, Min(0f)] private float tumbleInvulnerabilityStart = 0.06f;
+    [Tooltip("Duration of the tumble invulnerability window.")]
+    [SerializeField, Min(0f)] private float tumbleInvulnerabilityDuration = 0.28f;
     [SerializeField, Range(1f, 2f)] private float runSpeedMultiplier = 1.9f;
 
     [Header("Backward Hop")]
@@ -225,6 +243,20 @@ public class Player : MonoBehaviour
     private bool isHitStaggered;
     private bool isDeathLocked;
     private float defensiveActionRearmReadyAt;
+    private float tumbleReadyAt;
+    private float tumbleMomentumAverage = 1f;
+    private BodyColliderMode bodyColliderMode = BodyColliderMode.Standing;
+    private Vector2 standingColliderSize;
+    private Vector2 standingColliderOffset;
+    private readonly Collider2D[] headroomOverlapResults = new Collider2D[HeadroomOverlapCapacity];
+
+    /// <summary>Tracks which shape the body collider currently has.</summary>
+    private enum BodyColliderMode
+    {
+        Standing,
+        Tumbling,
+        AwaitingHeadroom
+    }
 
     private GroundInfo lastWalkableGroundInfo = new GroundInfo(
         false,
@@ -269,26 +301,27 @@ public class Player : MonoBehaviour
         }
     }
 
-    public float QuickStepSpeed =>
-        quickStepDistance / Mathf.Max(quickStepTravelDuration, MinimumQuickStepTravelDuration);
+    public float TumbleDuration =>
+        Mathf.Max(tumbleDuration, MinimumTumbleDuration);
 
-    public float QuickStepTravelDuration =>
-        Mathf.Max(quickStepTravelDuration, MinimumQuickStepTravelDuration);
+    public float TumbleCooldown =>
+        Mathf.Max(0f, tumbleCooldown);
 
-    public float QuickStepRecoveryDuration =>
-        Mathf.Max(quickStepRecoveryDuration, 0f);
+    /// <summary>Seconds left before another tumble can start.</summary>
+    public float TumbleCooldownRemaining =>
+        Mathf.Max(0f, tumbleReadyAt - Time.time);
+
+    public bool IsTumbleReady =>
+        Time.time >= tumbleReadyAt;
 
     public float QuickStepRunHoldThreshold =>
         Mathf.Max(quickStepRunHoldThreshold, 0f);
 
-    public float QuickStepTotalDuration =>
-        QuickStepTravelDuration + QuickStepRecoveryDuration;
+    public float TumbleInvulnerabilityStart =>
+        Mathf.Max(0f, tumbleInvulnerabilityStart);
 
-    public float ForwardDashInvulnerabilityStart =>
-        Mathf.Max(0f, forwardDashInvulnerabilityStart);
-
-    public float ForwardDashInvulnerabilityDuration =>
-        Mathf.Max(0f, forwardDashInvulnerabilityDuration);
+    public float TumbleInvulnerabilityDuration =>
+        Mathf.Max(0f, tumbleInvulnerabilityDuration);
 
     public float BackwardHopSpeed =>
         backwardHopDistance / Mathf.Max(backwardHopTravelDuration, MinimumQuickStepTravelDuration);
@@ -370,6 +403,8 @@ public class Player : MonoBehaviour
             return;
         }
 
+        TryRestoreStandingCollider();
+
         // Ground information is refreshed before any state physics runs.
         RefreshGroundInfo();
         ResolveGroundedState();
@@ -387,7 +422,7 @@ public class Player : MonoBehaviour
     {
         ClearQuickStepInput();
         quickStepState?.CancelActiveAction();
-        SetDashInvulnerabilityActive(false);
+        SetTumbleInvulnerabilityActive(false);
     }
 
     private void ResolveEnemyOverlap()
@@ -508,8 +543,14 @@ public class Player : MonoBehaviour
             ? capturedMovementIntent
             : horizontalInput;
         bool isForwardIntent = actionIntent * facingDir > MinimumInput;
+        if (isForwardIntent && !IsTumbleReady)
+        {
+            // The release is consumed so a cooling-down tumble never falls back to a backward hop.
+            return false;
+        }
+
         PlayerDefensiveAction action = isForwardIntent
-            ? PlayerDefensiveAction.ForwardDash
+            ? PlayerDefensiveAction.ForwardTumble
             : PlayerDefensiveAction.BackwardHop;
         int movementDirection = isForwardIntent ? facingDir : -facingDir;
 
@@ -538,15 +579,150 @@ public class Player : MonoBehaviour
     /// <summary>Clears any buffered Quick Step press when grounded eligibility is lost.</summary>
     public void ClearQuickStepInput() => InputReader?.ClearQuickStepInput();
 
-    /// <summary>Sets the authoritative forward-dash invulnerability window on player health.</summary>
-    public void SetDashInvulnerabilityActive(bool active)
+    /// <summary>Sets the authoritative tumble invulnerability window on player health.</summary>
+    public void SetTumbleInvulnerabilityActive(bool active)
     {
         if (playerHealth == null)
         {
             playerHealth = GetComponent<PlayerHealth>();
         }
 
-        playerHealth?.SetDashInvulnerabilityActive(active);
+        playerHealth?.SetTumbleInvulnerabilityActive(active);
+    }
+
+    /// <summary>Forward speed for the normalized tumble time, shaped by the momentum curve.</summary>
+    public float GetTumbleSpeed(float normalizedTime)
+    {
+        float averageSpeed = tumbleDistance / TumbleDuration;
+        if (tumbleMomentumCurve == null || tumbleMomentumCurve.length == 0)
+        {
+            return averageSpeed;
+        }
+
+        float relativeSpeed = Mathf.Max(0f, tumbleMomentumCurve.Evaluate(Mathf.Clamp01(normalizedTime)));
+        return averageSpeed * relativeSpeed / tumbleMomentumAverage;
+    }
+
+    /// <summary>Prepares the momentum profile and lowers the body collider for a tumble.</summary>
+    public void BeginTumble()
+    {
+        RefreshTumbleMomentumAverage();
+        ApplyTumbleCollider();
+    }
+
+    /// <summary>Starts the tumble cooldown and restores the standing collider once there is headroom.</summary>
+    public void EndTumble()
+    {
+        tumbleReadyAt = Time.time + TumbleCooldown;
+        TumbleCooldownStarted?.Invoke(TumbleCooldown);
+
+        if (bodyColliderMode == BodyColliderMode.Tumbling)
+        {
+            bodyColliderMode = BodyColliderMode.AwaitingHeadroom;
+            TryRestoreStandingCollider();
+        }
+    }
+
+    /// <summary>Restores the standing collider immediately, without a headroom check or cooldown.</summary>
+    public void CancelTumble()
+    {
+        if (bodyColliderMode == BodyColliderMode.Standing || capsuleCollider == null)
+        {
+            return;
+        }
+
+        capsuleCollider.size = standingColliderSize;
+        capsuleCollider.offset = standingColliderOffset;
+        bodyColliderMode = BodyColliderMode.Standing;
+    }
+
+    private void RefreshTumbleMomentumAverage()
+    {
+        tumbleMomentumAverage = 1f;
+        if (tumbleMomentumCurve == null || tumbleMomentumCurve.length == 0)
+        {
+            return;
+        }
+
+        float momentumSum = 0f;
+        for (int sampleIndex = 0; sampleIndex < TumbleMomentumSampleCount; sampleIndex++)
+        {
+            float sampleTime = (sampleIndex + HalfExtentFactor) / TumbleMomentumSampleCount;
+            momentumSum += Mathf.Max(0f, tumbleMomentumCurve.Evaluate(sampleTime));
+        }
+
+        tumbleMomentumAverage = Mathf.Max(
+            momentumSum / TumbleMomentumSampleCount,
+            MinimumTumbleMomentumAverage);
+    }
+
+    private void ApplyTumbleCollider()
+    {
+        if (capsuleCollider == null || bodyColliderMode == BodyColliderMode.Tumbling)
+        {
+            return;
+        }
+
+        if (bodyColliderMode == BodyColliderMode.Standing)
+        {
+            standingColliderSize = capsuleCollider.size;
+            standingColliderOffset = capsuleCollider.offset;
+        }
+
+        float tumbleHeight = Mathf.Max(
+            standingColliderSize.x,
+            standingColliderSize.y * tumbleColliderHeightMultiplier);
+        float removedHeight = standingColliderSize.y - tumbleHeight;
+        capsuleCollider.size = new Vector2(standingColliderSize.x, tumbleHeight);
+        capsuleCollider.offset = new Vector2(
+            standingColliderOffset.x,
+            standingColliderOffset.y - removedHeight * HalfExtentFactor);
+        bodyColliderMode = BodyColliderMode.Tumbling;
+    }
+
+    private void TryRestoreStandingCollider()
+    {
+        if (bodyColliderMode != BodyColliderMode.AwaitingHeadroom || capsuleCollider == null)
+        {
+            return;
+        }
+
+        if (!HasStandingHeadroom())
+        {
+            return;
+        }
+
+        capsuleCollider.size = standingColliderSize;
+        capsuleCollider.offset = standingColliderOffset;
+        bodyColliderMode = BodyColliderMode.Standing;
+    }
+
+    /// <summary>Checks the space the standing collider would reclaim above the lowered one.</summary>
+    private bool HasStandingHeadroom()
+    {
+        float removedHeight = standingColliderSize.y - capsuleCollider.size.y;
+        if (removedHeight <= TumbleHeadroomSkin)
+        {
+            return true;
+        }
+
+        Vector3 worldScale = transform.lossyScale;
+        Vector2 localCenter = new Vector2(
+            standingColliderOffset.x,
+            standingColliderOffset.y + (standingColliderSize.y - removedHeight) * HalfExtentFactor);
+        Vector2 worldSize = new Vector2(
+            Mathf.Max(GroundProbeMinimumSize, standingColliderSize.x * Mathf.Abs(worldScale.x) - TumbleHeadroomSkin),
+            Mathf.Max(GroundProbeMinimumSize, removedHeight * Mathf.Abs(worldScale.y) - TumbleHeadroomSkin));
+        ContactFilter2D filter = new ContactFilter2D();
+        filter.SetLayerMask(whatIsGround);
+        filter.useTriggers = false;
+        int blockerCount = Physics2D.OverlapBox(
+            transform.TransformPoint(localCenter),
+            worldSize,
+            0f,
+            filter,
+            headroomOverlapResults);
+        return blockerCount == 0;
     }
 
     /// <summary>Starts the configured re-arm delay after a defensive action exits.</summary>
@@ -768,7 +944,7 @@ public class Player : MonoBehaviour
             return;
         }
 
-        SetDashInvulnerabilityActive(false);
+        SetTumbleInvulnerabilityActive(false);
         ClearQuickStepInput();
         SetZeroVelocity();
         if (stateMachine == null || stateMachine.CurrentState == null)
@@ -794,7 +970,8 @@ public class Player : MonoBehaviour
         isDeathLocked = true;
         isHitStaggered = false;
         InputReader?.SetPermanentGameplayInputLocked();
-        SetDashInvulnerabilityActive(false);
+        SetTumbleInvulnerabilityActive(false);
+        CancelTumble();
         ClearQuickStepInput();
         SetZeroVelocity();
     }
@@ -1115,8 +1292,22 @@ public class Player : MonoBehaviour
         }
     }
 
-    /// <summary>Normalized locomotion blend target.</summary>
-    public float AnimationNormalizedLocomotionSpeed => Mathf.Clamp01(AnimationWalkPlaybackSpeed);
+    /// <summary>Normalized locomotion blend target, reserving the upper half for the requested run gait.</summary>
+    public float AnimationNormalizedLocomotionSpeed
+    {
+        get
+        {
+            float normalizedMovementSpeed = Mathf.Clamp01(AnimationWalkPlaybackSpeed);
+            if (!IsForwardRunRequested)
+            {
+                return normalizedMovementSpeed * WalkRunBlendThreshold;
+            }
+
+            float normalizedRunSpeed = Mathf.Clamp01(
+                AnimationWalkPlaybackSpeed / Mathf.Max(runSpeedMultiplier, MinimumLocomotionSpeedDenominator));
+            return Mathf.Lerp(WalkRunBlendThreshold, 1f, normalizedRunSpeed);
+        }
+    }
     /// <summary>Damping time used for the locomotion blend.</summary>
     public float LocomotionAnimationDampTime => Mathf.Max(locomotionAnimationDampTime, MinimumLocomotionAnimationDampTime);
 
