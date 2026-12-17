@@ -27,6 +27,8 @@ public sealed class PlayerInputReader : MonoBehaviour
     private float lastJumpPressedTime = float.NegativeInfinity;
     private float quickStepPressStartedAt = float.NegativeInfinity;
     private float quickStepLastHeldDuration;
+    // Jumping clears a potential dodge tap, but a held sprint must survive takeoff.
+    private float runHeldSince;
     private float quickStepReleasedMovementIntent;
     private int quickStepReleasedFrame = -1;
     private float previousClimbInput;
@@ -173,8 +175,8 @@ public sealed class PlayerInputReader : MonoBehaviour
 
     /// <summary>Returns the current or most recently completed Quick Step press duration.</summary>
     public float QuickStepHeldDuration =>
-        quickStepPressTracked && inputActions != null && inputActions.Player.QuickStep.IsPressed()
-            ? Mathf.Max(0f, Time.unscaledTime - quickStepPressStartedAt)
+        QuickStepHeld
+            ? Mathf.Max(0f, Time.unscaledTime - runHeldSince)
             : quickStepLastHeldDuration;
 
     /// <summary>Returns true while a Quick Step release is waiting to be consumed once.</summary>
@@ -474,7 +476,7 @@ public sealed class PlayerInputReader : MonoBehaviour
             return;
         }
 
-        quickStepPressStartedAt = Time.unscaledTime;
+        runHeldSince = quickStepPressStartedAt = Time.unscaledTime;
         quickStepLastHeldDuration = 0f;
         quickStepReleasedMovementIntent = 0f;
         quickStepPressTracked = true;

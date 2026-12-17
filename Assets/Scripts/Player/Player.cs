@@ -96,7 +96,7 @@ public class Player : MonoBehaviour
     [Header("Forward Tumble and Run")]
     [Tooltip("Committed horizontal travel distance for a forward tumble, in world units.")]
     [SerializeField, Min(0f)] private float tumbleDistance = 2.6f;
-    [Tooltip("Total tumble duration in gameplay seconds. Keep it in step with the Player_Tumble clip length.")]
+    [Tooltip("Total tumble duration in gameplay seconds. Keep it in step with the Player_Dash clip length.")]
     [SerializeField, Min(MinimumTumbleDuration)] private float tumbleDuration = 0.5f;
     [Tooltip("Relative forward speed across the normalized tumble. It is normalized, so the roll always covers Tumble Distance.")]
     [SerializeField] private AnimationCurve tumbleMomentumCurve = new AnimationCurve(
@@ -169,6 +169,24 @@ public class Player : MonoBehaviour
 
     [Header("Jump")]
     public float jumpForce = 10f;
+    [SerializeField, Range(0f, 0.15f)] private float runningJumpLift = 0.065f;
+    [SerializeField, Range(0f, 0.2f)] private float runningJumpCarry = 0.08f;
+    private float launchDirection;
+    public float RunningJumpBlend { get; private set; }
+
+    public void LaunchJump()
+    {
+        launchDirection = facingDir;
+        float forwardSpeed = rb.linearVelocity.x * launchDirection;
+        if (HasGroundContact)
+            forwardSpeed /= Mathf.Max(CurrentGroundInfo.Tangent.x, MinimumTangentHorizontal);
+        RunningJumpBlend = IsForwardRunRequested && !IsOnLadder && runSpeedMultiplier > 1f
+            ? Mathf.InverseLerp(moveSpeed, moveSpeed * runSpeedMultiplier, forwardSpeed)
+            : 0f;
+        if (RunningJumpBlend > 0f)
+            SetHorizontalVelocity(launchDirection * forwardSpeed * (1f + runningJumpCarry * RunningJumpBlend));
+        SetVerticalVelocity(jumpForce * (1f + runningJumpLift * RunningJumpBlend));
+    }
 
     [Tooltip("Maximum time the player can hold jump before the upward phase is cut.")]
     public float jumpTimeMax = 0.18f;
@@ -386,6 +404,7 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        EnsureRuntimeInitialization();
         if (IsGameplayMovementLocked)
         {
             return;
@@ -398,6 +417,7 @@ public class Player : MonoBehaviour
 
     private void FixedUpdate()
     {
+        EnsureRuntimeInitialization();
         if (IsGameplayMovementLocked)
         {
             return;
@@ -1048,13 +1068,8 @@ public class Player : MonoBehaviour
             MinimumTangentHorizontal);
         float movementSpeed = Mathf.Max(0f, quickStepSpeed);
         float targetSurfaceVelocity = horizontalInput * movementSpeed;
-        float currentSurfaceVelocity = rb.linearVelocity.x / tangentHorizontal;
-        float movementRate = smoothMovement * Mathf.Max(movementSpeed, moveSpeed);
-        float surfaceVelocity = Mathf.MoveTowards(
-            currentSurfaceVelocity,
-            targetSurfaceVelocity,
-            Mathf.Max(0f, movementRate) * Time.fixedDeltaTime);
-        float horizontalVelocity = surfaceVelocity * Mathf.Abs(tangent.x);
+        // The tumble curve already shapes acceleration and recovery.
+        float horizontalVelocity = targetSurfaceVelocity * tangentHorizontal;
         previousMotorTangent = tangent;
         hasGroundMotorVelocity = true;
         bool hasMovementInput = Mathf.Abs(horizontalInput) > MinimumGroundMovementVelocity;
@@ -1099,8 +1114,14 @@ public class Player : MonoBehaviour
 
     public void ApplyAirMovement(float horizontalInput)
     {
-        float targetVelocityX =
-            horizontalInput * moveSpeed;
+        bool continuingRun = horizontalInput * launchDirection > MinimumInput;
+        if (!continuingRun || InputReader.FocusAimHeld) RunningJumpBlend = 0f;
+        float airSpeed = IsForwardRunRequested ? moveSpeed * runSpeedMultiplier : moveSpeed;
+        // Releasing sprint after launch should not brake a held forward jump.
+        if (RunningJumpBlend > 0f)
+            airSpeed = Mathf.Max(airSpeed, moveSpeed * Mathf.Lerp(1f,
+                runSpeedMultiplier * (1f + runningJumpCarry), RunningJumpBlend));
+        float targetVelocityX = horizontalInput * airSpeed;
 
         float movementRate =
             Mathf.Abs(horizontalInput) > MinimumInput
@@ -1162,6 +1183,10 @@ public class Player : MonoBehaviour
                     jumpApexTimeRemaining - Time.fixedDeltaTime);
         }
 
+        // Build downward momentum after the apex without changing takeoff or jump cuts.
+        if (stateMachine.CurrentState == airState && rb.linearVelocity.y < 0f)
+            gravity *= 1f + 0.22f * Mathf.SmoothStep(0f, 1f, -rb.linearVelocity.y / 9f);
+
         float velocityY = Mathf.MoveTowards(
             rb.linearVelocity.y,
             -maxFallSpeed,
@@ -1191,6 +1216,7 @@ public class Player : MonoBehaviour
 
     public void MarkGrounded()
     {
+        RunningJumpBlend = 0f;
         lastGroundedTime = Time.time;
         coyoteJumpAvailable = true;
     }
@@ -1292,19 +1318,18 @@ public class Player : MonoBehaviour
         }
     }
 
-    /// <summary>Normalized locomotion blend target, reserving the upper half for the requested run gait.</summary>
+    /// <summary>Normalized locomotion blend target, using actual speed through acceleration and braking.</summary>
     public float AnimationNormalizedLocomotionSpeed
     {
         get
         {
             float normalizedMovementSpeed = Mathf.Clamp01(AnimationWalkPlaybackSpeed);
-            if (!IsForwardRunRequested)
+            if (AnimationWalkPlaybackSpeed <= 1f)
             {
                 return normalizedMovementSpeed * WalkRunBlendThreshold;
             }
 
-            float normalizedRunSpeed = Mathf.Clamp01(
-                AnimationWalkPlaybackSpeed / Mathf.Max(runSpeedMultiplier, MinimumLocomotionSpeedDenominator));
+            float normalizedRunSpeed = Mathf.InverseLerp(1f, runSpeedMultiplier, AnimationWalkPlaybackSpeed);
             return Mathf.Lerp(WalkRunBlendThreshold, 1f, normalizedRunSpeed);
         }
     }
@@ -1362,6 +1387,29 @@ public class Player : MonoBehaviour
             GetComponent<PlayerHealth>();
     }
 
+    private void EnsureRuntimeInitialization()
+    {
+        if (rb == null || capsuleCollider == null || InputReader == null)
+        {
+            CacheComponents();
+            if (rb != null)
+            {
+                rb.gravityScale = 0f;
+            }
+        }
+
+        if (stateMachine == null)
+        {
+            InitializeStates();
+        }
+
+        if (stateMachine.CurrentState == null)
+        {
+            RefreshGroundInfo();
+            stateMachine.Initialize(idleState);
+        }
+    }
+
     #endregion
 
     #region Collision Checks
@@ -1404,14 +1452,15 @@ public class Player : MonoBehaviour
             Mathf.Abs(rb.linearVelocity.y),
             predictedSlopeVerticalSpeed) * Time.fixedDeltaTime *
             Mathf.Max(0f, groundProbePredictionSteps);
-        float reach = isGroundMovementState
+        float reach = canFollowGround
             ? Mathf.Max(baseReach, Mathf.Min(maximumGroundAdhesionDistance, baseReach + predictedVerticalTravel))
             : baseReach;
         ContactFilter2D filter = new ContactFilter2D();
         filter.SetLayerMask(whatIsGround);
         filter.useTriggers = false;
-        int hitCount = Physics2D.BoxCast(GetGroundCastOrigin(bounds), GetGroundCastSize(bounds),
-            0f, Vector2.down, filter, groundProbeHits, reach + GroundProbeLift);
+        // Match the rounded sole so an uphill corner cannot report support early.
+        int hitCount = Physics2D.CircleCast(GetGroundCastOrigin(bounds), GroundRadius(bounds),
+            Vector2.down, filter, groundProbeHits, reach + GroundProbeLift);
         int nearestHitIndex = -1;
         float nearestDistance = float.PositiveInfinity;
         for (int index = 0; index < hitCount; index++)
@@ -1631,30 +1680,11 @@ public class Player : MonoBehaviour
     private float GetGroundCastDistance() =>
         Mathf.Max(0f, groundCheckDistance) + Mathf.Max(0f, groundProbeSkin);
 
-    private Vector2 GetGroundCastOrigin(
-        Bounds bounds)
-    {
-        Vector2 castSize =
-            GetGroundCastSize(bounds);
+    private static float GroundRadius(Bounds bounds) =>
+        Mathf.Max(GroundProbeMinimumSize, Mathf.Min(bounds.extents.x, bounds.extents.y));
 
-        float castOriginX =
-            groundCheck != null
-                ? groundCheck.position.x
-                : bounds.center.x;
-
-        float castOriginY = bounds.min.y + GroundProbeLift + castSize.y * 0.5f;
-
-        return new Vector2(
-            castOriginX,
-            castOriginY);
-    }
-
-    private Vector2 GetGroundCastSize(
-        Bounds bounds) =>
-        new Vector2(
-            Mathf.Clamp(groundCheckSize.x, GroundProbeMinimumSize,
-                Mathf.Max(GroundProbeMinimumSize, bounds.size.x)),
-            Mathf.Max(GroundProbeMinimumSize, groundCheckSize.y));
+    private static Vector2 GetGroundCastOrigin(Bounds bounds) =>
+        new Vector2(bounds.center.x, bounds.min.y + GroundRadius(bounds) + GroundProbeLift);
 
     #endregion
 
@@ -1706,8 +1736,8 @@ public class Player : MonoBehaviour
         Vector2 origin =
             GetGroundCastOrigin(bounds);
 
-        Vector2 size =
-            GetGroundCastSize(bounds);
+        float radius = GroundRadius(bounds);
+        Vector2 size = Vector2.one * (radius * 2f);
 
         float distance =
             GetGroundCastDistance();
@@ -1715,14 +1745,8 @@ public class Player : MonoBehaviour
         Gizmos.color =
             Color.red;
 
-        Gizmos.DrawWireCube(
-            origin,
-            size);
-
-        Gizmos.DrawWireCube(
-            origin +
-            Vector2.down * distance,
-            size);
+        Gizmos.DrawWireSphere(origin, radius);
+        Gizmos.DrawWireSphere(origin + Vector2.down * distance, radius);
 
         DrawGizmoCastEdge(
             origin,

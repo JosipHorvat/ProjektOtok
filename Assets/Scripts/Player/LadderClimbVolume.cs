@@ -20,7 +20,16 @@ public sealed class LadderClimbVolume : MonoBehaviour
     }
 
     private const float DefaultEndpointDeadZone = 0.12f;
-    private const float ClimbPoseStepDuration = 0.2f;
+    private const float ClimbPoseStepDuration = 0.18f;
+
+    // One complete limb cycle spans two rungs. Use rendered position so the
+    // pose remains locked to the ladder through stops and direction changes.
+    public float RungPosition(Player player)
+    {
+        float origin = rungOrigin != null ? rungOrigin.position.y : TriggerBounds.min.y;
+        return (player.transform.position.y + GetPlayerFootOffset(player) - origin)
+            / Mathf.Max(rungSpacing, PlayerState.HorizontalInputThreshold);
+    }
     private const float DismountClearance = 0.05f;
     private const string BottomExitName = "BottomExit";
     private const string LadderMountName = "LadderMount";

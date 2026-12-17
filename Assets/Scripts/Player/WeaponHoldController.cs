@@ -184,6 +184,11 @@ public sealed class WeaponHoldController : MonoBehaviour
     private Player player;
     private PlayerItemInventory playerItemInventory;
     private PlayerReloadController reloadController;
+    private Animator reloadAnimator;
+    private int reloadLayer;
+    private static readonly int PistolReload = Animator.StringToHash("Player_PistolMagazineReload");
+    private static readonly int RifleReload = Animator.StringToHash("Player_RifleMagazineReload");
+    private static readonly int SingleReload = Animator.StringToHash("Player_RoundByRoundReload");
     private HeldWeapon currentWeapon;
     private ItemInstance currentWeaponItem;
     private WeaponAmmoState currentAmmoState;
@@ -257,6 +262,8 @@ public sealed class WeaponHoldController : MonoBehaviour
         player = GetComponentInParent<Player>();
         playerItemInventory = GetComponentInParent<PlayerItemInventory>();
         reloadController = GetComponent<PlayerReloadController>();
+        reloadAnimator = GetComponent<Animator>();
+        reloadLayer = reloadAnimator != null ? reloadAnimator.GetLayerIndex(PlayerAnimatorIds.WeaponActionsLayer) : -1;
         meleeAttackController = GetComponentInParent<PlayerMeleeAttackController>();
 
         if (aimCamera == null)
@@ -388,6 +395,52 @@ public sealed class WeaponHoldController : MonoBehaviour
         HandleDebugWeaponSwap();
     }
 
+    // Follow the same clip clock as the ammo events, including weapon speed modifiers.
+    private void UpdateReloadPose()
+    {
+        if (currentWeapon == null || weaponAimPivot == null || reloadLayer < 0)
+        {
+            BlendArmWeights(0f, 0f);
+            return;
+        }
+
+        var state = reloadAnimator.GetCurrentAnimatorStateInfo(reloadLayer);
+        if (reloadAnimator.IsInTransition(reloadLayer))
+        {
+            var next = reloadAnimator.GetNextAnimatorStateInfo(reloadLayer);
+            if (next.shortNameHash == PistolReload || next.shortNameHash == RifleReload ||
+                next.shortNameHash == SingleReload) state = next;
+        }
+        bool pistol = state.shortNameHash == PistolReload;
+        bool single = state.shortNameHash == SingleReload;
+        if (!pistol && !single && state.shortNameHash != RifleReload) return;
+
+        float t = single ? Mathf.Repeat(state.normalizedTime, 1f) : Mathf.Clamp01(state.normalizedTime);
+        float insert = single ? 0.98f : 0.62f;
+        float seat = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(insert - 0.20f, insert, t));
+        float kick = Mathf.Max(0f, 1f - Mathf.Abs(t - insert) / 0.065f);
+        float response = 1f - Mathf.Exp(-21f * Time.deltaTime);
+        if (aimPivotBone != null)
+            weaponAimPivot.position = aimPivotBone.TransformPoint(aimPivotBoneOffset);
+        currentAngle = Mathf.LerpAngle(currentAngle, (pistol ? 31f : 16f) - seat * 10f + kick * 5f, response);
+        currentHoldOffset = Vector2.Lerp(currentHoldOffset,
+            new Vector2(pistol ? 0.37f : 0.23f, -0.24f + kick * 0.045f), response);
+        currentRecoilDegrees = 0f;
+        weaponAimPivot.localRotation = Quaternion.Euler(0f, 0f, currentAngle);
+        ApplyWeaponHoldOffset();
+        PlaceHandTargets();
+        if (supportHandTarget != null)
+        {
+            Vector3 socket = currentWeapon.MainGrip.position +
+                weaponAimPivot.TransformVector(new Vector3(pistol ? 0f : 0.16f, -0.075f, 0f));
+            supportHandTarget.position = socket - transform.up * (0.22f * (1f - seat));
+        }
+        // Keep the authored reach to the belt, then guide the hand through insertion.
+        float guide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(insert - 0.32f, insert - 0.10f, t));
+        if (!single) guide *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.69f, 0.91f, t));
+        BlendArmWeights(1f, guide);
+    }
+
     private void LateUpdate()
     {
         UpdateRangedWeaponAnimatorParameter();
@@ -424,7 +477,7 @@ public sealed class WeaponHoldController : MonoBehaviour
             hasHeadBaseLocalRotation = false;
             AimAnimationChanged?.Invoke(false);
 
-            BlendArmWeights(0f, 0f);
+            UpdateReloadPose();
             return;
         }
 
@@ -465,7 +518,15 @@ public sealed class WeaponHoldController : MonoBehaviour
         float locomotionAdvanceRate = isGrounded && isMoving
             ? locomotionBobFrequency * (1f - StrideCadenceSpeedMultiplier + StrideCadenceSpeedMultiplier * normalizedSpeed)
             : 0f;
-        locomotionBobTimer += Time.deltaTime * locomotionAdvanceRate;
+        // Use the evaluated foot cycle for weapon motion, including reversals.
+        if (isGrounded && isMoving && reloadAnimator != null)
+        {
+            var gait = reloadAnimator.GetCurrentAnimatorStateInfo(0);
+            if (gait.IsName("Player_ArmedLocomotion") || gait.IsName("Player_UnarmedLocomotion"))
+                locomotionBobTimer = Mathf.Repeat(gait.normalizedTime, 1f) * 2f * Mathf.PI;
+            else
+                locomotionBobTimer += Time.deltaTime * locomotionAdvanceRate;
+        }
 
         Vector2 proceduralHoldOffset = Vector2.zero;
         float proceduralAngle = 0f;
@@ -479,7 +540,7 @@ public sealed class WeaponHoldController : MonoBehaviour
                 breatheWaveY * idleBreatheVerticalAmplitude);
             float breatheAngle = Mathf.Sin(idleBreatheTimer - HalfCirclePhaseOffset) * idleBreatheAngleAmplitude;
 
-            float strideBounceY = Mathf.Sin(locomotionBobTimer * StrideBounceFrequencyMultiplier);
+            float strideBounceY = -Mathf.Sin(locomotionBobTimer * StrideBounceFrequencyMultiplier);
             float strideSwayX = Mathf.Cos(locomotionBobTimer);
             Vector2 locomotionOffset = new Vector2(
                 strideSwayX * locomotionBobHorizontalAmplitude,

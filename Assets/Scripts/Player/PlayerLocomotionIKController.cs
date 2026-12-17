@@ -40,9 +40,9 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
     [Tooltip("Reject foot samples steeper than this angle. Match the motor's walkable slope limit.")]
     [SerializeField, Range(0f, 89f)] private float maximumFootSlope = 50f;
     [Tooltip("Fraction of measured leg length available to procedural placement, avoiding straight-knee singularities.")]
-    [SerializeField, Range(0.5f, 1f)] private float maximumLegReach = 0.98f;
+    [SerializeField, Range(0.5f, 1f)] private float maximumLegReach = 0.92f;
     [Tooltip("Minimum planted ankle-to-toe target spacing as a fraction of the foot IK chain length. Values below 1 preserve a small bend to avoid a fully extended IK singularity.")]
-    [SerializeField, Range(0.85f, 0.999f)] private float minimumFootTargetReach = 0.995f;
+    [SerializeField, Range(0.85f, 0.999f)] private float minimumFootTargetReach = 0.96f;
     [Tooltip("Exponential response of terrain corrections while the animated toe is near stance height.")]
     [SerializeField, Min(0f)] private float stanceResponse = 18f;
     [Tooltip("Exponential response during swing and when blending back to animation in air or on probe loss.")]
@@ -66,6 +66,8 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         internal Transform Ankle;
         internal Transform Toe;
         internal float RestClearance;
+        internal float RestToeY;
+        internal float RestAnkleX;
         internal float ToeChainLength;
         internal float Offset;
         internal float Tilt;
@@ -74,6 +76,11 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         internal Vector3 AnimatedToePosition;
         internal Quaternion AnimatedAnkleRotation;
         internal Quaternion AnimatedToeRotation;
+        internal float StanceShift;
+        internal Vector3 PlantedToePosition;
+        internal float PreviousToeLocalX;
+        internal bool HasPreviousToeLocalX;
+        internal bool IsPlanted;
         internal bool HasAppliedPose;
     }
 
@@ -96,7 +103,16 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         // Player caches its collider in Awake, after this component's earlier Awake order.
         leftPlacement = CreatePlacement(leftLegSolver, leftFootSolver);
         rightPlacement = CreatePlacement(rightLegSolver, rightFootSolver);
+        gameObject.AddComponent<PlayerShoePose>().Initialize(this, leftFootSolver, rightFootSolver);
     }
+
+    internal bool StabilizeShoes => enableFootPlacement && footIkWeight > 0f && player != null
+        && !player.IsGameplayMovementLocked && !player.IsOnLadder && player.stateMachine != null
+        && (player.stateMachine.CurrentState == player.idleState
+            || player.stateMachine.CurrentState == player.moveState
+            || player.stateMachine.CurrentState == player.jumpState
+            || player.stateMachine.CurrentState == player.airState)
+        && (player.InputReader == null || !player.InputReader.IsMeleeAttackCommitted);
 
     private FootPlacement CreatePlacement(LimbSolver2D legSolver, LimbSolver2D footSolver)
     {
@@ -122,6 +138,8 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             Ankle = ankle,
             Toe = toe,
             RestClearance = toe.position.y - soleHeight,
+            RestToeY = toe.localPosition.y,
+            RestAnkleX = ankle.localPosition.x,
             ToeChainLength = toeChainLength
         };
     }
@@ -159,8 +177,16 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             && (player.stateMachine.CurrentState == player.idleState
                 || player.stateMachine.CurrentState == player.moveState)
             && (player.InputReader == null || !player.InputReader.IsMeleeAttackCommitted);
-        UpdateFoot(leftPlacement, canPlace);
-        UpdateFoot(rightPlacement, canPlace);
+        bool canConstrainLegReach = player != null && !player.IsGameplayMovementLocked
+            && !player.IsOnLadder && player.stateMachine != null
+            && (player.stateMachine.CurrentState == player.idleState
+                || player.stateMachine.CurrentState == player.moveState
+                || player.stateMachine.CurrentState == player.jumpState
+                || player.stateMachine.CurrentState == player.airState
+                || player.stateMachine.CurrentState == player.quickStepState)
+            && (player.InputReader == null || !player.InputReader.IsMeleeAttackCommitted);
+        UpdateFoot(leftPlacement, canPlace, canConstrainLegReach);
+        UpdateFoot(rightPlacement, canPlace, canConstrainLegReach);
     }
 
     private void OnDisable()
@@ -181,6 +207,9 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         foot.Offset = 0f;
         foot.Tilt = 0f;
         foot.SupportLossTime = 0f;
+        foot.IsPlanted = false;
+        foot.StanceShift = 0f;
+        foot.HasPreviousToeLocalX = false;
     }
 
     private static void RestoreAnimatedPose(FootPlacement foot)
@@ -203,7 +232,7 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         foot.HasAppliedPose = false;
     }
 
-    private void UpdateFoot(FootPlacement foot, bool canPlace)
+    private void UpdateFoot(FootPlacement foot, bool canPlace, bool canConstrainLegReach)
     {
         if (foot == null || foot.Ankle == null || foot.Toe == null)
         {
@@ -217,6 +246,44 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
 
         Vector3 anklePosition = foot.Ankle.position;
         Vector3 toePosition = foot.Toe.position;
+        // A step measured along a slope covers less horizontal distance.
+        if (canPlace)
+        {
+            float speed = player.AnimationNormalizedLocomotionSpeed;
+            float run = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, speed));
+            float projection = player.CurrentGroundInfo.Tangent.x;
+            float shift = (anklePosition.x - player.transform.position.x) * (projection - 1f);
+            // Extend both ends of the stride around each ankle's neutral position.
+            float extension = Mathf.Min(1f, speed * 2f) * Mathf.Lerp(0.045f, 0.24f, run);
+            shift += foot.Ankle.parent.TransformVector(Vector3.right *
+                (foot.AnimatedAnklePosition.x - foot.RestAnkleX)).x * extension * projection;
+            anklePosition.x += shift;
+            toePosition.x += shift;
+            // Fold the heel under the body in recovery.
+            float swing = Mathf.SmoothStep(0f, 1f,
+                (foot.AnimatedAnklePosition.y - foot.RestToeY) / 0.24f);
+            float trailing = Mathf.InverseLerp(0.18f, -0.32f, foot.AnimatedAnklePosition.x);
+            Vector3 lift = new Vector3(player.facingDir * 0.047f, 0.085f * trailing, 0f) * (run * swing);
+            anklePosition += lift;
+            toePosition += lift;
+        }
+        RaycastHit2D animatedToeGroundHit = default;
+        bool hasAnimatedToeGround = canPlace && TrySampleGround(toePosition, out animatedToeGroundHit);
+        UpdatePlantedFootTarget(foot, toePosition, canPlace, hasAnimatedToeGround);
+        // Lock only horizontal travel. The terrain probe owns height, including
+        // changes in body elevation on inclines. Ease out through toe-off.
+        foot.StanceShift = foot.IsPlanted
+            ? Mathf.Clamp(foot.PlantedToePosition.x - toePosition.x, -0.16f, 0.16f)
+            : Mathf.MoveTowards(foot.StanceShift, 0f, 2.8f * Time.deltaTime);
+        if (!canPlace) foot.StanceShift = 0f;
+        anklePosition.x += foot.StanceShift;
+        toePosition.x += foot.StanceShift;
+        if (canConstrainLegReach)
+        {
+            Vector3 correction = ConstrainLegTargetToReach(foot, anklePosition);
+            anklePosition += correction;
+            toePosition += correction;
+        }
         float desiredOffset = 0f;
         float desiredTilt = 0f;
         float stanceWeight = 0f;
@@ -225,13 +292,13 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         if (hasSupportSample)
         {
             foot.SupportLossTime = 0f;
-            float supportHeight = player.CurrentGroundInfo.Point.y;
-            float animatedLift = Mathf.Max(0f, toePosition.y - supportHeight - foot.RestClearance);
+            // Detect swing in animation space so a downhill step still plants.
+            float animatedLift = Mathf.Max(0f, foot.AnimatedToePosition.y - foot.RestToeY);
             stanceWeight = 1f - Mathf.SmoothStep(0f, 1f,
                 animatedLift / Mathf.Max(swingReleaseHeight, MinimumLength));
-            // Correct only terrain relief relative to body support. Retain authored clearance,
-            // pelvis bob and leg swing instead of pinning both toes to the ground every frame.
-            desiredOffset = Mathf.Clamp(hit.point.y - supportHeight,
+            float ankleGround = hit.point.y + (toePosition.x - anklePosition.x)
+                * hit.normal.x / Mathf.Max(hit.normal.y, MinimumLength);
+            desiredOffset = Mathf.Clamp(ankleGround + foot.RestClearance + animatedLift - anklePosition.y,
                 -maximumFootOffset, maximumFootOffset) * stanceWeight;
             if (stanceWeight > 0.5f && Mathf.Abs(desiredOffset - foot.Offset) <= offsetNoiseDeadZone)
             {
@@ -241,7 +308,9 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             if (alignFeetToGround)
             {
                 float surfaceAngle = Mathf.Atan2(-hit.normal.x, hit.normal.y) * Mathf.Rad2Deg;
-                desiredTilt = Mathf.Clamp(surfaceAngle, -maximumAnkleTilt, maximumAnkleTilt) * stanceWeight;
+                Vector3 span = toePosition - anklePosition;
+                float footAngle = Mathf.Atan2(span.y * player.facingDir, Mathf.Abs(span.x)) * Mathf.Rad2Deg;
+                desiredTilt = Mathf.Clamp(surfaceAngle - footAngle, -maximumAnkleTilt, maximumAnkleTilt) * stanceWeight;
             }
         }
         else if (canPlace)
@@ -259,15 +328,26 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             foot.SupportLossTime = 0f;
         }
 
-        // A short ankle-to-toe target span makes the foot solver fold its middle joint.
-        // Restore near-full chain reach only during stance, preserving authored swing poses.
+        // Keep the shoe extended through recovery too, when the heel is raised.
+        float runWeight = canPlace ? Mathf.SmoothStep(0f, 1f,
+            Mathf.InverseLerp(0.5f, 1f, player.AnimationNormalizedLocomotionSpeed)) : 0f;
         Vector3 ankleToToe = toePosition - anklePosition;
         float targetDistance = ankleToToe.magnitude;
-        float minimumTargetDistance = foot.ToeChainLength * minimumFootTargetReach;
-        if (stanceWeight > 0f && targetDistance > MinimumLength
+        float strideWeight = canPlace ? Mathf.SmoothStep(0f, 1f,
+            player.AnimationNormalizedLocomotionSpeed / 0.25f) : 0f;
+        float reachWeight = Mathf.Max(stanceWeight, strideWeight);
+        float minimumTargetDistance = foot.ToeChainLength * Mathf.Lerp(minimumFootTargetReach,
+            Mathf.Max(minimumFootTargetReach, 0.999f), strideWeight);
+        if (strideWeight > 0f && targetDistance <= MinimumLength)
+        {
+            ankleToToe = Vector3.right * player.facingDir * minimumTargetDistance;
+            toePosition = anklePosition + ankleToToe;
+            targetDistance = minimumTargetDistance;
+        }
+        if (reachWeight > 0f && targetDistance > MinimumLength
             && targetDistance < minimumTargetDistance)
         {
-            float correctedDistance = Mathf.Lerp(targetDistance, minimumTargetDistance, stanceWeight);
+            float correctedDistance = Mathf.Lerp(targetDistance, minimumTargetDistance, reachWeight);
             toePosition = anklePosition + ankleToToe * (correctedDistance / targetDistance);
         }
 
@@ -276,13 +356,62 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         foot.Offset = Mathf.Lerp(foot.Offset, desiredOffset, blend);
         foot.Tilt = Mathf.LerpAngle(foot.Tilt, desiredTilt, blend);
         float offset = ClampOffsetToReach(foot, anklePosition, foot.Offset);
-        Quaternion tilt = Quaternion.Euler(0f, 0f, foot.Tilt);
+        float shoeTilt = foot.Tilt;
+        if (strideWeight > 0f)
+        {
+            // Limit toe curl relative to the terrain, mirrored for left-facing strides.
+            int facing = player.facingDir;
+            Vector2 tangent = player.CurrentGroundInfo.Tangent;
+            float slope = Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg * facing;
+            float pitch = Mathf.Atan2(ankleToToe.y, ankleToToe.x * facing) * Mathf.Rad2Deg
+                + shoeTilt * facing;
+            float relative = Mathf.DeltaAngle(slope, pitch);
+            float toeDown = Mathf.Lerp(-21f, -32f, runWeight);
+            float limited = Mathf.Clamp(relative, Mathf.Lerp(toeDown, -6f, stanceWeight),
+                Mathf.Lerp(15f, 6f, stanceWeight));
+            shoeTilt += (limited - relative) * facing * strideWeight;
+        }
+        Quaternion tilt = Quaternion.Euler(0f, 0f, shoeTilt);
         Vector3 placedAnkle = anklePosition + Vector3.up * offset;
         foot.Ankle.position = placedAnkle;
         foot.Toe.position = placedAnkle + tilt * (toePosition - anklePosition);
         foot.Ankle.rotation = tilt * foot.Ankle.rotation;
         foot.Toe.rotation = tilt * foot.Toe.rotation;
         foot.HasAppliedPose = true;
+    }
+
+    private void UpdatePlantedFootTarget(FootPlacement foot, Vector3 toePosition,
+        bool canPlace, bool hasGroundSample)
+    {
+        float localToeX = foot.Toe.localPosition.x;
+        float localToeDelta = foot.HasPreviousToeLocalX ? localToeX - foot.PreviousToeLocalX : 0f;
+        foot.PreviousToeLocalX = localToeX;
+        foot.HasPreviousToeLocalX = true;
+
+        // The stance travels in the opposite direction when backing away.
+        float travel = player.rb.linearVelocity.x * player.facingDir;
+        localToeDelta *= Mathf.Sign(travel);
+        bool moving = Mathf.Abs(travel) > 0.1f && canPlace && player.AnimationNormalizedLocomotionSpeed > 0.08f;
+        if (!moving || !hasGroundSample)
+        {
+            foot.IsPlanted = false;
+            return;
+        }
+
+        float animatedClearanceError = foot.AnimatedToePosition.y - foot.RestToeY;
+        if (foot.IsPlanted)
+        {
+            // The authored gait moves the target backward during stance and forward during swing.
+            // Release before lift-off so the solver never drags a planted foot through the air.
+            // StanceShift already limits reach. Replanting mid-stance snaps the foot forward.
+            if (animatedClearanceError > 0.055f || localToeDelta > 0.001f)
+                foot.IsPlanted = false;
+        }
+        else if (animatedClearanceError <= 0.035f && localToeDelta < -0.001f)
+        {
+            foot.IsPlanted = true;
+            foot.PlantedToePosition = toePosition;
+        }
     }
 
     private float ClampOffsetToReach(FootPlacement foot, Vector3 anklePosition, float offset)
@@ -313,6 +442,33 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         float lower = Mathf.Min(-verticalReach, relative.y);
         float upper = Mathf.Max(verticalReach, relative.y);
         return Mathf.Clamp(relative.y + offset, lower, upper) - relative.y;
+    }
+
+    private Vector3 ConstrainLegTargetToReach(FootPlacement foot, Vector3 anklePosition)
+    {
+        IKChain2D chain = foot.LegSolver.GetChain(0);
+        float[] lengths = chain.lengths;
+        if (chain.rootTransform == null || lengths == null)
+        {
+            return Vector3.zero;
+        }
+
+        float reach = 0f;
+        foreach (float length in lengths)
+        {
+            reach += length;
+        }
+        reach *= maximumLegReach;
+        Vector3 relative = anklePosition - chain.rootTransform.position;
+        float distance = relative.magnitude;
+        if (distance <= reach || distance <= MinimumLength)
+        {
+            return Vector3.zero;
+        }
+
+        // Keep the authored stride direction, but never ask the two-bone solver to
+        // stretch beyond its measured chain. Move the toe target by the same amount.
+        return relative * (reach / distance) - relative;
     }
 
     private bool TrySampleGround(Vector3 toePosition, out RaycastHit2D groundHit)

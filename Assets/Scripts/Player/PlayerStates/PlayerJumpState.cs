@@ -24,7 +24,8 @@ public sealed class PlayerJumpState : PlayerState
         jumpCut = false;
         player.TriggerJumpTakeoffStretch();
 
-        player.SetVerticalVelocity(player.jumpForce);
+        xInput = player.MoveInput.x;
+        player.LaunchJump();
         player.CheckIfShouldFlip(InputDirection);
     }
 

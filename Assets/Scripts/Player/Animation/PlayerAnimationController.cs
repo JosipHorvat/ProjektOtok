@@ -96,9 +96,17 @@ public sealed class PlayerAnimationController : MonoBehaviour
 
     private void Awake()
     {
+        CacheSources();
+    }
+
+    private void Start() => InitializeRuntime();
+
+    private void CacheSources()
+    {
         animator = GetComponent<Animator>();
         player = GetComponentInParent<Player>();
         if (player == null) return;
+
         weaponHoldController = player.GetComponentInChildren<WeaponHoldController>(true);
         weaponFireController = player.GetComponentInChildren<WeaponFireController>(true);
         reloadController = player.GetComponentInChildren<PlayerReloadController>(true);
@@ -108,12 +116,22 @@ public sealed class PlayerAnimationController : MonoBehaviour
         ragdoll = player.GetComponentInChildren<PlayerRagdoll2D>(true);
     }
 
-    private void Start()
+    private bool InitializeRuntime()
     {
+        CacheSources();
+        if (animator == null || player == null || player.stateMachine == null)
+        {
+            return false;
+        }
+
+        parameters.Clear();
         if (animator.runtimeAnimatorController != null)
         {
             foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
                 parameters[parameter.nameHash] = parameter.type;
+            }
+
             ladderLayer = FindLayer(PlayerAnimatorIds.LadderLayer);
             weaponActionsLayer = FindLayer(PlayerAnimatorIds.WeaponActionsLayer);
             hurtLayer = FindLayer(PlayerAnimatorIds.HitReactionLayer);
@@ -122,9 +140,11 @@ public sealed class PlayerAnimationController : MonoBehaviour
             if (weaponActionsLayer >= 0) weaponActionsWeight = animator.GetLayerWeight(weaponActionsLayer);
         }
         else WarnOnce("controller", "Animator has no runtime controller.");
+
         isInitialized = true;
         Subscribe();
         SynchronizeSources();
+        return true;
     }
 
     private void OnEnable()
@@ -257,6 +277,11 @@ public sealed class PlayerAnimationController : MonoBehaviour
 
     private void Update()
     {
+        if (!isInitialized && !InitializeRuntime())
+        {
+            return;
+        }
+
         if (!CanWrite)
         {
             if (IsFullBodyActionActive) FinishAction(false);
@@ -266,9 +291,25 @@ public sealed class PlayerAnimationController : MonoBehaviour
         {
             SetFloat(PlayerAnimatorIds.VerticalVelocity, player.GetAnimationVerticalVelocity());
             SetFloat(PlayerAnimatorIds.RunSpeed, player.AnimationRunSpeedMultiplier);
-            SetFloat(PlayerAnimatorIds.WalkPlaybackSpeed, player.AnimationWalkPlaybackSpeed);
+            // The walk and run clips share a contact phase. Reverse the cycle for
+            // aim strafing and compensate for the shorter distance travelled in focus.
+            float direction = player.rb.linearVelocity.x * player.facingDir < -0.05f ? -1f : 1f;
+            float speed = player.AnimationNormalizedLocomotionSpeed;
+            // The walk has 12 contact frames, the run 8. The run child already
+            // plays at 1.35x, so avoid another large speed jump at the blend.
+            // Two contacts per 0.6 s cycle. The run blend child already plays at 1.35x.
+            float walkCadence = player.InputReader.FocusAimHeld ? 0.54f : 0.72f;
+            float cadence = Mathf.Lerp(walkCadence, 0.74f, Mathf.InverseLerp(0.5f, 1f, speed));
+            SetFloat(PlayerAnimatorIds.WalkPlaybackSpeed, direction * cadence);
             SetFloat(PlayerAnimatorIds.Climb, player.LadderClimbAnimationInput);
-            locomotionSpeed = player.AnimationNormalizedLocomotionSpeed;
+            if (player.IsOnLadder && player.ActiveLadder != null)
+                SetFloat(PlayerAnimatorIds.ClimbPhase, Mathf.Repeat(player.ActiveLadder.RungPosition(player) * 0.5f, 1f));
+            locomotionSpeed = speed;
+        }
+        else if (player != null && !IsFullBodyActionActive)
+        {
+            // Stun and death stop movement updates, so do not leave the Animator on its last gait.
+            locomotionSpeed = 0f;
         }
         foreach (KeyValuePair<int, bool> entry in desiredBools) WriteBool(entry.Key, entry.Value);
         foreach (KeyValuePair<int, float> entry in desiredFloats) WriteFloat(entry.Key, entry.Value);
@@ -308,7 +349,7 @@ public sealed class PlayerAnimationController : MonoBehaviour
     private void OnQuickStep(PlayerDefensiveAction action)
     {
         int trigger = action == PlayerDefensiveAction.ForwardTumble
-            ? PlayerAnimatorIds.Tumble
+            ? PlayerAnimatorIds.Dash
             : PlayerAnimatorIds.QuickStep;
         ResetTrigger(trigger);
         SetTrigger(trigger);

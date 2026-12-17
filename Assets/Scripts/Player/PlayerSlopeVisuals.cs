@@ -14,15 +14,49 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
     private const float MinimumSpeedDenominator = 0.01f;
 
     private Player player;
+    private Animator gaitAnimator;
     private Quaternion authoredLocalRotation;
     private Quaternion appliedLocalRotation;
     private bool hasAppliedTilt;
     private float currentTilt;
     private float tiltVelocity;
+    private Vector3 standingPivot;
+    private Vector3 posePosition, poseScale;
+    private bool posed;
+    private float previousVelocity, weightShift;
+    private float impactLean;
+    private float landingTime = float.NegativeInfinity;
+    private float landingWeight;
+    private WeaponFireController fire;
+    private PlayerMeleeAttackController melee;
+
+    private void OnEnable()
+    {
+        fire = GetComponentInChildren<WeaponFireController>(true);
+        melee = GetComponentInParent<PlayerMeleeAttackController>();
+        if (player != null) player.Landed += OnLanded;
+        if (fire != null) fire.ShotFired += OnShot;
+        if (melee != null) melee.DamageApplied += OnStrike;
+    }
+
+    private void OnShot(WeaponDefinition weapon) => impactLean = Mathf.Min(2f, Mathf.Max(0f, impactLean) + 1.4f);
+    private void OnStrike(bool hit) => impactLean = hit ? -3.5f : -1.5f;
+
+    private void OnLanded(float speed)
+    {
+        landingTime = Time.time;
+        landingWeight = Mathf.InverseLerp(6f, 20f, speed);
+    }
+
+    private void Start()
+    {
+        standingPivot = transform.InverseTransformPoint(player.BodyCollider.bounds.center);
+    }
 
     private void Awake()
     {
         player = GetComponentInParent<Player>();
+        if (player != null) gaitAnimator = player.GetComponentInChildren<Animator>(true);
     }
 
     private void Update()
@@ -33,8 +67,9 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (player == null)
+        if (player == null || player.IsGameplayMovementLocked || player.IsOnLadder)
         {
+            previousVelocity = weightShift = currentTilt = tiltVelocity = impactLean = 0f;
             return;
         }
 
@@ -48,25 +83,107 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
             targetTilt = Mathf.Clamp(facingAdjustedSlopeAngle, -maximumVisualTilt, maximumVisualTilt);
         }
 
-        float horizontalSpeed = player.rb != null
-            ? Mathf.Abs(player.rb.linearVelocity.x)
-            : 0f;
+        float tangentX = player.HasGroundContact ? Mathf.Max(0.1f, player.CurrentGroundInfo.Tangent.x) : 1f;
+        float horizontalSpeed = Mathf.Abs(player.rb.linearVelocity.x) / tangentX;
         float maximumSpeed = Mathf.Max(player.moveSpeed, MinimumSpeedDenominator);
         float normalizedSpeed = Mathf.Clamp01(horizontalSpeed / maximumSpeed);
-        float speedWeightedLean = Mathf.SmoothStep(0f, 1f, normalizedSpeed) * maximumForwardLean;
-        targetTilt -= speedWeightedLean * player.facingDir;
+        float speedWeightedLean = Mathf.SmoothStep(0f, 1f, normalizedSpeed);
+        // The parent already mirrors local rotation on a facing change.
+        float velocity = player.rb.linearVelocity.x / tangentX;
+        float forward = velocity * player.facingDir;
+        weightShift = Mathf.Clamp(weightShift + (velocity - previousVelocity) * 1.15f, -5f, 5f)
+            * Mathf.Exp(-10f * Time.deltaTime);
+        previousVelocity = velocity;
+        bool aiming = player.InputReader.FocusAimHeld;
+        float run = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, player.AnimationNormalizedLocomotionSpeed));
+        bool stride = !aiming && player.HasGroundContact && player.stateMachine.CurrentState == player.moveState;
+        float lean = stride ? maximumForwardLean + 7f * run
+            : maximumForwardLean * (maximumForwardLean + 4f * Mathf.Clamp01((horizontalSpeed - maximumSpeed) / maximumSpeed));
+        targetTilt -= (speedWeightedLean * lean * Mathf.Sign(forward) + weightShift * player.facingDir)
+            * (aiming ? 0.25f : 1f);
 
+        // Shift into the leap on ascent, then open the torso before landing.
+        if (!player.HasGroundContact && !aiming)
+            targetTilt -= player.RunningJumpBlend * Mathf.Lerp(-4f, 4f,
+                Mathf.InverseLerp(-9f, 12f, player.rb.linearVelocity.y));
         currentTilt = Mathf.SmoothDampAngle(currentTilt, targetTilt, ref tiltVelocity, tiltSmoothTime);
         // Animator has evaluated; tilt before weapon targets (-20), foot placement (-15),
         // knife aim (-15), and IKManager2D (-10), so no solved foot is shifted afterward.
         authoredLocalRotation = transform.localRotation;
-        appliedLocalRotation = authoredLocalRotation * Quaternion.Euler(0f, 0f, currentTilt);
+        float angle = currentTilt + impactLean;
+        float sinceLanding = Time.time - landingTime;
+        if (sinceLanding < 0.24f && player.HasGroundContact && !aiming
+            && (player.stateMachine.CurrentState == player.idleState || player.stateMachine.CurrentState == player.moveState))
+        {
+            float settle = Mathf.SmoothStep(0f, 1f, sinceLanding / 0.055f)
+                * Mathf.SmoothStep(1f, 0f, (sinceLanding - 0.055f) / 0.185f);
+            angle -= 4f * landingWeight * settle;
+        }
+        impactLean *= Mathf.Exp(-17f * Time.deltaTime);
+        posePosition = transform.localPosition;
+        poseScale = transform.localScale;
+        Vector3 pivot = Vector3.zero;
+        Vector3 offset = Vector3.zero;
+        if (melee != null && melee.IsAimedSlashCommitted && player.HasGroundContact)
+        {
+            float phase = melee.SlashPhase;
+            float brace = Mathf.SmoothStep(0f, 1f, (phase + 1f) / 0.55f);
+            float drive = Mathf.SmoothStep(0f, 1f, (phase + 0.4f) / 0.52f);
+            float release = Mathf.SmoothStep(1f, 0f, (phase - 0.22f) / 0.78f);
+            angle += (2f * brace - 5f * drive) * release;
+        }
+        if (stride
+            && gaitAnimator != null && gaitAnimator.isActiveAndEnabled && gaitAnimator.runtimeAnimatorController != null)
+        {
+            var gait = gaitAnimator.GetCurrentAnimatorStateInfo(0);
+            if (gait.IsName("Player_ArmedLocomotion") || gait.IsName("Player_UnarmedLocomotion"))
+            {
+                // Settle into each contact, with a slower alternating upper-body swing.
+                float phase = gait.normalizedTime * 2f * Mathf.PI;
+                float compression = Mathf.Cos(2f * phase - 0.6f);
+                angle += speedWeightedLean * (Mathf.Sin(phase) * 0.4f
+                    - compression * Mathf.Lerp(0.12f, 0.65f, run));
+                offset.y -= speedWeightedLean * compression * Mathf.Lerp(0.003f, 0.012f, run);
+            }
+        }
+        if (player.stateMachine.CurrentState == player.quickStepState)
+        {
+            pivot = standingPivot;
+            float t = player.quickStepState.Progress;
+            float envelope = Mathf.SmoothStep(0f, 1f, t / 0.22f)
+                * Mathf.SmoothStep(0f, 1f, (1f - t) / 0.24f);
+            if (player.ActiveDefensiveAction == PlayerDefensiveAction.ForwardTumble)
+            {
+                // Keep the middle of the roll close to constant angular speed.
+                float turn = Mathf.Lerp(t, Mathf.SmoothStep(0f, 1f, t), 0.42f);
+                angle = Mathf.Lerp(angle, 0f, envelope) - 360f * turn;
+                float arc = Mathf.Sin(Mathf.PI * t);
+                transform.localScale = Vector3.Scale(poseScale,
+                    new Vector3(1f, 1f - 0.17f * envelope, 1f));
+                offset.y = envelope * (-0.38f + 0.08f * arc);
+            }
+            else
+            {
+                angle += 9f * Mathf.Sin(2f * Mathf.PI * t) * envelope;
+            }
+        }
+        appliedLocalRotation = authoredLocalRotation * Quaternion.Euler(0f, 0f, angle);
+        transform.localPosition = posePosition + offset
+            + authoredLocalRotation * Vector3.Scale(poseScale, pivot)
+            - appliedLocalRotation * Vector3.Scale(transform.localScale, pivot);
+        posed = true;
         transform.localRotation = appliedLocalRotation;
         hasAppliedTilt = true;
     }
 
     private void RestoreAuthoredRotation()
     {
+        if (posed)
+        {
+            transform.localPosition = posePosition;
+            transform.localScale = poseScale;
+            posed = false;
+        }
         // Preserve an Animator or another owner's replacement rather than restoring a stale base.
         if (hasAppliedTilt && transform.localRotation == appliedLocalRotation)
         {
@@ -78,6 +195,11 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
 
     private void OnDisable()
     {
+        if (player != null) player.Landed -= OnLanded;
+        landingTime = float.NegativeInfinity;
+        if (fire != null) fire.ShotFired -= OnShot;
+        if (melee != null) melee.DamageApplied -= OnStrike;
+        impactLean = previousVelocity = weightShift = 0f;
         RestoreAuthoredRotation();
         currentTilt = 0f;
         tiltVelocity = 0f;

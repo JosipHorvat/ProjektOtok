@@ -16,7 +16,12 @@ public class RandomAudioPlayer : MonoBehaviour
         m_Source = GetComponent<AudioSource>();
     }
 
-    public void PlayRandomSound()
+    private int previousChoice = -1;
+
+    public void PlayRandomSound() => PlayOneShot(false);
+    public void PlayNonRepeatingSound() => PlayOneShot(true);
+
+    private void PlayOneShot(bool avoidRepeat)
     {
         if (clips.Length == 0)
         {
@@ -24,7 +29,10 @@ public class RandomAudioPlayer : MonoBehaviour
             return;
         }
 
-        int choice = Random.Range(0, clips.Length);
+        bool skipPrevious = avoidRepeat && clips.Length > 1 && previousChoice >= 0 && previousChoice < clips.Length;
+        int choice = Random.Range(0, skipPrevious ? clips.Length - 1 : clips.Length);
+        if (skipPrevious && choice >= previousChoice) choice++;
+        previousChoice = choice;
 
         if (randomizePitch)
             m_Source.pitch = Random.Range(1.0f - pitchRange, 1.0f + pitchRange);

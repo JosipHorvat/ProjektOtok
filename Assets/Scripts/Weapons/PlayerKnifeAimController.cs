@@ -29,6 +29,8 @@ public sealed class PlayerKnifeAimController : MonoBehaviour
     private PlayerReloadController reload;
     private Animator animator;
     private Vector2 direction = Vector2.right;
+    private Transform knifeArm;
+    private Quaternion authoredArmRotation, appliedArmRotation;
     private Quaternion authoredChestRotation;
     private Quaternion appliedChestRotation;
     private bool hasAppliedPose;
@@ -50,6 +52,7 @@ public sealed class PlayerKnifeAimController : MonoBehaviour
         reload = GetComponentInChildren<PlayerReloadController>(true);
         animator = GetComponentInChildren<Animator>(true);
         if (chest == null && animator != null) chest = animator.transform.Find(ChestPath);
+        if (chest != null) knifeArm = chest.Find("shoulder_r/arm_r");
     }
 
     private void Update()
@@ -70,22 +73,46 @@ public sealed class PlayerKnifeAimController : MonoBehaviour
         // Equipment and locomotion may change later in Update; do not leave a stale guard/IK owner.
         RefreshReady();
         bool slashing = attack != null && attack.IsAimedSlashCommitted;
-        if (!IsReady && !slashing)
+        bool quickSlash = attack != null && attack.IsAttackCommitted && !slashing;
+        if (!IsReady && !slashing && !quickSlash)
         {
             aimAngle = 0f;
             return;
         }
 
         Vector2 currentDirection = AimDirection;
-        FaceDirection(currentDirection);
+        if (!quickSlash) FaceDirection(currentDirection);
         if (chest == null) return;
         Vector3 localDirection = transform.InverseTransformDirection(currentDirection);
         float targetAngle = Mathf.Clamp(Mathf.Atan2(localDirection.y, localDirection.x) * Mathf.Rad2Deg,
             -maximumAimAngle, maximumAimAngle);
         // A committed slash uses its snapshot immediately; retain every authored chest/arm translation and rotation.
-        aimAngle = slashing ? targetAngle : Mathf.MoveTowardsAngle(aimAngle, targetAngle, aimBlendSpeed * Time.deltaTime);
+        aimAngle = quickSlash ? 0f : slashing ? targetAngle : Mathf.MoveTowardsAngle(aimAngle, targetAngle, aimBlendSpeed * Time.deltaTime);
         authoredChestRotation = chest.localRotation;
-        appliedChestRotation = authoredChestRotation * Quaternion.Euler(0f, 0f, aimAngle);
+        float torso = knifeArm != null ? Mathf.Clamp(aimAngle * 0.32f, -24f, 24f) : aimAngle;
+        float armAngle = aimAngle - torso;
+        if (slashing || quickSlash)
+        {
+            // Lead with the chest, whip the arm through the authored contact pose,
+            // then let the blade carry farther than the torso before recovering.
+            float phase = attack.SlashPhase;
+            float coil = Mathf.SmoothStep(0f, 1f, (phase + 1f) / 0.58f);
+            float unwind = Mathf.SmoothStep(0f, 1f, (phase + 0.42f) / 0.52f);
+            float recover = Mathf.SmoothStep(0f, 1f, (phase - 0.23f) / 0.77f);
+            float chestDrive = (slashing ? 9f * coil - 21f * unwind : 6f * coil - 14f * unwind) * (1f - recover);
+            float arc = slashing ? 23f : 15f;
+            float halfWindow = slashing ? 0.21f : 0.26f;
+            float cut = Mathf.SmoothStep(arc, -arc, (phase + halfWindow) / (2f * halfWindow)) * coil * (1f - recover);
+            armAngle += cut - chestDrive;
+            torso += chestDrive;
+        }
+        if (knifeArm != null)
+        {
+            authoredArmRotation = knifeArm.localRotation;
+            appliedArmRotation = authoredArmRotation * Quaternion.Euler(0f, 0f, armAngle);
+            knifeArm.localRotation = appliedArmRotation;
+        }
+        appliedChestRotation = authoredChestRotation * Quaternion.Euler(0f, 0f, torso);
         chest.localRotation = appliedChestRotation;
         hasAppliedPose = true;
     }
@@ -123,6 +150,8 @@ public sealed class PlayerKnifeAimController : MonoBehaviour
         // Do not overwrite an Animator evaluation or a different owner that already replaced our pose.
         if (hasAppliedPose && chest != null && chest.localRotation == appliedChestRotation)
             chest.localRotation = authoredChestRotation;
+        if (hasAppliedPose && knifeArm != null && knifeArm.localRotation == appliedArmRotation)
+            knifeArm.localRotation = authoredArmRotation;
         hasAppliedPose = false;
     }
 

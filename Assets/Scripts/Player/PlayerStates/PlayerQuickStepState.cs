@@ -6,6 +6,10 @@ public sealed class PlayerQuickStepState : PlayerState
     private int movementDirection = -1;
     private PlayerDefensiveAction defensiveAction;
     private float elapsedTime;
+    // Render between physics ticks just like the interpolated Rigidbody2D.
+    public float Progress => defensiveAction == PlayerDefensiveAction.ForwardTumble
+        ? Mathf.Clamp01((elapsedTime - Time.fixedDeltaTime + Time.time - Time.fixedTime) / player.TumbleDuration)
+        : Mathf.Clamp01(elapsedTime / player.BackwardHopTotalDuration);
 
     public PlayerQuickStepState(Player player, PlayerStateMachine stateMachine)
         : base(player, stateMachine)
@@ -40,12 +44,11 @@ public sealed class PlayerQuickStepState : PlayerState
     public override void Update()
     {
         base.Update();
-        elapsedTime += Time.deltaTime;
+        if (defensiveAction == PlayerDefensiveAction.BackwardHop)
+            elapsedTime += Time.deltaTime;
 
         if (defensiveAction == PlayerDefensiveAction.ForwardTumble)
         {
-            UpdateTumbleInvulnerability();
-
             if (!player.HasGroundContact)
             {
                 stateMachine.ChangeState(player.airState);
@@ -94,8 +97,12 @@ public sealed class PlayerQuickStepState : PlayerState
         {
             if (player.HasGroundContact)
             {
-                float normalizedTime = Mathf.Clamp01(elapsedTime / player.TumbleDuration);
-                player.ApplyQuickStepMovement(movementDirection, player.GetTumbleSpeed(normalizedTime));
+                float step = Mathf.Min(Time.fixedDeltaTime, player.TumbleDuration - elapsedTime);
+                float midpoint = (elapsedTime + step * 0.5f) / player.TumbleDuration;
+                float speed = player.GetTumbleSpeed(midpoint) * step / Time.fixedDeltaTime;
+                player.ApplyQuickStepMovement(movementDirection, speed);
+                elapsedTime = Mathf.Min(player.TumbleDuration, elapsedTime + step);
+                UpdateTumbleInvulnerability();
             }
 
             return;

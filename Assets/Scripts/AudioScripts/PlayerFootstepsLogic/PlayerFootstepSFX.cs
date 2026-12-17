@@ -28,12 +28,17 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
     [SerializeField, Min(0.05f)] private float fastStepInterval = 0.28f;
 
     private Player player;
+    private Animator gaitAnimator;
+    private int lastContact;
+    private float lastStepTime = float.NegativeInfinity;
+    private bool climbing;
     private float stepTimer;
     private bool wasMovingOnGround;
 
     private void Awake()
     {
         player = GetComponentInParent<Player>();
+        if (player != null) gaitAnimator = player.GetComponentInChildren<Animator>(true);
 
         if (footstepOrigin == null && player != null)
         {
@@ -46,17 +51,35 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
         }
     }
 
-    private void Update()
+    private void LateUpdate()
     {
         if (player == null)
         {
             return;
         }
 
+        if (player.IsOnLadder && player.ActiveLadder != null)
+        {
+            float rung = player.ActiveLadder.RungPosition(player);
+            if (!climbing) lastContact = Mathf.RoundToInt(rung);
+            // Hysteresis prevents repeated sounds near a rung while reversing.
+            if (Mathf.Abs(rung - lastContact) >= 0.88f)
+            {
+                lastContact = Mathf.RoundToInt(rung);
+                var sound = metalFootsteps != null ? metalFootsteps : defaultFootsteps;
+                if (sound != null) sound.PlayRandomSound();
+            }
+            climbing = true;
+            wasMovingOnGround = false;
+            return;
+        }
+        climbing = false;
         float horizontalSpeed = player.rb != null
             ? Mathf.Abs(player.rb.linearVelocity.x)
             : 0f;
-        bool isMovingOnGround = player.HasGroundContact && horizontalSpeed >= minimumMovementSpeed;
+        bool isMovingOnGround = player.HasGroundContact && !player.IsGameplayMovementLocked
+            && player.stateMachine != null && player.stateMachine.CurrentState == player.moveState
+            && horizontalSpeed >= minimumMovementSpeed;
         if (!isMovingOnGround)
         {
             stepTimer = 0f;
@@ -64,9 +87,24 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
             return;
         }
 
-        float maximumSpeed = Mathf.Max(player.moveSpeed, 0.01f);
-        float normalizedSpeed = Mathf.Clamp01(horizontalSpeed / maximumSpeed);
-        float stepInterval = Mathf.Lerp(slowStepInterval, fastStepInterval, normalizedSpeed);
+        if (gaitAnimator != null && gaitAnimator.isActiveAndEnabled && gaitAnimator.runtimeAnimatorController != null)
+        {
+            var state = gaitAnimator.GetCurrentAnimatorStateInfo(0);
+            if (state.IsName("Player_ArmedLocomotion") || state.IsName("Player_UnarmedLocomotion")
+                || state.IsName("Player_KnifeAimReady"))
+            {
+                int contact = Mathf.FloorToInt(state.normalizedTime * 2f);
+                if (!wasMovingOnGround || lastContact != contact) PlayFootstep();
+                lastContact = contact;
+                wasMovingOnGround = true;
+                stepTimer = 0f;
+                return;
+            }
+            wasMovingOnGround = false;
+            return;
+        }
+
+        float stepInterval = GroundStepInterval();
 
         if (!wasMovingOnGround)
         {
@@ -84,6 +122,12 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
         }
     }
 
+    private float GroundStepInterval()
+    {
+        float run = player == null ? 0f : Mathf.InverseLerp(0.5f, 1f, player.AnimationNormalizedLocomotionSpeed);
+        return Mathf.Lerp(slowStepInterval, fastStepInterval, run);
+    }
+
     /// <summary>Detects the surface below the player and plays its assigned random footstep sound.</summary>
     public void PlayFootstep()
     {
@@ -92,12 +136,16 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
             return;
         }
 
+        if (Time.time - lastStepTime < 0.8f * GroundStepInterval())
+            return;
+
         SurfaceType surfaceType = DetectSurface();
         RandomAudioPlayer footstepPlayer = GetFootstepPlayer(surfaceType);
 
         if (footstepPlayer != null)
         {
-            footstepPlayer.PlayRandomSound();
+            lastStepTime = Time.time;
+            footstepPlayer.PlayNonRepeatingSound();
         }
     }
 

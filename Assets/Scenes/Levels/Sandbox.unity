@@ -2003,15 +2003,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcde46c397bbb174c98a1922c3af9e60, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
-  moveSpeed: 6
+  moveSpeed: 3.85
   aimingMoveSpeedMultiplier: 0.645
-  smoothMovement: 14
+  smoothMovement: 10
   acceleration: 115
   airDeceleration: 30
-  groundDeceleration: 30
-  groundAcceleration: 65
-  groundReversalAcceleration: 85
-  tumbleDistance: 2.6
+  groundDeceleration: 53
+  groundAcceleration: 58
+  groundReversalAcceleration: 70
+  tumbleDistance: 3.95
   tumbleDuration: 0.5
   tumbleMomentumCurve:
     serializedVersion: 2
@@ -2055,36 +2055,38 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  tumbleCooldown: 0.6
+  tumbleCooldown: 0.42
   tumbleColliderHeightMultiplier: 0.55
-  quickStepRunHoldThreshold: 0.28
-  tumbleInvulnerabilityStart: 0.06
-  tumbleInvulnerabilityDuration: 0.28
-  runSpeedMultiplier: 1.9
+  quickStepRunHoldThreshold: 0.18
+  tumbleInvulnerabilityStart: 0.065
+  tumbleInvulnerabilityDuration: 0.27
+  runSpeedMultiplier: 2.16
   backwardHopDistance: 1.1
   backwardHopTravelDuration: 0.2
   backwardHopRecoveryDuration: 0.12
   backwardHopVerticalImpulse: 8.5
   defensiveActionRearmRecoveryDuration: 0.08
-  locomotionAnimationDampTime: 0.12
+  locomotionAnimationDampTime: 0.038
   maxSlopeAngle: 50
-  slopeStickSpeed: 2
+  slopeStickSpeed: 4
   maximumGroundSnapSpeed: 25
-  maximumGroundAdhesionDistance: 0.18
+  maximumGroundAdhesionDistance: 0.24
   groundProbePredictionSteps: 1.5
-  groundSnapResponse: 8
+  groundSnapResponse: 26
   groundProbeSkin: 0.04
-  jumpForce: 19.4
-  jumpTimeMax: 0.42
-  fallAcceleration: 62
+  jumpForce: 20.5
+  runningJumpLift: 0.065
+  runningJumpCarry: 0.08
+  jumpTimeMax: 0.37
+  fallAcceleration: 70
   maxFallSpeed: 28
   jumpEndEarlyGravityModifier: 2.2
-  jumpApexGravityMultiplier: 0.2
-  jumpApexHangTime: 0.25
+  jumpApexGravityMultiplier: 0.62
+  jumpApexHangTime: 0.055
   groundingForce: 0
   coyoteTime: 0.1
   jumpBufferTime: 0.15
-  jumpCutVelocityMultiplier: 0.4
+  jumpCutVelocityMultiplier: 0.52
   groundCheck: {fileID: 6312091987233783666}
   groundCheckDistance: 0.1
   groundCheckSize: {x: 0.42671853, y: 0.04085603}
@@ -2338,9 +2340,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c9667b44a555bc47ab8a911d40a17e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMeleeAttackController
-  aimedSlashDuration: 0.6
-  aimedSlashImpactTime: 0.29
-  aimedSlashFinishTime: 0.58
+  aimedSlashDuration: 0.48
+  aimedSlashImpactTime: 0.232
+  aimedSlashFinishTime: 0.464
   aimedSlashSweepAngle: 100
   aimedSlashSweepWidth: 0.35
   committedAttackDuration: 0.6
@@ -3985,6 +3987,10 @@ PrefabInstance:
     - target: {fileID: 220391121948307776, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: m_Name
       value: EnemyHuman
+      objectReference: {fileID: 0}
+    - target: {fileID: 220391121948307776, guid: 9976b1b175f109b438e55965077196fd, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 551466357652266556, guid: 9976b1b175f109b438e55965077196fd, type: 3}
       propertyPath: m_LocalRotation.w
@@ -20623,24 +20629,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c76baf62eff6cfd4f929c9e40facf7b9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSquash
-  ascentStretchY: 0.18
-  ascentCompressX: 0.05
+  ascentStretchY: 0.045
+  ascentCompressX: 0.022
   fullAscentStretchSpeed: 15.6
   ascentResponse: 12
-  apexSquashY: 0.15
-  apexWidenX: 0.1
+  apexSquashY: 0.025
+  apexWidenX: 0.012
   apexVelocityBand: 4.5
   apexResponse: 20
-  fallStretchY: 0.25
-  fallCompressX: 0.12
+  fallStretchY: 0.055
+  fallCompressX: 0.025
   fullFallStretchSpeed: 18
   fallResponse: 16
-  landingSquashY: 0.56
-  landingWidenX: 0.56
+  landingSquashY: 0.085
+  landingWidenX: 0.045
   minimumLandingIntensity: 0.359
   lightImpactSpeed: 3
   heavyImpactSpeed: 16
-  landingDuration: 0.4
+  landingDuration: 0.19
   landingFrequency: 5
   landingDamping: 18
   pinScaleToFeet: 1
@@ -20715,8 +20721,8 @@ MonoBehaviour:
   footProbeDepth: 0.9
   maximumFootOffset: 0.35
   maximumFootSlope: 50
-  maximumLegReach: 0.98
-  minimumFootTargetReach: 0.995
+  maximumLegReach: 0.985
+  minimumFootTargetReach: 0.96
   stanceResponse: 18
   releaseResponse: 12
   offsetNoiseDeadZone: 0.015
@@ -20980,7 +20986,7 @@ SpriteRenderer:
   m_SortingOrder: 7
   m_MaskInteraction: 0
   m_Sprite: {fileID: -4894661906749227659, guid: 8f519a0f7487d41cebc10ff177ee1436, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.87358487, b: 0.87358487, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

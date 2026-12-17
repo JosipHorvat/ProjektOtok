@@ -74,6 +74,13 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private float activeAttackRange;
     private float activeAttackCooldown;
     private float impactTime;
+    private float attackStartTime;
+    private float recoveryEndTime;
+
+    // Signed phase: -1 starts the wind-up, zero is the damage sweep, +1 ends recovery.
+    public float SlashPhase => Time.time < impactTime
+        ? Mathf.InverseLerp(attackStartTime, impactTime, Time.time) - 1f
+        : Mathf.InverseLerp(impactTime, recoveryEndTime, Time.time);
     private float knifeDrawTime;
     private float knifeResheathTime;
     private float attackEndTime;
@@ -255,6 +262,8 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         }
 
         float duration = Mathf.Max(MinimumAttackDuration, aimedSlash ? aimedSlashDuration : committedAttackDuration);
+        attackStartTime = Time.time;
+        recoveryEndTime = attackStartTime + (aimedSlash ? Mathf.Clamp(aimedSlashFinishTime, aimedSlashImpactTime, duration) : duration);
         impactTime = Time.time + (aimedSlash ? Mathf.Clamp(aimedSlashImpactTime, 0f, duration) : duration * Mathf.Clamp01(impactNormalizedTime));
         knifeDrawTime = aimedSlash ? Time.time : Time.time + duration * KnifeDrawNormalizedTime;
         knifeResheathTime = aimedSlash ? float.PositiveInfinity : Time.time + duration * KnifeResheathNormalizedTime;
