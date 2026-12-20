@@ -7,9 +7,10 @@ public sealed class PlayerQuickStepState : PlayerState
     private PlayerDefensiveAction defensiveAction;
     private float elapsedTime;
     // Render between physics ticks just like the interpolated Rigidbody2D.
-    public float Progress => defensiveAction == PlayerDefensiveAction.ForwardTumble
-        ? Mathf.Clamp01((elapsedTime - Time.fixedDeltaTime + Time.time - Time.fixedTime) / player.TumbleDuration)
-        : Mathf.Clamp01(elapsedTime / player.BackwardHopTotalDuration);
+    private float Duration => defensiveAction == PlayerDefensiveAction.ForwardTumble
+        ? player.TumbleDuration : player.BackwardHopTotalDuration;
+    public float Progress => Mathf.Clamp01(
+        (elapsedTime - Time.fixedDeltaTime + Time.time - Time.fixedTime) / Duration);
 
     public PlayerQuickStepState(Player player, PlayerStateMachine stateMachine)
         : base(player, stateMachine)
@@ -44,43 +45,18 @@ public sealed class PlayerQuickStepState : PlayerState
     public override void Update()
     {
         base.Update();
-        if (defensiveAction == PlayerDefensiveAction.BackwardHop)
-            elapsedTime += Time.deltaTime;
-
-        if (defensiveAction == PlayerDefensiveAction.ForwardTumble)
+        bool grounded = player.HasGroundContact;
+        if (defensiveAction == PlayerDefensiveAction.ForwardTumble && !grounded)
         {
-            if (!player.HasGroundContact)
-            {
-                stateMachine.ChangeState(player.airState);
-                return;
-            }
-
-            if (elapsedTime < player.TumbleDuration)
-            {
-                return;
-            }
-        }
-        else
-        {
-            if (elapsedTime < player.BackwardHopTotalDuration)
-            {
-                return;
-            }
-
-            if (!player.HasGroundContact)
-            {
-                if (TryStartBufferedJump())
-                {
-                    return;
-                }
-
-                stateMachine.ChangeState(player.airState);
-                return;
-            }
+            stateMachine.ChangeState(player.airState);
+            return;
         }
 
-        if (TryStartBufferedJump())
+        if (elapsedTime < Duration || TryStartBufferedJump()) return;
+
+        if (!grounded)
         {
+            stateMachine.ChangeState(player.airState);
             return;
         }
 
@@ -108,19 +84,21 @@ public sealed class PlayerQuickStepState : PlayerState
             return;
         }
 
-        float travelDuration = player.BackwardHopTravelDuration;
-        float totalDuration = player.BackwardHopTotalDuration;
-
-        float movementBlend = 1f;
-        if (elapsedTime >= travelDuration)
+        // Integrate the linear recovery ramp even when a tick straddles the landing.
+        float travel = player.BackwardHopTravelDuration;
+        float end = Mathf.Min(elapsedTime + Time.fixedDeltaTime, Duration);
+        float fullSpeedTime = Mathf.Max(0f, Mathf.Min(end, travel) - elapsedTime);
+        float recoveryStart = Mathf.Max(elapsedTime, travel);
+        float effectiveTime = fullSpeedTime;
+        if (end > recoveryStart)
         {
-            movementBlend = totalDuration > travelDuration
-                ? 1f - Mathf.InverseLerp(travelDuration, totalDuration, elapsedTime)
-                : 0f;
+            float midpoint = (recoveryStart + end) * 0.5f;
+            effectiveTime += (end - recoveryStart) * (1f - Mathf.InverseLerp(travel, Duration, midpoint));
         }
 
-        float committedInput = movementDirection * Mathf.Clamp01(movementBlend);
-        player.ApplyBackwardHopMovement(committedInput, player.BackwardHopSpeed);
+        player.ApplyBackwardHopMovement(movementDirection * effectiveTime / Time.fixedDeltaTime,
+            player.BackwardHopSpeed);
+        elapsedTime = end;
     }
 
     /// <summary>Stops any active tumble immunity and discards stale input when this state exits.</summary>

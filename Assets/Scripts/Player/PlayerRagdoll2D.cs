@@ -258,7 +258,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         DisableRigDrivers();
         EnableRagdollPhysics();
         float launchSpeed = launchSpeedOverride > 0f ? launchSpeedOverride : knockdownLaunchSpeed;
-        groundHold = Mathf.Lerp(0.17f, 0.30f, Mathf.InverseLerp(9f, 25f, launchSpeed));
+        groundHold = Mathf.Lerp(0.30f, 0.46f, Mathf.InverseLerp(9f, 25f, launchSpeed));
         LaunchRagdoll(hitPoint, hitDirection, Mathf.Min(launchSpeed, maximumKnockdownLaunchSpeed));
         KnockdownStarted?.Invoke(pelvisTransform);
         return true;
@@ -548,26 +548,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             || behaviour is PlayerReloadController;
     }
 
-    private void EnableAnimatorForGetUp()
-    {
-        if (rigAnimator == null)
-        {
-            return;
-        }
-
-        // The authored get-up owns the full visual pose; keep IK and procedural pose drivers disabled until it ends.
-        for (int index = 0; index < rigDriversToRestore.Count; index++)
-        {
-            if (rigDriversToRestore[index] == rigAnimator)
-            {
-                rigAnimator.enabled = true;
-                return;
-            }
-        }
-
-        rigAnimator.enabled = true;
-    }
-
     private void RestoreRigDrivers()
     {
         for (int index = 0; index < rigDriversToRestore.Count; index++)
@@ -593,7 +573,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             // collision response and relative limb motion from the physics solve.
             Vector2 tangent = Vector2.Perpendicular(torsoNormal);
             Vector2 sliding = (pelvisBody.linearVelocity + chestBody.linearVelocity) * 0.5f;
-            float brake = Mathf.Clamp(Vector2.Dot(sliding, tangent) * 0.42f, -5f, 5f);
+            float impact = Mathf.InverseLerp(2f, 14f, sliding.magnitude);
+            float brake = Mathf.Clamp(Vector2.Dot(sliding, tangent) * Mathf.Lerp(.48f, .32f, impact), -5f, 5f);
             foreach (var bone in ragdollBones)
                 bone.Body.linearVelocity -= tangent * brake;
         }
@@ -603,17 +584,17 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             foreach (var bone in ragdollBones)
                 bone.Body.gravityScale = knockdownGravityScale * 1.18f;
         }
-        const float bounceTime = 0.05f;
-        bool wasDamped = supportedTime >= bounceTime;
+        // Let the first impact breathe, then brake progressively while supported.
+        float previousSupport = supportedTime;
         supportedTime = hasGroundContact ? supportedTime + Time.fixedDeltaTime : 0f;
-        // Dissipate the last bounce without slowing the airborne launch.
-        bool damped = supportedTime >= bounceTime;
-        if (damped != wasDamped)
+        const float settleTime = .16f;
+        if (supportedTime != previousSupport && (previousSupport < settleTime || !hasGroundContact))
         {
+            float damping = Ramp(supportedTime, .02f, settleTime);
             foreach (var bone in ragdollBones)
             {
-                bone.Body.linearDamping = damped ? 7.5f : 0f;
-                bone.Body.angularDamping = KnockdownAngularDamping + (damped ? 5f : 0f);
+                bone.Body.linearDamping = 8f * damping;
+                bone.Body.angularDamping = KnockdownAngularDamping + 6f * damping;
             }
         }
         // A twitching wrist or boot should not hold the player until the timeout.
@@ -740,7 +721,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         isGettingUp = true;
         previousRisePhase = 0f;
         getUpElapsed = 0f;
-        EnableAnimatorForGetUp();
+        // Leave IK disabled while the get-up clip owns the full pose.
+        if (rigAnimator) rigAnimator.enabled = true;
         if (rigAnimator == null || !rigAnimator.isActiveAndEnabled || rigAnimator.runtimeAnimatorController == null)
         {
             WarnGetUpRecovery("could not enable the player Animator for get-up.");
@@ -801,10 +783,11 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         float facing = Mathf.Sign(skeletonRoot.TransformVector(Vector3.right).x);
         float scale = skeletonRoot.TransformVector(Vector3.up).magnitude;
         float tuck = Ramp(phase, 0.075f, 0.44f);
-        float push = Ramp(phase, 0.48f, 0.94f);
+        float push = Ramp(phase, 0.46f, 0.93f);
+        float compression = Ramp(phase, .32f, .46f) * (1f - Ramp(phase, .46f, .61f));
         Vector3 hips = pelvisTransform.position;
         float crouchY = Mathf.Lerp(landedPelvis.y, recoveryFloor + 0.60f * scale, tuck);
-        hips.y = Mathf.Lerp(crouchY, hips.y, push);
+        hips.y = Mathf.Lerp(crouchY, hips.y, push) + scale * (.024f * settle - .045f * compression);
         hips.x = Mathf.Lerp(landedPelvis.x + facing * scale * (0.09f * drive - lead * 0.04f * effort),
             hips.x, Ramp(phase, 0.56f, 0.96f));
         pelvisTransform.SetPositionAndRotation(hips,
@@ -837,7 +820,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
         float brace = Ramp(phase, 0.01f, 0.16f);
         Vector2 palm = anchor + new Vector2(lead * 0.30f * facing, 0.065f) * scale;
-        float peel = Ramp(phase, 0.32f, 0.76f);
+        float peel = Ramp(phase, 0.42f, 0.78f);
         Vector2 ready = (Vector2)chestBody.transform.position + new Vector2(-0.09f * facing, -0.30f) * scale;
         // The elbow starts on the open side of the torso. Straighten through
         // the push before bringing the forearm back into guard.

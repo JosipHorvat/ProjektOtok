@@ -515,7 +515,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Player_GetUp_FaceUp
-  m_Speed: 1.16
+  m_Speed: 0.88
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -1997960827775116800}
@@ -2683,7 +2683,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Player_GetUp_FaceDown
-  m_Speed: 1.07
+  m_Speed: 0.83
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: 1326455131568488417}

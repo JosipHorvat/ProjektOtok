@@ -1,6 +1,7 @@
 using UnityEngine;
 
-[DefaultExecutionOrder(100)]
+// Apply secondary motion before the PSB mesh is skinned at +10.
+[DefaultExecutionOrder(5)]
 public sealed class DetectiveCoatMotion : MonoBehaviour
 {
     public Transform back, lining, front, tie;
@@ -10,8 +11,15 @@ public sealed class DetectiveCoatMotion : MonoBehaviour
     private float phase;
     private float airborneLift;
     private Player player;
+    private PlayerRagdoll2D ragdoll;
+    private float restPhase;
+    private float previousForward;
 
-    private void Awake() => player = GetComponentInParent<Player>();
+    private void Awake()
+    {
+        player = GetComponentInParent<Player>();
+        ragdoll = GetComponentInParent<PlayerRagdoll2D>();
+    }
     private readonly float[] angles = new float[4];
     private readonly float[] velocities = new float[4];
     private readonly Quaternion[] rest = new Quaternion[4];
@@ -22,7 +30,7 @@ public sealed class DetectiveCoatMotion : MonoBehaviour
     {
         previousPosition = WaistPosition;
         travel = Vector2.zero;
-        phase = airborneLift = 0f;
+        phase = restPhase = airborneLift = previousForward = 0f;
         System.Array.Clear(angles, 0, angles.Length);
         System.Array.Clear(velocities, 0, velocities.Length);
         rest[0] = back ? back.localRotation : Quaternion.identity;
@@ -48,11 +56,22 @@ public sealed class DetectiveCoatMotion : MonoBehaviour
         if (dt <= 0f) return;
 
         // Keep a teleport or respawn from whipping the coat across the body.
-        Vector2 measured = delta.sqrMagnitude > 1f ? Vector2.zero : (Vector2)delta / dt;
+        if (delta.sqrMagnitude > 1f)
+        {
+            travel = Vector2.zero;
+            previousForward = 0f;
+            delta = Vector3.zero;
+        }
+        Vector2 measured = (Vector2)delta / dt;
         float previousFallSpeed = Mathf.Max(0f, -travel.y);
         travel = Vector2.Lerp(travel, measured, 1f - Mathf.Exp(-18f * dt));
         float forward = Vector2.Dot(travel, transform.right);
+        bool down = ragdoll && ragdoll.IsKnockdownActive;
+        bool climbing = player && player.IsOnLadder;
         float speed = Mathf.Abs(forward);
+        float acceleration = Mathf.Clamp((forward - previousForward) / dt, -55f, 55f);
+        previousForward = forward;
+        restPhase = Mathf.Repeat(restPhase + dt * 2.45f, 2f * Mathf.PI);
         phase = Mathf.Repeat(phase + speed * dt * 3.4f, 2f * Mathf.PI);
         float ripple = Mathf.Sin(phase) * Mathf.InverseLerp(1.2f, 6f, speed);
         bool airborne = player && !player.HasGroundContact && !player.IsOnLadder &&
@@ -60,13 +79,25 @@ public sealed class DetectiveCoatMotion : MonoBehaviour
         float liftTarget = airborne ? Mathf.Lerp(27f, 9f, Mathf.InverseLerp(-5f, 13f, travel.y)) : 0f;
         airborneLift = Mathf.Lerp(airborneLift, liftTarget, 1f - Mathf.Exp(-9f * dt));
         float sprint = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.8f, 8f, forward));
-        float trail = Mathf.Clamp(-forward * 4f - sprint * 24f, -61f, 26f);
-        float flare = Mathf.Min(airborneLift, 74f + trail);
-        float landing = Mathf.Max(0f, previousFallSpeed - Mathf.Max(0f, -travel.y));
-        Swing(back, 0, trail - flare + ripple * 5f, 15f, landing, dt);
-        Swing(lining, 1, trail * .79f - flare * .85f - ripple * 3f, 19f, landing * .78f, dt);
-        Swing(tie, 3, trail * .34f - flare * .25f - ripple * 2f, 20f, landing * .35f, dt);
-        Swing(front, 2, trail * .43f - flare * .42f + ripple, 23f, landing * .38f, dt);
+        float sway = Mathf.Sin(restPhase) * (1f - Mathf.Clamp01(speed / 2f));
+        float trail = Mathf.Clamp(-forward * 3.8f - sprint * 16f - acceleration * .13f, -52f, 26f);
+        if (down)
+        {
+            // Let the coat settle against the body instead of following the tumbling waist.
+            trail = Mathf.Clamp(trail * .23f, -10f, 8f);
+            ripple = sway = 0f;
+        }
+        else if (climbing)
+        {
+            trail = -6f - Mathf.Abs(travel.y) * 2f;
+            ripple = .45f * Mathf.Sin(player.LadderCyclePhase * Mathf.PI * 2f);
+        }
+        float flare = Mathf.Min(airborneLift, 64f + trail);
+        float landing = down || climbing ? 0f : Mathf.Max(0f, previousFallSpeed - Mathf.Max(0f, -travel.y));
+        Swing(back, 0, trail - flare + ripple * 3.8f + sway * 1.4f, 16f, landing, dt);
+        Swing(lining, 1, trail * .79f - flare * .85f - ripple * 1.9f + sway, 19f, landing * .78f, dt);
+        Swing(tie, 3, trail * .34f - flare * .25f - ripple * 2f - sway * .8f, 20f, landing * .35f, dt);
+        Swing(front, 2, trail * .43f - flare * .42f + ripple + sway * .55f, 23f, landing * .38f, dt);
     }
 
     private void Swing(Transform panel, int index, float target, float frequency, float landing, float dt)

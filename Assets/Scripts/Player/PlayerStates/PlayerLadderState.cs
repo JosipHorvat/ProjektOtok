@@ -37,8 +37,9 @@ public sealed class PlayerLadderState : PlayerState
     {
         base.Update();
 
-        if (ladder == null)
+        if (ladder == null || !ladder.isActiveAndEnabled)
         {
+            stateMachine.ChangeState(player.airState);
             return;
         }
 
@@ -54,13 +55,7 @@ public sealed class PlayerLadderState : PlayerState
         float climbInput = ReadClimbInput();
         player.SetLadderClimbAnimationInput(climbInput);
 
-        if (climbInput > 0f && ladder.IsAtEndpoint(player, true))
-        {
-            ExitAtEndpoint();
-            return;
-        }
-
-        if (climbInput < 0f && ladder.IsAtEndpoint(player, false))
+        if (climbInput != 0f && ladder.IsAtEndpoint(player, climbInput > 0f))
         {
             ExitAtEndpoint();
             return;
@@ -110,7 +105,6 @@ public sealed class PlayerLadderState : PlayerState
         player.SetLadderGroundCollisionMode(false);
         player.SuppressAirborneLadderGrabUntilClimbReleased();
         player.SetLadderVisualMode(false);
-        player.SetLadderClimbAnimationInput(0f);
 
         player.ReleaseActiveLadder();
         ladder = null;

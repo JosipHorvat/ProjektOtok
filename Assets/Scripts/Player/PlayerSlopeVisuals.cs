@@ -163,7 +163,13 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
             }
             else
             {
-                angle += 9f * Mathf.Sin(2f * Mathf.PI * t) * envelope;
+                // Lead with the shoulders, tuck through flight and catch the landing over the boots.
+                float launch = Mathf.SmoothStep(0f, 1f, t / .18f)
+                    * (1f - Mathf.SmoothStep(0f, 1f, (t - .22f) / .37f));
+                float catchWeight = Mathf.SmoothStep(0f, 1f, (t - .46f) / .26f)
+                    * (1f - Mathf.SmoothStep(0f, 1f, (t - .72f) / .28f));
+                angle += 11f * launch - 7f * catchWeight;
+                offset.y += .035f * launch - .025f * catchWeight;
             }
         }
         appliedLocalRotation = authoredLocalRotation * Quaternion.Euler(0f, 0f, angle);

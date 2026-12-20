@@ -5806,7 +5806,7 @@ Transform:
   m_GameObject: {fileID: 4919760865420518754}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.536826, y: 0.1714228, z: 0}
+  m_LocalPosition: {x: 0.2449105, y: 0.2354925, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7480,7 +7480,7 @@ Transform:
   m_GameObject: {fileID: 6098851706246784668}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.40860817, y: 0.19634822, z: 0}
+  m_LocalPosition: {x: -0.090559, y: 0.2180505, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8198,7 +8198,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 6.2
+  m_GravityScale: 0
   m_Material: {fileID: 6200000, guid: 619749f2be2bcbb4e8ee9e90a67d436e, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
@@ -8259,7 +8259,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f14b754603d2794db5b2d0e805683e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputReader
-  logInputDebug: 1
+  logInputDebug: 0
 --- !u!114 &2711680570788016950
 MonoBehaviour:
   m_ObjectHideFlags: 0

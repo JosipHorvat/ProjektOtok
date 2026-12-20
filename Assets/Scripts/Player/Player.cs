@@ -372,6 +372,8 @@ public class Player : MonoBehaviour
     public bool IsGroundContactLossConfirmed => groundContactLossSteps > GroundContactLossGraceSteps;
     public bool IsGameplayMovementLocked => isHitStaggered || isDeathLocked;
     public bool IsOnLadder => stateMachine != null && stateMachine.CurrentState == ladderState;
+    public float LadderCyclePhase => activeLadder
+        ? Mathf.Repeat(activeLadder.RungPosition(this) * 0.5f, 1f) : 0f;
     public bool CanGrabAvailableLadder =>
         availableLadder != null &&
         stateMachine != null &&
