@@ -106,6 +106,7 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
         gameObject.AddComponent<PlayerShoePose>().Initialize(this, leftFootSolver, rightFootSolver);
     }
 
+    internal int ShoeFacing => player.facingDir;
     internal bool StabilizeShoes => enableFootPlacement && footIkWeight > 0f && player != null
         && !player.IsGameplayMovementLocked && !player.IsOnLadder && player.stateMachine != null
         && (player.stateMachine.CurrentState == player.idleState
@@ -254,7 +255,7 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             float projection = player.CurrentGroundInfo.Tangent.x;
             float shift = (anklePosition.x - player.transform.position.x) * (projection - 1f);
             // Extend both ends of the stride around each ankle's neutral position.
-            float extension = Mathf.Min(1f, speed * 2f) * Mathf.Lerp(0.045f, 0.24f, run);
+            float extension = Mathf.Min(1f, speed * 2f) * Mathf.Lerp(0.065f, 0.24f, run);
             shift += foot.Ankle.parent.TransformVector(Vector3.right *
                 (foot.AnimatedAnklePosition.x - foot.RestAnkleX)).x * extension * projection;
             anklePosition.x += shift;

@@ -170,7 +170,7 @@ public sealed class AimReticle2D : MonoBehaviour
 
         spreadConeRenderer.useWorldSpace = true;
         spreadConeRenderer.loop = false;
-        spreadConeRenderer.positionCount = 4;
+        spreadConeRenderer.positionCount = 3;
         spreadConeRenderer.widthMultiplier = spreadConeLineWidth;
         spreadConeRenderer.numCapVertices = 1;
         spreadConeRenderer.numCornerVertices = 0;
@@ -202,7 +202,7 @@ public sealed class AimReticle2D : MonoBehaviour
         }
 
         HeldWeapon currentWeapon = weaponHoldController.CurrentWeapon;
-        if (currentWeapon == null)
+        if (currentWeapon == null || !isAiming || !weaponHoldController.AimPoseReady)
         {
             spreadConeRenderer.enabled = false;
             return;
@@ -260,10 +260,9 @@ public sealed class AimReticle2D : MonoBehaviour
         spreadConeRenderer.startColor = isAiming ? aimedSpreadConeColor : hipFireSpreadConeColor;
         spreadConeRenderer.endColor = spreadConeRenderer.startColor;
         spreadConeRenderer.widthMultiplier = spreadConeLineWidth;
-        spreadConeRenderer.SetPosition(0, coneOrigin);
-        spreadConeRenderer.SetPosition(1, leftEdge);
+        spreadConeRenderer.SetPosition(0, leftEdge);
+        spreadConeRenderer.SetPosition(1, coneOrigin);
         spreadConeRenderer.SetPosition(2, rightEdge);
-        spreadConeRenderer.SetPosition(3, coneOrigin);
         spreadConeRenderer.enabled = true;
     }
 

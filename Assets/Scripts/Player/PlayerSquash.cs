@@ -41,14 +41,10 @@ public sealed class PlayerSquash : MonoBehaviour
     [SerializeField, Min(0.1f)] private float landingFrequency = 3.1f;
     [SerializeField, Min(0f)] private float landingDamping = 8f;
 
-    [Header("Visual Pivot")]
-    [SerializeField] private bool pinScaleToFeet = true;
 
-    private Vector3 baseLocalScale;
     private Vector3 baseLocalPosition;
     private Vector2 currentRelativeScale = Vector2.one;
     private Rigidbody2D playerRigidbody;
-    private float feetOffsetY;
     private float landingIntensity = 1f;
     private float landingElapsed;
     private bool isAirborne;
@@ -56,10 +52,8 @@ public sealed class PlayerSquash : MonoBehaviour
 
     private void Awake()
     {
-        baseLocalScale = transform.localScale;
         baseLocalPosition = transform.localPosition;
         playerRigidbody = GetComponentInParent<Rigidbody2D>();
-        feetOffsetY = pinScaleToFeet ? CalculateFeetOffsetY() : 0f;
     }
 
     /// <summary>Begins velocity-driven airborne scaling; jump height remains controlled by the movement system.</summary>
@@ -191,35 +185,9 @@ public sealed class PlayerSquash : MonoBehaviour
     private void ApplyScale(Vector2 scale)
     {
         currentRelativeScale = scale;
-        transform.localScale = new Vector3(
-            baseLocalScale.x * scale.x,
-            baseLocalScale.y * scale.y,
-            baseLocalScale.z);
-
-        if (!pinScaleToFeet)
-        {
-            return;
-        }
-
-        transform.localPosition = new Vector3(
-            baseLocalPosition.x,
-            baseLocalPosition.y + feetOffsetY * (1f - scale.y),
-            baseLocalPosition.z);
-    }
-
-    private float CalculateFeetOffsetY()
-    {
-        Collider2D bodyCollider = GetComponentInParent<Collider2D>();
-        Transform parent = transform.parent;
-
-        if (bodyCollider == null || parent == null)
-        {
-            return 0f;
-        }
-
-        Vector3 feetWorld = new Vector3(transform.position.x, bodyCollider.bounds.min.y, transform.position.z);
-        float feetLocalY = parent.InverseTransformPoint(feetWorld).y;
-        return feetLocalY - baseLocalPosition.y;
+        // Let leg IK absorb the vertical weight shift without distorting the skeleton.
+        float shift = Mathf.Clamp((scale.y - 1f) * .68f, -.082f, .055f);
+        transform.localPosition = baseLocalPosition + Vector3.up * shift;
     }
 
     private void OnDisable()
@@ -227,7 +195,6 @@ public sealed class PlayerSquash : MonoBehaviour
         isAirborne = false;
         isLanding = false;
         currentRelativeScale = Vector2.one;
-        transform.localScale = baseLocalScale;
         transform.localPosition = baseLocalPosition;
     }
 }

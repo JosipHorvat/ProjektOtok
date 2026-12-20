@@ -525,6 +525,13 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
         }
 
         Vector2 hitPoint = other.ClosestPoint(transform.position);
+        // The charger's pivot is at its feet. Project the shoulder strike onto
+        // the near side of the victim before damage can disable the collider.
+        Bounds victim = other.bounds;
+        float chargeFacingSign = movement != null && movement.FacingDirection < 0 ? -1f : 1f;
+        Vector2 shoulderHit = other.ClosestPoint(new Vector2(
+            victim.center.x - chargeFacingSign * (victim.extents.x + 0.1f),
+            Mathf.Lerp(victim.min.y, victim.max.y, 0.67f)));
         Vector2 hitDirection = (Vector2)other.transform.position - (Vector2)transform.position;
         if (hitDirection.sqrMagnitude <= MinimumHitDirectionSqrMagnitude)
         {
@@ -569,8 +576,7 @@ public sealed class EnemyMeleeAttack : MonoBehaviour
             if ((playerHealth == null || !playerHealth.IsDead) && knockdownReceiver != null)
             {
                 // Launch the player along the charge direction so the enemy runs through while they fly ahead.
-                float chargeFacingSign = movement != null && movement.FacingDirection < 0 ? -1f : 1f;
-                knockdownReceiver.TryKnockdown(hitPoint, Vector2.right * chargeFacingSign, 0f);
+                knockdownReceiver.TryKnockdown(shoulderHit, Vector2.right * chargeFacingSign, 0f);
             }
 
             chargeHitPlayer = true;

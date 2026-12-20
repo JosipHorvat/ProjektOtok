@@ -172,6 +172,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         }
     }
     private HeldWeapon stowedWeapon;
+    [SerializeField, Min(.01f)] private float armReachRatio = 1f;
     private Transform weaponParentBeforeStow;
     private Vector3 weaponPositionBeforeStow;
     private Quaternion weaponRotationBeforeStow;
@@ -587,7 +588,7 @@ public sealed class WeaponHoldController : MonoBehaviour
                 targetAngle = currentAngle;
             }
 
-            targetHoldOffset = currentWeapon.AimHoldOffset;
+            targetHoldOffset = currentWeapon.AimHoldOffset * armReachRatio;
         }
         else
         {
@@ -595,7 +596,7 @@ public sealed class WeaponHoldController : MonoBehaviour
             hasHeadBaseLocalRotation = false;
 
             float baseAngle = isMoving ? currentWeapon.RunningAngle : currentWeapon.RelaxedAngle;
-            Vector2 baseOffset = isMoving ? currentWeapon.RunningHoldOffset : currentWeapon.RelaxedHoldOffset;
+            Vector2 baseOffset = (isMoving ? currentWeapon.RunningHoldOffset : currentWeapon.RelaxedHoldOffset) * armReachRatio;
 
             float facingSign = weaponAimPivot.lossyScale.x < 0f ? -1f : 1f;
             targetAngle = baseAngle + proceduralAngle + currentRecoilDegrees * facingSign;
@@ -736,7 +737,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         aimPoseReady = false;
         currentWeapon.transform.localRotation = Quaternion.identity;
         currentWeapon.transform.localScale = Vector3.one;
-        currentHoldOffset = currentWeapon.RelaxedHoldOffset;
+        currentHoldOffset = currentWeapon.RelaxedHoldOffset * armReachRatio;
         currentAngle = currentWeapon.RelaxedAngle;
         ApplyWeaponHoldOffset();
         PlaceHandTargets();

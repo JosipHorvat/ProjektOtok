@@ -298,7 +298,7 @@ public sealed class PlayerAnimationController : MonoBehaviour
             // The walk has 12 contact frames, the run 8. The run child already
             // plays at 1.35x, so avoid another large speed jump at the blend.
             // Two contacts per 0.6 s cycle. The run blend child already plays at 1.35x.
-            float walkCadence = player.InputReader.FocusAimHeld ? 0.54f : 0.72f;
+            float walkCadence = player.InputReader.FocusAimHeld ? 0.54f : 0.765f;
             float cadence = Mathf.Lerp(walkCadence, 0.74f, Mathf.InverseLerp(0.5f, 1f, speed));
             SetFloat(PlayerAnimatorIds.WalkPlaybackSpeed, direction * cadence);
             SetFloat(PlayerAnimatorIds.Climb, player.LadderClimbAnimationInput);

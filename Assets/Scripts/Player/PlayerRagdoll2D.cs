@@ -25,12 +25,13 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private const float DefaultLinearDamping = 0.2f;
     private const float DefaultKnockdownMinimumDuration = 0.35f;
     private const float DefaultKnockdownMaximumDuration = 4f;
-    private const float DefaultKnockdownSettleDuration = 0.12f;
+    private const float DefaultKnockdownSettleDuration = 0.30f;
     private const float GetUpTimeoutSeconds = 3f;
     private const string GroundLayerName = "Ground";
 
     [Header("Death response")]
     [Tooltip("Capped impulse applied at the lethal hit location on the nearest ragdoll body.")]
+    [SerializeField, Min(.01f)] private float boneSizeRatio = 1f;
     [SerializeField, Min(0f)] private float deathImpulse = DefaultDeathImpulse;
     [Tooltip("Maximum magnitude of the death impulse, in impulse units.")]
     [SerializeField, Min(0f)] private float maximumDeathImpulse = DefaultMaximumDeathImpulse;
@@ -57,7 +58,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     [SerializeField, Min(0.1f)] private float knockdownMinimumDuration = DefaultKnockdownMinimumDuration;
     [Tooltip("Maximum time before the temporary knockdown is recovered, even if ground contact is not detected.")]
     [SerializeField, Min(0.2f)] private float knockdownMaximumDuration = DefaultKnockdownMaximumDuration;
-    [Tooltip("How long the ragdoll must be settled on the ground before control returns.")]
+    [Tooltip("Seconds the torso rests on the ground before the get-up begins.")]
     [SerializeField, Min(0.05f)] private float knockdownSettleDuration = DefaultKnockdownSettleDuration;
 
     // The player sprite rig stores each bone segment along local +X; collider axes and offsets follow that bone space.
@@ -95,6 +96,11 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private Vector3 initialRigPoseRootLocalPosition;
     private Quaternion initialRigPoseRootLocalRotation;
     private Transform pelvisTransform;
+    private Rigidbody2D pelvisBody;
+    private Transform hip;
+    private Transform braceHand, freeHand, frontBoot, rearBoot;
+    private bool armedRise;
+    private Quaternion landedUpperArm;
     private Rigidbody2D chestBody;
     private Collider2D rootMovementCollider;
     private bool isInitialized;
@@ -106,6 +112,17 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private PlayerAnimationController animationController;
     private float settleTimer;
     private float knockdownElapsed;
+    private float supportedTime;
+    private readonly ContactPoint2D[] supportContacts = new ContactPoint2D[8];
+    private bool falling;
+    private bool torsoLanded;
+    private float groundHold;
+    private Vector3 landedPelvis;
+    private Vector2 landedFrontBoot, landedRearBoot;
+    private Quaternion landedPelvisRotation;
+    private float recoveryFloor;
+    private bool recoveryPoseApplied;
+    private float previousRisePhase;
     private Vector3 knockdownPelvisOffset;
     private Vector3 knockdownRootPosition;
     private float knockdownRootColliderBottomOffset;
@@ -115,6 +132,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
     /// <summary>Raised when a nonlethal knockdown begins; the argument is the transform that tracks the flying body.</summary>
     public event System.Action<Transform> KnockdownStarted;
+    public event System.Action KnockdownLanded;
+    public event System.Action RiseStarted;
 
     /// <summary>Raised after the player has been restored from a nonlethal knockdown.</summary>
     public event System.Action KnockdownEnded;
@@ -155,6 +174,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     {
         if (isGettingUp)
         {
+            RestoreClipPose();
             UpdateGetUpCompletion();
         }
     }
@@ -188,6 +208,17 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     /// <summary>Enables the configured rig physics and applies a capped impulse from the lethal hit.</summary>
     public bool Activate(Vector2 hitPoint, Vector2 hitDirection)
     {
+        // A lethal hit during the rise must not finish the action and restore controls.
+        if (isGettingUp)
+        {
+            isGettingUp = false;
+            recoveryPoseApplied = false;
+            isKnockdown = false;
+            rigAnimator.enabled = false;
+            EnableRagdollPhysics();
+            ApplyImpactImpulse(hitPoint, hitDirection, deathImpulse, maximumDeathImpulse, upwardImpulseBias);
+            return true;
+        }
         if (isActive)
         {
             isKnockdown = false;
@@ -218,18 +249,22 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
         isKnockdown = true;
         knockdownElapsed = 0f;
+        supportedTime = 0f;
+        falling = false;
+        torsoLanded = false;
         settleTimer = 0f;
         knockdownRootPosition = transform.position;
         knockdownPelvisOffset = pelvisTransform.position - transform.position;
         DisableRigDrivers();
         EnableRagdollPhysics();
         float launchSpeed = launchSpeedOverride > 0f ? launchSpeedOverride : knockdownLaunchSpeed;
-        LaunchRagdoll(hitDirection, Mathf.Min(launchSpeed, maximumKnockdownLaunchSpeed));
+        groundHold = Mathf.Lerp(0.17f, 0.30f, Mathf.InverseLerp(9f, 25f, launchSpeed));
+        LaunchRagdoll(hitPoint, hitDirection, Mathf.Min(launchSpeed, maximumKnockdownLaunchSpeed));
         KnockdownStarted?.Invoke(pelvisTransform);
         return true;
     }
 
-    private void LaunchRagdoll(Vector2 launchDirection, float launchSpeed)
+    private void LaunchRagdoll(Vector2 hitPoint, Vector2 launchDirection, float launchSpeed)
     {
         if (ragdollBones.Count == 0 || launchSpeed <= 0f)
         {
@@ -242,18 +277,40 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         }
 
         Vector2 velocity = (launchDirection.normalized + Vector2.up * knockdownUpwardBias).normalized * launchSpeed;
-        // Rotate the whole body rigidly around its center so it keeps its human shape while tumbling.
-        float spinSign = -Mathf.Sign(velocity.x == 0f ? 1f : velocity.x);
-        float angularSpeed = spinSign * knockdownSpinSpeed;
+        // Distribute the blow around the contact point. Subtract the mass-weighted
+        // average below so the added recoil does not change overall launch speed.
+        float mass = 0f;
+        float weightedHit = 0f;
+        Vector2 bodyCenter = Vector2.zero;
+        foreach (var bone in ragdollBones)
+        {
+            Rigidbody2D body = bone.Body;
+            mass += body.mass;
+            bodyCenter += body.worldCenterOfMass * body.mass;
+            float distance = (body.worldCenterOfMass - hitPoint).sqrMagnitude;
+            bone.HitWeight = 1f / (1f + distance * 10f);
+            weightedHit += bone.HitWeight * body.mass;
+        }
+        bodyCenter /= mass;
+        weightedHit /= mass;
+        Vector2 lever = hitPoint - bodyCenter;
+        Vector2 axis = velocity.normalized;
+        float torque = lever.x * axis.y - lever.y * axis.x;
+        float spin = Mathf.Clamp(-0.74f * axis.x + 1.35f * torque, -1.18f, 1.18f);
+        float flight = 2f * Mathf.Max(0f, velocity.y) /
+            Mathf.Max(0.1f, -Physics2D.gravity.y * knockdownGravityScale);
+        float angularSpeed = spin * Mathf.Min(knockdownSpinSpeed, 105f / Mathf.Max(0.1f, flight));
         float angularSpeedRadians = angularSpeed * Mathf.Deg2Rad;
-        Vector2 bodyCenter = pelvisTransform.position;
+        float recoil = Mathf.Min(4.5f, launchSpeed * 0.36f);
         for (int index = 0; index < ragdollBones.Count; index++)
         {
-            Rigidbody2D body = ragdollBones[index].Body;
+            var bone = ragdollBones[index];
+            Rigidbody2D body = bone.Body;
             Vector2 offset = body.worldCenterOfMass - bodyCenter;
             Vector2 tangential = new Vector2(-offset.y, offset.x) * angularSpeedRadians;
-            body.linearVelocity = velocity + tangential;
-            body.angularVelocity = angularSpeed;
+            float reaction = bone.HitWeight - weightedHit;
+            body.linearVelocity = velocity + tangential + axis * (recoil * reaction);
+            body.angularVelocity = angularSpeed * (1f + 0.85f * reaction);
         }
     }
 
@@ -286,6 +343,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             bone.Joint.connectedAnchor = connectedBody.transform.InverseTransformPoint(bone.Transform.position);
             float poseJointAngle = bone.Joint.jointAngle;
             float limitScale = isKnockdown ? knockdownJointLimitScale : 1f;
+            if (isKnockdown && bone.Definition.Path.Contains("/foot_02_"))
+                limitScale *= 0.25f;
             bone.Joint.limits = new JointAngleLimits2D
             {
                 min = Mathf.Clamp(poseJointAngle + bone.Definition.MinimumJointAngle * limitScale, -180f, 180f),
@@ -345,6 +404,14 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             BoneDefinition definition = BoneDefinitions[index];
             Transform boneTransform = boneTransforms[index];
             boneTransform.gameObject.layer = playerLayer;
+            if (definition.Path == "root/pelvis/hip") hip = boneTransform;
+            switch (boneTransform.name)
+            {
+                case "hand_l": braceHand = boneTransform; break;
+                case "hand_r": freeHand = boneTransform; break;
+                case "foot_01_r": frontBoot = boneTransform; break;
+                case "foot_01_l": rearBoot = boneTransform; break;
+            }
 
             Rigidbody2D body = boneTransform.GetComponent<Rigidbody2D>();
             if (body == null)
@@ -372,7 +439,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             collider.size = definition.ColliderDirection == CapsuleDirection2D.Vertical
                 ? new Vector2(definition.ColliderWidth, definition.ColliderLength)
                 : new Vector2(definition.ColliderLength, definition.ColliderWidth);
-            collider.offset = new Vector2(definition.ColliderOffsetX, definition.ColliderOffsetY);
+            collider.size *= boneSizeRatio;
+            collider.offset = new Vector2(definition.ColliderOffsetX, definition.ColliderOffsetY) * boneSizeRatio;
             collider.isTrigger = false;
             collider.enabled = false;
 
@@ -398,6 +466,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             if (definition.Path == "root/pelvis")
             {
                 pelvisTransform = boneTransform;
+                pelvisBody = body;
             }
 
             if (definition.Path == "root/pelvis/abdomen/chest")
@@ -515,8 +584,41 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private void UpdateKnockdownRecovery()
     {
         knockdownElapsed += Time.fixedDeltaTime;
-        bool hasGroundContact = HasGroundContact();
-        if (knockdownElapsed >= knockdownMinimumDuration && hasGroundContact && AreAllBodiesSettled())
+        bool hasGroundContact = HasGroundContact(out Vector2 torsoNormal);
+        if (!torsoLanded && torsoNormal.sqrMagnitude > 0f)
+        {
+            torsoLanded = true;
+            KnockdownLanded?.Invoke();
+            // Friction acts along the support surface. Preserve the normal
+            // collision response and relative limb motion from the physics solve.
+            Vector2 tangent = Vector2.Perpendicular(torsoNormal);
+            Vector2 sliding = (pelvisBody.linearVelocity + chestBody.linearVelocity) * 0.5f;
+            float brake = Mathf.Clamp(Vector2.Dot(sliding, tangent) * 0.42f, -5f, 5f);
+            foreach (var bone in ragdollBones)
+                bone.Body.linearVelocity -= tangent * brake;
+        }
+        if (!falling && pelvisBody.linearVelocity.y < -0.5f)
+        {
+            falling = true;
+            foreach (var bone in ragdollBones)
+                bone.Body.gravityScale = knockdownGravityScale * 1.18f;
+        }
+        const float bounceTime = 0.05f;
+        bool wasDamped = supportedTime >= bounceTime;
+        supportedTime = hasGroundContact ? supportedTime + Time.fixedDeltaTime : 0f;
+        // Dissipate the last bounce without slowing the airborne launch.
+        bool damped = supportedTime >= bounceTime;
+        if (damped != wasDamped)
+        {
+            foreach (var bone in ragdollBones)
+            {
+                bone.Body.linearDamping = damped ? 7.5f : 0f;
+                bone.Body.angularDamping = KnockdownAngularDamping + (damped ? 5f : 0f);
+            }
+        }
+        // A twitching wrist or boot should not hold the player until the timeout.
+        if (knockdownElapsed >= knockdownMinimumDuration && hasGroundContact
+            && IsReadyToRise(pelvisBody) && IsReadyToRise(chestBody))
         {
             settleTimer += Time.fixedDeltaTime;
         }
@@ -525,35 +627,55 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             settleTimer = 0f;
         }
 
-        if (settleTimer >= knockdownSettleDuration
+        if ((supportedTime >= groundHold && settleTimer >= knockdownSettleDuration)
             || knockdownElapsed >= knockdownMaximumDuration)
         {
-            RecoverFromKnockdown();
+            RecoverFromKnockdown(hasGroundContact);
         }
     }
 
-    private bool HasGroundContact()
+    private static bool IsReadyToRise(Rigidbody2D body) =>
+        body != null && body.simulated && body.linearVelocity.sqrMagnitude < 0.45f * 0.45f
+        && Mathf.Abs(body.angularVelocity) < 38f;
+
+    private bool HasGroundContact(out Vector2 torsoNormal)
     {
+        torsoNormal = Vector2.zero;
         int groundLayer = LayerMask.NameToLayer(GroundLayerName);
-        if (groundLayer < 0)
+        if (groundLayer < 0 || pelvisBody.linearVelocity.y >= 1f)
         {
             return false;
         }
 
-        int groundLayerMask = 1 << groundLayer;
+        var filter = new ContactFilter2D();
+        filter.SetLayerMask(1 << groundLayer);
+        filter.useTriggers = false;
+        bool supported = false;
         for (int index = 0; index < ragdollBones.Count; index++)
         {
-            Collider2D boneCollider = ragdollBones[index].Collider;
-            if (boneCollider.enabled && boneCollider.IsTouchingLayers(groundLayerMask))
+            var bone = ragdollBones[index];
+            bool torso = bone.Body == pelvisBody || bone.Body == chestBody;
+            if (supported && !torso) continue;
+            Collider2D boneCollider = bone.Collider;
+            if (!boneCollider.enabled) continue;
+            int count = boneCollider.GetContacts(filter, supportContacts);
+            for (int j = 0; j < count; j++)
             {
-                return true;
+                // Brushing a wall or pushing off with a toe is not a landing.
+                if (supportContacts[j].normal.y <= 0.45f) continue;
+                supported = true;
+                if (torso)
+                {
+                    torsoNormal = supportContacts[j].normal;
+                    return true;
+                }
             }
         }
 
-        return false;
+        return supported;
     }
 
-    private void RecoverFromKnockdown()
+    private void RecoverFromKnockdown(bool hasGroundContact)
     {
         if (!IsKnockdownActive)
         {
@@ -581,29 +703,42 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             bone.Body.simulated = false;
         }
 
-        Vector3[] landedPositions = new Vector3[ragdollBones.Count];
-        Quaternion[] landedRotations = new Quaternion[ragdollBones.Count];
-        for (int index = 0; index < ragdollBones.Count; index++)
+        landedPelvis = pelvisTransform.position;
+        landedFrontBoot = frontBoot.position;
+        landedRearBoot = rearBoot.position;
+        landedUpperArm = freeHand.parent.parent.rotation;
+        var hold = GetComponentInChildren<WeaponHoldController>(true);
+        armedRise = hold != null && hold.CurrentWeapon != null;
+        landedPelvisRotation = pelvisTransform.rotation;
+        recoveryFloor = recoveryRootY + knockdownRootColliderBottomOffset;
+        foreach (var bone in ragdollBones)
         {
-            landedPositions[index] = ragdollBones[index].Transform.position;
-            landedRotations[index] = ragdollBones[index].Transform.rotation;
+            bone.LandedPosition = bone.Transform.localPosition;
+            bone.LandedRotation = bone.Transform.localRotation;
+            bone.LastRiseRotation = bone.Transform.rotation;
         }
 
         transform.position = new Vector3(recoveryRootX, recoveryRootY, knockdownRootPosition.z);
-        for (int index = 0; index < ragdollBones.Count; index++)
-        {
-            ragdollBones[index].Transform.SetPositionAndRotation(landedPositions[index], landedRotations[index]);
-        }
+        pelvisTransform.SetPositionAndRotation(landedPelvis, landedPelvisRotation);
 
         Physics2D.SyncTransforms();
         settleTimer = 0f;
+        if (!hasGroundContact)
+        {
+            // Preserve the timeout safety net without playing a floor pose in midair.
+            CompleteKnockdownRecovery();
+            return;
+        }
         BeginAuthoredGetUp();
     }
 
     private void BeginAuthoredGetUp()
     {
-        bool landedFaceUp = pelvisTransform.up.y >= 0f;
+        // Both clips point the spine along local X, in opposite directions.
+        Vector3 spine = skeletonRoot.InverseTransformVector(chestBody.position - (Vector2)landedPelvis);
+        bool landedFaceUp = Mathf.Abs(spine.x) > 0.05f ? spine.x > 0f : pelvisTransform.up.y >= 0f;
         isGettingUp = true;
+        previousRisePhase = 0f;
         getUpElapsed = 0f;
         EnableAnimatorForGetUp();
         if (rigAnimator == null || !rigAnimator.isActiveAndEnabled || rigAnimator.runtimeAnimatorController == null)
@@ -620,7 +755,269 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             return;
         }
 
+        // Clear physics offsets on unkeyed joints. LateUpdate restores the landed
+        // silhouette over the first evaluated clip frame, before sprite skinning.
+        ResetRigToInitialPose();
         GetUpAnimationRequested.Invoke(landedFaceUp);
+        if (isGettingUp) RiseStarted?.Invoke();
+    }
+
+    private void LateUpdate()
+    {
+        if (!isGettingUp || rigAnimator == null || !rigAnimator.isActiveAndEnabled) return;
+        var state = rigAnimator.GetCurrentAnimatorStateInfo(0);
+        if (state.fullPathHash != PlayerAnimatorIds.GetUpFaceUp &&
+            state.fullPathHash != PlayerAnimatorIds.GetUpFaceDown) return;
+
+        float phase = Mathf.Clamp01(state.normalizedTime);
+        float blend = Ramp(phase, 0.04f, 0.46f);
+        float support = Mathf.SmoothStep(1f, 0f, (phase - 0.72f) / 0.28f);
+        // Keep ownership through the final frame. Both clips end in a weapon pose.
+        // The chest starts the rise. Stay folded over the planted legs briefly
+        // before opening the shoulders at the end of the push.
+        float effort = Ramp(phase, 0.06f, 0.37f) * (1f - Ramp(phase, 0.50f, 0.76f));
+        float lead = state.fullPathHash == PlayerAnimatorIds.GetUpFaceUp ? 1f : -1f;
+        float drive = Ramp(phase, 0.35f, 0.60f) * (1f - Ramp(phase, 0.60f, 0.89f));
+        float settle = Ramp(phase, 0.78f, 0.89f) * (1f - Ramp(phase, 0.89f, 1f));
+
+        foreach (var bone in ragdollBones)
+        {
+            Transform joint = bone.Transform;
+            bone.ClipPosition = joint.localPosition;
+            bone.ClipRotation = joint.localRotation;
+            if (joint == pelvisTransform) continue;
+            joint.localPosition = Vector3.Lerp(bone.LandedPosition, bone.ClipPosition, blend);
+            joint.localRotation = Quaternion.Slerp(bone.LandedRotation, bone.ClipRotation, blend);
+            if (bone.Body == chestBody)
+                joint.localRotation *= Quaternion.Euler(0f, 0f, lead * 16f * effort - 15f * drive + 4f * settle);
+            if (bone.BoneName == "neck_1")
+                joint.localRotation *= Quaternion.Euler(0f, 0f, lead * 12f * effort + 8f * drive - 4f * settle);
+        }
+        recoveryPoseApplied = true;
+        // The clip pivots around its authored root. Keep the hips over the landing
+        // point instead of sweeping sideways as the spine turns upright.
+        // The hand takes the initial load. Shift over the lead boot, compress
+        // briefly, then extend the legs before the shoulders finish settling.
+        float facing = Mathf.Sign(skeletonRoot.TransformVector(Vector3.right).x);
+        float scale = skeletonRoot.TransformVector(Vector3.up).magnitude;
+        float tuck = Ramp(phase, 0.075f, 0.44f);
+        float push = Ramp(phase, 0.48f, 0.94f);
+        Vector3 hips = pelvisTransform.position;
+        float crouchY = Mathf.Lerp(landedPelvis.y, recoveryFloor + 0.60f * scale, tuck);
+        hips.y = Mathf.Lerp(crouchY, hips.y, push);
+        hips.x = Mathf.Lerp(landedPelvis.x + facing * scale * (0.09f * drive - lead * 0.04f * effort),
+            hips.x, Ramp(phase, 0.56f, 0.96f));
+        pelvisTransform.SetPositionAndRotation(hips,
+            Quaternion.Slerp(landedPelvisRotation, pelvisTransform.rotation, blend));
+        ShapeGetUpLegs(phase);
+        // Resolve trunk penetration before planting limbs. A passing wrist or
+        // toe must never lift the entire character off the floor.
+        float bottom = float.PositiveInfinity;
+        foreach (var bone in ragdollBones)
+        {
+            if (bone.Body != pelvisBody && bone.Body != chestBody && bone.BoneName != "head_1") continue;
+            var shape = bone.Definition;
+            Transform joint = bone.Transform;
+            float radius = shape.ColliderWidth * 0.5f;
+            float halfSegment = Mathf.Max(0f, shape.ColliderLength * 0.5f - radius);
+            Vector3 center = joint.TransformPoint(shape.ColliderOffsetX, shape.ColliderOffsetY, 0f);
+            Vector3 axis = joint.TransformVector(Vector3.right);
+            bottom = Mathf.Min(bottom, center.y - Mathf.Abs(axis.y) * halfSegment - radius * axis.magnitude);
+        }
+        pelvisTransform.position += Vector3.up * (Mathf.Max(0f, recoveryFloor - bottom) * support);
+        Vector2 anchor = new Vector2(landedPelvis.x, recoveryFloor);
+        float plant = Ramp(phase, 0.05f, 0.44f);
+        float trail = Ramp(phase, 0.12f, 0.53f);
+        Vector2 front = Vector2.Lerp(landedFrontBoot, anchor + new Vector2(0.20f * facing, 0.079f) * scale, plant);
+        Vector2 rear = Vector2.Lerp(landedRearBoot, anchor + new Vector2(-0.25f * facing, 0.13f) * scale, trail);
+        front.y += scale * 0.08f * Mathf.Sin(Mathf.PI * plant);
+        rear.y += scale * 0.06f * Mathf.Sin(Mathf.PI * trail);
+        Reach(frontBoot, front, facing, Ramp(phase, 0.04f, 0.24f) * (1f - Ramp(phase, 0.77f, 0.99f)), 0f);
+        Reach(rearBoot, rear, facing, Ramp(phase, 0.09f, 0.30f) * (1f - Ramp(phase, 0.72f, 0.98f)), -21f);
+
+        float brace = Ramp(phase, 0.01f, 0.16f);
+        Vector2 palm = anchor + new Vector2(lead * 0.30f * facing, 0.065f) * scale;
+        float peel = Ramp(phase, 0.32f, 0.76f);
+        Vector2 ready = (Vector2)chestBody.transform.position + new Vector2(-0.09f * facing, -0.30f) * scale;
+        // The elbow starts on the open side of the torso. Straighten through
+        // the push before bringing the forearm back into guard.
+        float elbowSide = Mathf.Lerp(-lead, -1f, Ramp(phase, 0.31f, 0.45f));
+        Reach(braceHand, Vector2.Lerp(palm, ready, peel), elbowSide * facing, brace, -64f * peel);
+        ShapeFreeArm(phase);
+
+        KeepLimbAboveGround(frontBoot, scale);
+        KeepLimbAboveGround(rearBoot, scale);
+        KeepLimbAboveGround(braceHand, scale);
+        KeepLimbAboveGround(freeHand, scale);
+        SmoothRiseLimbs(phase);
+        SupportWrist(braceHand, scale);
+        SupportWrist(freeHand, scale);
+    }
+
+    private void ShapeFreeArm(float phase)
+    {
+        // Draw the elbow beside the ribs, letting the wrist follow the forearm.
+        Transform elbow = freeHand.parent;
+        Transform shoulder = elbow.parent;
+        float draw = Ramp(phase, 0.05f, 0.53f);
+        float curl = Ramp(phase, 0.19f, 0.52f) * (1f - Ramp(phase, 0.58f, 0.95f));
+        Quaternion down = skeletonRoot.rotation * Quaternion.Euler(0f, 0f, -86f - 19f * curl);
+        shoulder.rotation = Quaternion.Slerp(landedUpperArm, down, draw);
+        elbow.localRotation = Quaternion.Slerp(elbow.localRotation,
+            Quaternion.Euler(0f, 0f, 14f + 48f * curl), draw);
+        freeHand.localRotation = Quaternion.Slerp(freeHand.localRotation,
+            Quaternion.Euler(0f, 0f, -6f), Ramp(phase, 0.10f, 0.48f));
+    }
+
+    private Quaternion RestingArmRotation(RagdollBone bone)
+    {
+        if (armedRise) return bone.InitialLocalRotation;
+        // Local joint angles sampled from Player_Idle_Unarmed.
+        float angle = bone.BoneName switch
+        {
+            "arm_l" => 92f,
+            "arm_r" => -94f,
+            "forearm_l" => 8f,
+            "forearm_r" => 10f,
+            _ => -2f
+        };
+        return Quaternion.Euler(0f, 0f, angle);
+    }
+
+    private void SupportWrist(Transform hand, float scale)
+    {
+        float clearance = recoveryFloor + 0.06f * scale - hand.position.y;
+        if (clearance <= 0f) return;
+        // Lift the elbow instead of flipping the forearm when the wrist passes
+        // directly underneath it. Preserve the direction of the palm.
+        Transform elbow = hand.parent;
+        Quaternion orientation = elbow.rotation;
+        RaiseSegment(elbow.parent, elbow.position, elbow.position.y + clearance);
+        elbow.rotation = orientation;
+    }
+
+    private void SmoothRiseLimbs(float phase)
+    {
+        // A ground-constrained elbow or knee can switch IK branches when a
+        // target passes underneath it. Limit travel in world space, parent first.
+        // Use clip progress, not frame count, so pause and slow motion still work.
+        float step = Mathf.Max(0f, phase - previousRisePhase);
+        previousRisePhase = phase;
+        float release = Ramp(phase, 0.73f, 1f);
+        foreach (var bone in ragdollBones)
+        {
+            if (!bone.IsLimb) continue;
+            Transform joint = bone.Transform;
+            if (bone.IsArm)
+            {
+                // Interpolate to a stable endpoint instead of fading the solve
+                // against an animated arm crossing the +/-180 degree seam.
+                float relax = Ramp(phase, bone.BoneName.EndsWith("_l") ? 0.71f : 0.63f, 1f);
+                joint.localRotation = Quaternion.Slerp(joint.localRotation, RestingArmRotation(bone), relax);
+            }
+            Quaternion desired = joint.rotation;
+            Quaternion limited = Quaternion.RotateTowards(bone.LastRiseRotation, desired, 405f * step);
+            joint.rotation = Quaternion.Slerp(limited, desired, release);
+            bone.LastRiseRotation = joint.rotation;
+        }
+    }
+
+    private void KeepLimbAboveGround(Transform tip, float scale)
+    {
+        // During the handoff the animation and IK can each be valid while the
+        // interpolated arc crosses the floor. Rotate each segment about its base.
+        Transform middle = tip.parent;
+        RaiseSegment(middle.parent, middle.position, recoveryFloor + 0.06f * scale);
+        RaiseSegment(middle, tip.position, recoveryFloor + 0.06f * scale);
+        RaiseSegment(tip, tip.TransformPoint(0.15f, 0f, 0f), recoveryFloor + 0.04f * scale);
+    }
+
+    private static void RaiseSegment(Transform pivot, Vector2 end, float floor)
+    {
+        if (end.y >= floor) return;
+        Vector2 v = end - (Vector2)pivot.position;
+        float length = v.magnitude;
+        if (length < 0.001f) return;
+        float y = Mathf.Clamp(floor - pivot.position.y, -length, length);
+        Vector2 raised = new Vector2(Mathf.Sign(v.x) * Mathf.Sqrt(Mathf.Max(0f, length * length - y * y)), y);
+        pivot.Rotate(Vector3.forward, Vector2.SignedAngle(v, raised), Space.World);
+    }
+
+    private static float Ramp(float phase, float start, float end) =>
+        Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, end, phase));
+
+    // Two-link solve while the regular IK manager is disabled. Reach stops just
+    // short of full extension so the knee/elbow cannot invert at the limit.
+    private void Reach(Transform tip, Vector2 target, float bendSide, float weight, float tipPitch)
+    {
+        if (weight <= 0f || tip == null) return;
+        Transform middle = tip.parent;
+        Transform root = middle.parent;
+        Vector2 upper = middle.position - root.position;
+        Vector2 lower = tip.position - middle.position;
+        Vector2 delta = target - (Vector2)root.position;
+        float a = upper.magnitude, b = lower.magnitude;
+        if (a < 0.001f || b < 0.001f || delta.sqrMagnitude < 0.000001f) return;
+        float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a - b) + 0.001f, (a + b) * 0.997f);
+        float shoulder = Mathf.Acos(Mathf.Clamp((a*a + d*d - b*b) / (2f*a*d), -1f, 1f)) * Mathf.Rad2Deg;
+        float joint = Mathf.Acos(Mathf.Clamp((d*d - a*a - b*b) / (2f*a*b), -1f, 1f)) * Mathf.Rad2Deg;
+        float turn = Vector2.SignedAngle(upper, delta) + bendSide * shoulder;
+        float fold = -bendSide * joint - Vector2.SignedAngle(upper, lower);
+        root.Rotate(Vector3.forward, Mathf.DeltaAngle(0f, turn) * weight, Space.World);
+        middle.Rotate(Vector3.forward, Mathf.DeltaAngle(0f, fold) * weight, Space.World);
+        Vector2 desired = skeletonRoot.TransformVector(Quaternion.Euler(0f, 0f, tipPitch) * Vector3.right);
+        tip.Rotate(Vector3.forward, Vector2.SignedAngle(tip.TransformVector(Vector3.right), desired) * weight, Space.World);
+    }
+
+    private void ShapeGetUpLegs(float phase)
+    {
+        // The two clips rotate the hip in opposite directions. Define the crouch
+        // in character space so both knees fold forward regardless of facing.
+        Vector3 axis = skeletonRoot.InverseTransformVector(hip.TransformVector(Vector3.right));
+        float hipAngle = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
+        foreach (var bone in ragdollBones)
+        {
+            float angle;
+            bool front;
+            switch (bone.BoneName)
+            {
+                case "thigh_l": angle = -25f - hipAngle; front = true; break;
+                case "thigh_r": angle = -48f - hipAngle; front = false; break;
+                case "calf_l": angle = -91f; front = true; break;
+                case "calf_r": angle = -102f; front = false; break;
+                case "foot_01_l": angle = 106f; front = true; break;
+                case "foot_01_r": angle = 102f; front = false; break;
+                case "foot_02_l": angle = 0f; front = true; break;
+                case "foot_02_r": angle = 0f; front = false; break;
+                default: continue;
+            }
+            float tuck = Mathf.SmoothStep(0f, 1f, (phase - (front ? 0.06f : 0.12f)) / 0.45f);
+            bool knee = bone.BoneName == "calf_l" || bone.BoneName == "calf_r";
+            if (knee)
+            {
+                // Fold before the thigh swings under the body. Otherwise a straight
+                // leg sweeps through the floor and pushes the hips up too early.
+                tuck = Mathf.SmoothStep(0f, 1f, (phase - 0.04f) / 0.31f);
+                angle -= 15f * Mathf.SmoothStep(1f, 0f, (phase - 0.34f) / 0.20f);
+            }
+            float stand = Mathf.SmoothStep(0f, 1f, (phase - (front ? 0.51f : 0.55f)) / (front ? 0.49f : 0.45f));
+            Quaternion crouch = Quaternion.Slerp(bone.LandedRotation, Quaternion.Euler(0f, 0f, angle), tuck);
+            Quaternion target = bone.ClipRotation;
+            if (knee)
+            {
+                float bend = Mathf.DeltaAngle(0f, target.eulerAngles.z);
+                target = Quaternion.Euler(0f, 0f, Mathf.Min(0f, bend));
+            }
+            bone.Transform.localRotation = Quaternion.Slerp(crouch, target, stand);
+        }
+    }
+
+    private void RestoreClipPose()
+    {
+        if (!recoveryPoseApplied) return;
+        foreach (var bone in ragdollBones)
+            bone.Transform.SetLocalPositionAndRotation(bone.ClipPosition, bone.ClipRotation);
+        recoveryPoseApplied = false;
     }
 
     private void UpdateGetUpCompletion()
@@ -651,6 +1048,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
     private void CompleteKnockdownRecovery()
     {
+        RestoreClipPose();
         isGettingUp = false;
         isActive = false;
         isKnockdown = false;
@@ -690,7 +1088,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         {
             RagdollBone bone = ragdollBones[index];
             bone.Transform.localPosition = bone.InitialLocalPosition;
-            bone.Transform.localRotation = bone.InitialLocalRotation;
+            bone.Transform.localRotation = bone.IsArm ? RestingArmRotation(bone) : bone.InitialLocalRotation;
         }
     }
 
@@ -835,12 +1233,18 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private sealed class RagdollBone
     {
         public readonly BoneDefinition Definition;
+        public readonly string BoneName;
+        public readonly bool IsArm, IsLimb;
+        public Quaternion LastRiseRotation;
         public readonly Transform Transform;
         public readonly Rigidbody2D Body;
         public readonly CapsuleCollider2D Collider;
         public readonly HingeJoint2D Joint;
         public readonly Vector3 InitialLocalPosition;
         public readonly Quaternion InitialLocalRotation;
+        public Vector3 LandedPosition, ClipPosition;
+        public float HitWeight;
+        public Quaternion LandedRotation, ClipRotation;
 
         public RagdollBone(
             BoneDefinition definition,
@@ -850,6 +1254,9 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             HingeJoint2D joint)
         {
             Definition = definition;
+            BoneName = transform.name;
+            IsArm = definition.Path.Contains("/arm_");
+            IsLimb = IsArm || definition.Path.Contains("/thigh_");
             Transform = transform;
             Body = body;
             Collider = collider;

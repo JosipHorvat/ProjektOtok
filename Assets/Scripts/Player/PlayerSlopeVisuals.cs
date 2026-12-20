@@ -98,7 +98,7 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
         float run = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, player.AnimationNormalizedLocomotionSpeed));
         bool stride = !aiming && player.HasGroundContact && player.stateMachine.CurrentState == player.moveState;
         float lean = stride ? maximumForwardLean + 7f * run
-            : maximumForwardLean * (maximumForwardLean + 4f * Mathf.Clamp01((horizontalSpeed - maximumSpeed) / maximumSpeed));
+            : maximumForwardLean + 4f * Mathf.Clamp01((horizontalSpeed - maximumSpeed) / maximumSpeed);
         targetTilt -= (speedWeightedLean * lean * Mathf.Sign(forward) + weightShift * player.facingDir)
             * (aiming ? 0.25f : 1f);
 
@@ -155,11 +155,10 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
             if (player.ActiveDefensiveAction == PlayerDefensiveAction.ForwardTumble)
             {
                 // Keep the middle of the roll close to constant angular speed.
-                float turn = Mathf.Lerp(t, Mathf.SmoothStep(0f, 1f, t), 0.42f);
+                float turn = Mathf.Lerp(t, Mathf.SmoothStep(0f, 1f, t), 0.68f);
                 angle = Mathf.Lerp(angle, 0f, envelope) - 360f * turn;
                 float arc = Mathf.Sin(Mathf.PI * t);
-                transform.localScale = Vector3.Scale(poseScale,
-                    new Vector3(1f, 1f - 0.17f * envelope, 1f));
+
                 offset.y = envelope * (-0.38f + 0.08f * arc);
             }
             else
@@ -181,7 +180,6 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
         if (posed)
         {
             transform.localPosition = posePosition;
-            transform.localScale = poseScale;
             posed = false;
         }
         // Preserve an Animator or another owner's replacement rather than restoring a stale base.

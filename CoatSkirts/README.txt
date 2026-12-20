@@ -1,0 +1,2 @@
+Aligned — tri poravnata PNG-a. Koristi isti PPU, poziciju i Custom Pivot X 0.6 Y 0.84 za sva tri. Taj pivot odgovara sredini remena na prikazu. Za referencu visine 756 px dijelovi su izvezeni u trostrukoj rezoluciji. Prilagodi skalu cijele grupe veličini svog playera.
+Odostraga prema naprijed: CoatBack, CoatFar, noge i remen, CoatFront, gornji dio kaputa i prednja ruka. U glavnoj mapi su uže izrezane verzije za zasebno postavljanje. Preview je statična montaža. Bez kostiju ili fizike.
