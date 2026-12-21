@@ -138,4 +138,3 @@ The board model resolves instantly; animation plays the resolution out over time
 until the board is stable** so the player can't act on a mid-cascade board. Drive visuals from
 the sequence of state changes resolution produced (a list of clears/falls/spawns), not by
 re-reading a half-updated board.
-

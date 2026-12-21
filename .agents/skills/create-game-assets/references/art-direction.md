@@ -67,4 +67,3 @@ An asset that only succeeds when zoomed in is not successful game art.
 
 When drift appears, return to the approved seed and use a constrained edit. Do not keep editing a
 drifted derivative until it becomes the new accidental reference.
-

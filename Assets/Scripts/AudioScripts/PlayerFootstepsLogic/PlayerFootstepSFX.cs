@@ -90,8 +90,7 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
         if (gaitAnimator != null && gaitAnimator.isActiveAndEnabled && gaitAnimator.runtimeAnimatorController != null)
         {
             var state = gaitAnimator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName("Player_ArmedLocomotion") || state.IsName("Player_UnarmedLocomotion")
-                || state.IsName("Player_KnifeAimReady"))
+            if (state.IsName("Player_ArmedLocomotion") || state.IsName("Player_UnarmedLocomotion"))
             {
                 int contact = Mathf.FloorToInt(state.normalizedTime * 2f);
                 if (!wasMovingOnGround || lastContact != contact) PlayFootstep();

@@ -186,4 +186,3 @@ var hybrid = new BehaviorTree(
 This layering is the recommended default for combat AI: keep the readable, debuggable BT for
 "engage vs disengage vs patrol", and let utility handle the continuous trade-offs. Keep the
 utility set inside one branch small so scoring stays cheap.
-

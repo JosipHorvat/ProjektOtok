@@ -10,6 +10,8 @@ public sealed class InventorySaveData
     public const int InstalledAttachmentCollectionSchemaVersion = 4;
 
     public bool hasInventoryPayload;
+    // Older slots used the first carried knife automatically. Preserve an explicit empty Q slot.
+    public bool hasMeleeSelection;
     public int schemaVersion = CurrentSchemaVersion;
     public int gridWidth = ItemInventory.DefaultGridWidth;
     public int gridHeight = ItemInventory.DefaultGridHeight;

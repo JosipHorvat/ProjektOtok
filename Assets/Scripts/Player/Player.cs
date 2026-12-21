@@ -784,11 +784,9 @@ public class Player : MonoBehaviour
             return;
         }
 
-        Vector2 limits = ladder.GetRootYLimits(this);
         Vector2 position = rb.position;
         position.x = ladder.GetPlayerRootX(this, facingDir);
         position.y = ladder.GetNearestRungRootY(this);
-        position.y = Mathf.Clamp(position.y, limits.x, limits.y);
         rb.position = position;
     }
 
@@ -936,7 +934,7 @@ public class Player : MonoBehaviour
 
     private void AttachToLadder(LadderClimbVolume ladder)
     {
-        if (ladder == null)
+        if (ladder == null || !ladder.CanMount(this))
         {
             return;
         }

@@ -154,8 +154,8 @@ lines.
 3. If seeds are shared or saved, pin the first outputs of the PRNG in a test (Pattern 2).
 4. For engine-side generators, port the sweep to a headless test (Godot: follow
    `godot-gdscript-headless-testing`) and print the same report.
-5. Ask the user to play a handful of named seeds and report any map that felt broken, samey or
-   unfair, with its seed, so you can replay it.
+5. Play a few named seeds, including one unseen during tuning. Compare routes, choices
+   and difficulty. Save any broken or repetitive map’s seed so it can be replayed.
 
 ## Gotchas
 
@@ -210,4 +210,3 @@ Last verified: 2026-11-11.
   `rand_weighted` exists; `FastNoiseLite.frequency` defaults to 0.01
   (https://github.com/godotengine/godot/blob/4.7-stable/doc/classes/RandomNumberGenerator.xml).
 - The seed sweep and SplitMix64 outputs were run on Python 3.12.
-

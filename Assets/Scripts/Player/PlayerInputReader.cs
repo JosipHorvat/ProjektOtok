@@ -23,6 +23,13 @@ public sealed class PlayerInputReader : MonoBehaviour
     private InputAction grabLadderAction;
     private InputAction gamepadAimAction;
     private Player player;
+    private WeaponHoldController weapons;
+    public bool HasRangedWeapon => weapons && weapons.CurrentWeapon;
+    // Only the combo buffer may read presses during a committed melee attack.
+    public bool PunchFollowUpPressed(bool allowMeleeButton) =>
+        CanUseGameplayActionInput && meleeAttackCommitted && inputActions != null &&
+        ((!HasRangedWeapon && inputActions.Player.FireThrow.WasPressedThisFrame()) ||
+         (allowMeleeButton && inputActions.Player.MeleeAttack.WasPressedThisFrame()));
     private Vector2 moveInput;
     private float lastJumpPressedTime = float.NegativeInfinity;
     private float quickStepPressStartedAt = float.NegativeInfinity;
@@ -92,13 +99,13 @@ public sealed class PlayerInputReader : MonoBehaviour
 
     /// <summary>Returns true while Focus Aim is held.</summary>
     public bool FocusAimHeld =>
-        CanUseCombatInput &&
+        HasRangedWeapon && CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.FocusAim.IsPressed();
 
     /// <summary>Returns true during the frame in which Focus Aim is pressed.</summary>
     public bool FocusAimPressedThisFrame =>
-        CanUseCombatInput &&
+        HasRangedWeapon && CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.FocusAim.WasPressedThisFrame();
 
@@ -338,6 +345,7 @@ public sealed class PlayerInputReader : MonoBehaviour
     private void Awake()
     {
         player = GetComponent<Player>();
+        weapons = GetComponentInChildren<WeaponHoldController>(true);
         inputActions = new InputSystem_Actions();
         gamepadAimAction = new InputAction(GamepadAimActionName, InputActionType.Value, GamepadRightStickBinding);
         grabLadderAction = inputActions.asset.FindAction("Player/GrabLadder", false);

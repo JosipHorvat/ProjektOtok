@@ -1,4 +1,4 @@
-# Event channels & runtime sets (Unity 6.3 LTS ScriptableObjects)
+# Event channels & runtime sets (Unity 6.7 and 6.3 LTS ScriptableObjects)
 
 Depth for `unity-scriptableobjects`: two decoupling patterns that are the main reason teams
 adopt SO architecture. Verified against the Unity Manual ScriptableObject docs; the design is
@@ -117,4 +117,3 @@ what is alive.
   entries that crash listeners.
 - Event channels invoke synchronously on the raiser's thread/frame — a heavy listener stalls
   the raiser. Keep handlers light or marshal heavy work to a coroutine.
-

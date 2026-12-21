@@ -138,4 +138,3 @@ spend           = tower_costs + upgrade_costs
 - Telegraph specials (flying/boss) one wave ahead via UI so the counter feels fair, not random.
 - Let players trigger the next wave early for an economy bonus — rewards confidence and speeds
   pacing for experts without punishing newcomers.
-

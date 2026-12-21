@@ -127,4 +127,3 @@ Last verified: 2026-11-11.
 - Path of Exile default maximum resistance 75%: https://www.poewiki.net/wiki/Resistance.
 - Pacing minutes, hits-to-kill bands and rarity weights are design starting points, not
   measured from a specific game.
-

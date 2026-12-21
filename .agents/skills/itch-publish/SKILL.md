@@ -167,4 +167,3 @@ Last verified: 2026-11-30.
   [HTML5 uploads](https://itch.io/docs/creators/html5),
   [quality guidelines](https://itch.io/docs/creators/quality-guidelines),
   [access control](https://itch.io/docs/creators/access-control).
-

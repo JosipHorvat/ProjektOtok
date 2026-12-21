@@ -406,6 +406,7 @@ MonoBehaviour:
   endpointDeadZone: 0.12
   bodyOffsetFromRung: 0.48
   rungSpacing: 0.48
+  followTiledArtwork: 1
 --- !u!1001 &204557830
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -857,6 +858,7 @@ MonoBehaviour:
   endpointDeadZone: 0.12
   bodyOffsetFromRung: 0.48
   rungSpacing: 0.48
+  followTiledArtwork: 1
 --- !u!61 &382312329
 BoxCollider2D:
   m_ObjectHideFlags: 0

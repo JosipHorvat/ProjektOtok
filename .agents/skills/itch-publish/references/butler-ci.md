@@ -139,4 +139,3 @@ Response: { "latest": "1.2.0" }   // omitted if the latest build has no user-ver
 Compare `latest` to your build's version (push with `--userversion`) and surface an
 "update available" message. Private games return an "invalid game" error to avoid leaking
 unreleased titles.
-

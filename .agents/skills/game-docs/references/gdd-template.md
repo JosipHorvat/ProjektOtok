@@ -71,4 +71,3 @@ Add these to the GDD, after Milestones, when the game needs them:
 - **Game-level acceptance:** only criteria that span features ("a first-time player finishes a run in under 60 s without reading text"; "60 fps on <device>").
 
 Change-log lines stay one line per version, with the detail in the linked docs: `**0.2 (<date>):** combo designed ([combo](features/combo/design.md)); D-003 logged.`
-

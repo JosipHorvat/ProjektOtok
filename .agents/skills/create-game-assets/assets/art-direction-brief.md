@@ -40,4 +40,3 @@
 - Required do/don't examples:
 - Native-scale gameplay capture:
 - Approval owner/date:
-

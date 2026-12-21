@@ -95,4 +95,3 @@ public class CoopSpawner : MonoBehaviour
 - Disable the action before rebinding it; rebinding an enabled action throws.
 - Composite bindings (e.g. WASD) have multiple binding indices — rebind each part separately
   by its index, not the composite root.
-

@@ -133,4 +133,3 @@ cheap, low-risk way to identify, or players stop using unknown items at all.
 - **Profile state** (unlocks, best scores, run history, meta currency, difficulty-ladder
   level): persists across deaths. This is what a roguelite spends on meta-progression.
 - Keep them in separate files so a wiped run never touches the profile.
-

@@ -109,4 +109,3 @@ def place(structure, pos, world, inv):
 Survival saves are big and frequent. Persist incrementally (changed chunks/structures), keep a
 `version` for migration, and autosave on safe events (sleeping, day rollover) rather than
 mid-combat. Defer slot/versioning mechanics to `save-systems`.
-

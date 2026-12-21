@@ -1310,6 +1310,13 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
         }
 
         suppressItemChangeNotifications = true;
+        // The Q slot is independent of the two firearm slots.
+        if (equipped && item.Definition is MeleeWeaponDefinition)
+        {
+            foreach (var other in items)
+                if (other != item && other.Definition is MeleeWeaponDefinition && other.IsEquipped)
+                    other.SetEquipped(false);
+        }
         item.SetEquipped(equipped);
         suppressItemChangeNotifications = false;
         RaiseChanged();

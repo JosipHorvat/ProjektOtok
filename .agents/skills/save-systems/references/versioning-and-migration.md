@@ -140,4 +140,3 @@ paths there.
 - **Recompute** derived data on load (full stat tables from base + modifiers,
   procedural maps from the seed). Saving derived data invites desync when the
   formula changes in a patch — and bloats the file.
-

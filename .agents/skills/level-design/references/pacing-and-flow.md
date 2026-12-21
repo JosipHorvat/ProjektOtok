@@ -78,4 +78,3 @@ Run the agent checks first, then use this list to write the playtest questions f
 - Optional content rewards the detour and rejoins smoothly.
 - It plays well as untextured geometry. Ask the user whether any room felt like a chore or
   unfair, and how many attempts the hardest required jump took.
-

@@ -196,4 +196,3 @@ Pure weighted rolls produce streaks (ten commons in a row). Two fixes:
   force or boost the rare's chance. Common in gacha/loot systems.
 
 Keep these in the seeded RNG too, so drop sequences stay reproducible.
-

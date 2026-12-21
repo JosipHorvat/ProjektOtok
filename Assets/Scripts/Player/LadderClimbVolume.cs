@@ -20,16 +20,18 @@ public sealed class LadderClimbVolume : MonoBehaviour
     }
 
     private const float DefaultEndpointDeadZone = 0.12f;
-    private const float ClimbPoseStepDuration = 0.24f;
+    private const float ClimbPoseStepDuration = 0.31f;
+    // At a planted pose the upper wrist sits 1.44 units above the capsule sole.
+    private const float GripHeight = 1.44f;
+    private const float GripMargin = .075f;
 
     // One complete limb cycle spans two rungs. Use rendered position so the
     // pose remains locked to the ladder through stops and direction changes.
     public float RungPosition(Player player)
     {
-        float origin = rungOrigin != null ? rungOrigin.position.y : TriggerBounds.min.y;
-        return (player.transform.position.y + GetPlayerFootOffset(player) - origin)
-            / Mathf.Max(rungSpacing, PlayerState.HorizontalInputThreshold);
+        return (player.transform.position.y + GetPlayerFootOffset(player) - GridOrigin) / RungSpacing;
     }
+
     private const float DismountClearance = 0.05f;
     private const string BottomExitName = "BottomExit";
     private const string LadderMountName = "LadderMount";
@@ -50,12 +52,36 @@ public sealed class LadderClimbVolume : MonoBehaviour
     private Transform rungOrigin;
     private Transform topExit;
 
-    public float ClimbSpeed => rungSpacing / ClimbPoseStepDuration;
-    public float RungSpacing => rungSpacing;
+    [SerializeField, Tooltip("The tiled ladder artwork has eight bars per tile. The detective takes two bars per stride.")]
+    private bool followTiledArtwork = true;
+    private SpriteRenderer artwork;
+    private bool UsesTiles => followTiledArtwork && artwork && artwork.sprite &&
+        artwork.drawMode == SpriteDrawMode.Tiled && artwork.tileMode == SpriteTileMode.Continuous;
+    public float ClimbSpeed => RungSpacing / ClimbPoseStepDuration;
+    public float RungSpacing => UsesTiles
+        ? Mathf.Max(.05f, artwork.sprite.bounds.size.y * Mathf.Abs(artwork.transform.lossyScale.y) / 4f)
+        : Mathf.Max(.05f, rungSpacing);
+
+    // Anchor the grid to the last complete bar, even when the trigger has been resized.
+    private float GridOrigin
+    {
+        get
+        {
+            if (!UsesTiles) return rungOrigin ? rungOrigin.position.y : TriggerBounds.min.y;
+            Bounds visible = artwork.bounds;
+            float pitch = RungSpacing * .5f;
+            float first = visible.min.y + .8f * pitch;
+            float cap = Mathf.Min(visible.max.y, GetEndpointWorldY(true, TriggerBounds)) - GripMargin;
+            float lastBar = first + Mathf.Floor((cap - first) / pitch) * pitch;
+            return lastBar - GripHeight;
+        }
+    }
+
     public Bounds TriggerBounds => climbTrigger != null ? climbTrigger.bounds : GetComponent<BoxCollider2D>().bounds;
 
     private void Awake()
     {
+        artwork = GetComponent<SpriteRenderer>();
         climbTrigger = GetComponent<BoxCollider2D>();
         bottomExit = transform.Find(BottomExitName);
         ladderMount = transform.Find(LadderMountName);
@@ -99,9 +125,16 @@ public sealed class LadderClimbVolume : MonoBehaviour
         Vector2 limits = GetRootYLimits(player);
         float playerY = player.transform.position.y;
 
-        return direction > 0f
+        return CanMount(player, limits) && (direction > 0f
             ? playerY < limits.y - endpointDeadZone
-            : playerY > limits.x + endpointDeadZone;
+            : playerY > limits.x + endpointDeadZone);
+    }
+
+    public bool CanMount(Player player) => isActiveAndEnabled && CanMount(player, GetRootYLimits(player));
+
+    private bool CanMount(Player player, Vector2 limits)
+    {
+        return limits.y > limits.x && player.transform.position.y <= limits.y + RungSpacing * .5f;
     }
 
     /// <summary>Returns the player root's lowest and highest positions on this ladder.</summary>
@@ -110,36 +143,20 @@ public sealed class LadderClimbVolume : MonoBehaviour
         Bounds bounds = climbTrigger != null ? climbTrigger.bounds : GetComponent<BoxCollider2D>().bounds;
         float footOffset = GetPlayerFootOffset(player);
         float bottomFeetY = GetEndpointWorldY(false, bounds);
-        float topFeetY = GetEndpointWorldY(true, bounds);
-
-        return new Vector2(
-            bottomFeetY - footOffset,
-            topFeetY - footOffset);
+        float top = GetEndpointWorldY(true, bounds);
+        if (UsesTiles) top = Mathf.Min(top, artwork.bounds.max.y);
+        float origin = GridOrigin;
+        float step = RungSpacing;
+        float last = origin + Mathf.Floor((top - GripMargin - GripHeight - origin) / step + .0001f) * step;
+        return new Vector2(bottomFeetY - footOffset, Mathf.Max(bottomFeetY, last) - footOffset);
     }
 
-    /// <summary>Returns the nearest permitted rung height as a player-root position.</summary>
     public float GetNearestRungRootY(Player player)
     {
-        if (player == null)
-        {
-            return 0f;
-        }
-
+        if (!player) return 0f;
         Vector2 limits = GetRootYLimits(player);
-        Bounds bounds = TriggerBounds;
-        float footOffset = GetPlayerFootOffset(player);
-        if (rungOrigin == null || rungSpacing <= PlayerState.HorizontalInputThreshold)
-        {
-            return Mathf.Clamp(player.transform.position.y, limits.x, limits.y);
-        }
-
-        float currentFeetY = player.transform.position.y + footOffset;
-        float rungOriginY = Mathf.Clamp(rungOrigin.position.y, bounds.min.y, bounds.max.y);
-        int nearestRungIndex = Mathf.RoundToInt(
-            (currentFeetY - rungOriginY) / rungSpacing);
-        float rungRootY = rungOriginY + nearestRungIndex * rungSpacing - footOffset;
-
-        return Mathf.Clamp(rungRootY, limits.x, limits.y);
+        float root = GridOrigin + Mathf.Round(RungPosition(player)) * RungSpacing - GetPlayerFootOffset(player);
+        return Mathf.Clamp(root, limits.x, limits.y);
     }
 
     private float GetEndpointWorldY(bool top, Bounds bounds)
@@ -258,14 +275,22 @@ public sealed class LadderClimbVolume : MonoBehaviour
         }
 
         Bounds bounds = trigger.bounds;
-        float rungOriginY = Mathf.Clamp(origin.position.y, bounds.min.y, bounds.max.y);
+        if (!Application.isPlaying)
+        {
+            artwork = GetComponent<SpriteRenderer>();
+            rungOrigin = origin;
+            topExit = transform.Find(TopExitName);
+        }
+        float step = RungSpacing;
+        float first = GridOrigin + GripHeight;
+        float rungOriginY = first + Mathf.Ceil((bounds.min.y - first) / step) * step;
         float topY = GetEndpointWorldY(true, bounds);
         Gizmos.color = new Color(1f, 0.62f, 0.18f, 0.9f);
 
         for (int rungIndex = 0; rungIndex < 512; rungIndex++)
         {
-            float rungY = rungOriginY + rungIndex * rungSpacing;
-            if (rungY > topY + 0.001f)
+            float rungY = rungOriginY + rungIndex * step;
+            if (rungY > topY - GripMargin + .001f || (UsesTiles && rungY > artwork.bounds.max.y - GripMargin + .001f))
             {
                 break;
             }

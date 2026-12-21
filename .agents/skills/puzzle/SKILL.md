@@ -116,4 +116,3 @@ Last verified: 2026-11-11.
 - Simon Tatham's Mines "Ensure solubility" option, on by default:
   https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mines.html.
 - Match-3 board size, colour count and hint delay are common practice, not measured.
-

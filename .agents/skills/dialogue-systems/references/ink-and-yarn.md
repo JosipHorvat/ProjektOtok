@@ -134,4 +134,3 @@ Useful Yarn behaviors:
 
 Originality note: the snippets above are minimal originals written to illustrate
 each construct, verified against the official Ink and Yarn Spinner documentation.
-

@@ -207,4 +207,3 @@ public sealed class UtilityEvaluator
 Usage: score every decision step, then run the winner's `Behavior` (hybrid) or call its handler
 directly. Verify by drawing each action's live score as a debug bar while tuning — utility bugs are
 almost always a mis-shaped curve or an un-normalized fact, and both are obvious on screen.
-

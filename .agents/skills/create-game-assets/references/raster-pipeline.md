@@ -67,4 +67,3 @@ texture bleeding under the real renderer.
 - [Unity 6.3 sprite import settings](https://docs.unity3d.com/6000.3/Documentation/Manual/texture-type-sprite.html)
 - [Phaser asset concepts](https://docs.phaser.io/phaser/concepts/loader)
 - [PixiJS Assets guide](https://pixijs.com/8.x/guides/components/assets)
-

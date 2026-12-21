@@ -45,4 +45,3 @@ license snapshots outside a public repository when they contain personal or acco
 
 When terms are unclear or the release is commercially important, flag the ambiguity for a human
 rights review rather than guessing.
-

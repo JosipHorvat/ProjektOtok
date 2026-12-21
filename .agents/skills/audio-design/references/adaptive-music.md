@@ -122,4 +122,3 @@ func level_from_intensity(i: float, current: int) -> int:
   beyond a handful of stems/segments.
 - **Budget**: many simultaneous stems cost voices and memory. Stream long music;
   keep stem counts modest on low-end targets.
-

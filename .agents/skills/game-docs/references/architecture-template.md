@@ -56,4 +56,3 @@ Copy into `ARCHITECTURE.md` next to the GDD once the code has structure that mor
 
 ## 9. Open questions and tech risks
 ~~~
-

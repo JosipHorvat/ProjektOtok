@@ -56,4 +56,3 @@ integration recipe, not a proposed proprietary-engine API.
   the required signature/example rather than guessing names or return values.
 - **New code bypasses engine ownership:** follow the working example's lifecycle and cleanup;
   test scene changes and restart as well as the first successful interaction.
-

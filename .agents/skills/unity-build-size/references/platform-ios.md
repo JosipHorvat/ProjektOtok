@@ -52,4 +52,3 @@ After an upload, App Store Connect shows the build's file sizes on its build met
 
 Install the exported build on a device (Xcode → Window → Devices and Simulators, or TestFlight),
 play to gameplay, and look at the assets you changed.
-

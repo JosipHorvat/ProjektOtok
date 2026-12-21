@@ -111,4 +111,3 @@ the min/max you actually get over the map and rescale afterward.
 - No time-, frame-, or hash-randomized input feeding generation.
 - Same engine + same library version = same output (note: switching noise
   libraries changes results even with the same seed).
-

@@ -478,4 +478,3 @@ var tree = new BehaviorTree(
 ```
 
 `Patrol` and `AttackTarget` are game-specific leaves; the skill's guard example defines both.
-

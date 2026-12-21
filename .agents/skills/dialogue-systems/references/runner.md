@@ -189,4 +189,3 @@ def validate_graph(graph):
 ```
 
 Print the problems and exit non-zero when the list is not empty, so CI fails. These checks catch the dead ends and typos that otherwise strand the player mid-scene.
-

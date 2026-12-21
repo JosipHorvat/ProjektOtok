@@ -64,4 +64,3 @@ Log a decision when it will matter later: it picks between real alternatives, re
 - **GDD in this layout:** add a row to GDD §Decisions (decision row in `references/doc-rules.md`). Feature notes mention the ID in their History line; they don't copy the reasoning.
 - **GDD in another form:** add it to the GDD's own decisions or change-log section; if it has neither, append a short "Decisions" table at the end and say so in the handoff.
 - **No GDD:** add it where the project keeps decisions or notes (`docs/adr/`, `decisions.md`, `NOTES.md`). If there is no such place, create `docs/decisions.md` holding only the decision table and this row. Don't start a GDD; offer one in a line. The checker needs a GDD, so skip it here and reread the row instead.
-

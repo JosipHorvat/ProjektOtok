@@ -139,4 +139,3 @@ Last verified: 2026-11-11.
 - Godot 4.7.2 `Camera3D.fov` default 75, vertical under the default `keep_aspect`
   (doc/classes/Camera3D.xml).
 - TTK bands, falloff and reaction ranges are design starting points.
-

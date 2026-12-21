@@ -58,7 +58,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
     private WeaponFireController weaponFireController;
     private PlayerReloadController reloadController;
     private PlayerMeleeAttackController meleeController;
-    private PlayerKnifeAimController knifeAim;
     private PlayerHitStagger hitStagger;
     private PlayerRagdoll2D ragdoll;
     private readonly Dictionary<int, AnimatorControllerParameterType> parameters = new Dictionary<int, AnimatorControllerParameterType>();
@@ -70,7 +69,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
     private int hurtLayer = -1;
     private int breathingLayer = -1;
     private int impulseLayer = -1;
-    private float weaponActionsWeight = 1f;
     private float hurtTimeRemaining;
     private float impulseWeight;
     private float exertion01;
@@ -111,7 +109,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
         weaponFireController = player.GetComponentInChildren<WeaponFireController>(true);
         reloadController = player.GetComponentInChildren<PlayerReloadController>(true);
         meleeController = player.GetComponentInChildren<PlayerMeleeAttackController>(true);
-        knifeAim = player.GetComponentInChildren<PlayerKnifeAimController>(true);
         hitStagger = player.GetComponentInChildren<PlayerHitStagger>(true);
         ragdoll = player.GetComponentInChildren<PlayerRagdoll2D>(true);
     }
@@ -137,7 +134,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
             hurtLayer = FindLayer(PlayerAnimatorIds.HitReactionLayer);
             breathingLayer = FindLayer(PlayerAnimatorIds.AdditiveBreathingLayer);
             impulseLayer = FindLayer(PlayerAnimatorIds.AdditiveImpulseLayer);
-            if (weaponActionsLayer >= 0) weaponActionsWeight = animator.GetLayerWeight(weaponActionsLayer);
         }
         else WarnOnce("controller", "Animator has no runtime controller.");
 
@@ -198,8 +194,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
             meleeController.DamageApplied += OnDamageApplied;
         }
         else WarnOnce("melee", "Melee source is missing.");
-        if (knifeAim != null) knifeAim.ReadyChanged += OnKnifeReady;
-        else WarnOnce("knife", "Knife aim source is missing.");
         if (hitStagger != null)
         {
             hitStagger.HurtReactionStarted += OnHurtStarted;
@@ -247,7 +241,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
             meleeController.AttackAnimationEnded -= OnAttackEnded;
             meleeController.DamageApplied -= OnDamageApplied;
         }
-        if (knifeAim != null) knifeAim.ReadyChanged -= OnKnifeReady;
         if (hitStagger != null)
         {
             hitStagger.HurtReactionStarted -= OnHurtStarted;
@@ -269,7 +262,6 @@ public sealed class PlayerAnimationController : MonoBehaviour
         }
         OnAimChanged(weaponHoldController != null && weaponHoldController.IsAiming);
         OnRangedChanged(weaponHoldController != null && weaponHoldController.CurrentWeapon != null);
-        OnKnifeReady(knifeAim != null && knifeAim.IsReady);
         if (meleeController == null || !meleeController.IsAttackCommitted) OnAttackEnded();
         if (reloadController == null || !reloadController.IsReloading) OnReloadEnded();
         OnAutomaticFireChanged(null, false);
@@ -287,8 +279,11 @@ public sealed class PlayerAnimationController : MonoBehaviour
             if (IsFullBodyActionActive) FinishAction(false);
             return;
         }
+        bool armed = weaponHoldController && weaponHoldController.CurrentWeapon;
+        if (armed != GetDesiredBool(PlayerAnimatorIds.HasRangedWeapon)) OnRangedChanged(armed);
         if (player != null && player.isActiveAndEnabled && !player.IsGameplayMovementLocked && !IsFullBodyActionActive)
         {
+            if (meleeController && meleeController.IsPunching) SetFloat(PunchPhase, meleeController.PunchPhase);
             SetFloat(PlayerAnimatorIds.VerticalVelocity, player.GetAnimationVerticalVelocity());
             SetFloat(PlayerAnimatorIds.RunSpeed, player.AnimationRunSpeedMultiplier);
             // The walk and run clips share a contact phase. Reverse the cycle for
@@ -318,7 +313,7 @@ public sealed class PlayerAnimationController : MonoBehaviour
         SetLayer(hurtLayer, Mathf.Clamp01(hurtTimeRemaining / HurtLayerFadeDuration));
         UpdateBreathing();
         SetLayer(ladderLayer, GetDesiredBool(PlayerAnimatorIds.OnLadder) ? 1f : 0f);
-        SetLayer(weaponActionsLayer, meleeSuppressed ? 0f : weaponActionsWeight);
+        UpdateWeaponLayer();
         SetLayer(impulseLayer, impulseWeight);
         CheckActionCompletion();
     }
@@ -358,11 +353,35 @@ public sealed class PlayerAnimationController : MonoBehaviour
         SetBool(PlayerAnimatorIds.LadderFacingRight, facingRight);
         SetFloat(PlayerAnimatorIds.Climb, 0f);
         SetLayer(ladderLayer, climbing ? 1f : 0f);
+        UpdateWeaponLayer();
     }
     private void OnLanded(float speed) => PlayImpulse(PlayerAnimationImpulse.LandImpact, Mathf.InverseLerp(landImpactLightSpeed, landImpactHeavySpeed, speed));
     private void OnAimChanged(bool value) => SetBool(PlayerAnimatorIds.Aim, value);
-    private void OnRangedChanged(bool value) => SetBool(PlayerAnimatorIds.HasRangedWeapon, value);
-    private void OnKnifeReady(bool value) => SetBool(PlayerAnimatorIds.KnifeAimReady, value);
+    private static readonly int WeaponIdle = Animator.StringToHash("WeaponActions.Player_WeaponIdle");
+
+    private void UpdateWeaponLayer()
+    {
+        // The masked override can retain the last grip even when its idle state has no clip.
+        bool active = GetDesiredBool(PlayerAnimatorIds.HasRangedWeapon) && !meleeSuppressed &&
+            !GetDesiredBool(PlayerAnimatorIds.OnLadder);
+        SetLayer(weaponActionsLayer, active ? 1f : 0f);
+    }
+
+    private void OnRangedChanged(bool value)
+    {
+        bool removed = !value && GetDesiredBool(PlayerAnimatorIds.HasRangedWeapon);
+        SetBool(PlayerAnimatorIds.HasRangedWeapon, value);
+        UpdateWeaponLayer();
+        if (!removed) return;
+
+        SetBool(PlayerAnimatorIds.Aim, false);
+        OnAutomaticFireChanged(null, false);
+        ResetTrigger(PlayerAnimatorIds.Fire);
+        if (CanWrite && animator.isInitialized && weaponActionsLayer >= 0 &&
+            animator.HasState(weaponActionsLayer, WeaponIdle))
+            animator.Play(WeaponIdle, weaponActionsLayer, 0f);
+    }
+
     private void OnShotFired(WeaponDefinition definition)
     {
         if (definition != null && definition.Mode == WeaponDefinition.FireMode.SemiAutomatic)
@@ -398,12 +417,21 @@ public sealed class PlayerAnimationController : MonoBehaviour
         if (reloadSpeedHash != 0) SetFloat(reloadSpeedHash, 1f);
         reloadTriggerHash = reloadCancelHash = reloadSpeedHash = 0;
     }
+    private static readonly int PunchPhase = Animator.StringToHash("PunchPhase");
     private void OnAttackStarted(string triggerName)
     {
-        if (!meleeSuppressed && CanWrite && weaponActionsLayer >= 0)
-            weaponActionsWeight = animator.GetLayerWeight(weaponActionsLayer);
         meleeSuppressed = true;
         SetLayer(weaponActionsLayer, 0f);
+        if (meleeController && meleeController.IsPunching)
+        {
+            meleeTriggerHash = 0;
+            SetFloat(PunchPhase, 0f);
+            SetBool(PlayerAnimatorIds.MeleeAttackActive, true);
+            int state = HashName("Base Layer." + triggerName);
+            if (CanWrite && animator.HasState(0, state))
+                animator.CrossFadeInFixedTime(state, .045f, 0, 0f);
+            return;
+        }
         meleeTriggerHash = HashName(triggerName);
         ResetTrigger(meleeTriggerHash);
         SetBool(PlayerAnimatorIds.MeleeAttackActive, true);
@@ -415,7 +443,7 @@ public sealed class PlayerAnimationController : MonoBehaviour
         meleeTriggerHash = 0;
         SetBool(PlayerAnimatorIds.MeleeAttackActive, false);
         meleeSuppressed = false;
-        SetLayer(weaponActionsLayer, weaponActionsWeight);
+        UpdateWeaponLayer();
     }
     private void OnDamageApplied(bool hit) => PlayImpulse(PlayerAnimationImpulse.MeleeImpact, hit ? meleeImpactHitWeight : meleeImpactMissWeight);
     private void OnHurtStarted()

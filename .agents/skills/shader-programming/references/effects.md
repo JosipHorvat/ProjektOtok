@@ -153,4 +153,3 @@ lookup texture indexed by the pixel's RGB instead.
 - Use appropriate precision on mobile (`mediump` for color, higher for UV/time).
 - Avoid dependent texture reads (sampling using a value read from another texture)
   on low-end GPUs where possible.
-

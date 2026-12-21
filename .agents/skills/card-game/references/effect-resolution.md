@@ -131,4 +131,3 @@ consumes values and breaks replay. Give the deck its own generator instance.
 - A deck's **cost distribution** (its "curve") determines consistency: too top-heavy and you
   can't act early; too cheap and you run out of gas. Balance card power against cost so a
   higher cost reliably buys more impact, with rarer cards bending the rule.
-

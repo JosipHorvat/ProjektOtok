@@ -466,6 +466,15 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
+        if (item.Definition is MeleeWeaponDefinition)
+        {
+            bool equip = !item.IsEquipped;
+            var change = activeInventory.TrySetEquipped(item.InstanceId, equip);
+            SetOperationStatus(change, equip ? "Melee weapon equipped on Q." : "Q now uses fists.");
+            RefreshInventoryView();
+            return;
+        }
+
         if (item.Definition.Category == ItemCategory.Weapon)
         {
             SetStatus($"{item.Definition.DisplayName} cannot be equipped because this weapon type is not available in this build.");
@@ -1246,7 +1255,11 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
                 actions.Add(new MenuActionEntry("Assign Secondary", () => AssignSelectedWeapon(PlayerItemInventory.SecondaryWeaponSlotIndex)));
             }
         }
-        else if (definition.Category == ItemCategory.Weapon && !(definition is MeleeWeaponDefinition))
+        else if (definition is MeleeWeaponDefinition)
+        {
+            actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip from Q" : "Equip on Q", ToggleSelectedEquipment));
+        }
+        else if (definition.Category == ItemCategory.Weapon)
         {
             actions.Add(new MenuActionEntry("Equip — unavailable", UseOrToggleSelectedAction, false));
         }
@@ -1967,7 +1980,7 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
         else if (definition is MeleeWeaponDefinition)
         {
-            description += "\n\nThis is the automatic melee fallback, not a ranged quick-slot weapon.";
+            description += "\n\nEquip on Q to strike with this weapon using Q or the right shoulder button. Unarmed fire uses your fists.";
         }
         else if (definition.Category == ItemCategory.Weapon && !(definition is WeaponDefinition))
         {
@@ -3014,7 +3027,7 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
             string storageStatus = meleeWeaponDefinition.CanBeStored ? "Available" : "Protected";
             string saleStatus = meleeWeaponDefinition.CanBeSold ? "Available" : "Protected";
             string discardStatus = meleeWeaponDefinition.CanBeDiscarded ? "Available" : "Protected";
-            return $"Melee fallback (not a ranged quick-slot item)\nDamage: {meleeWeaponDefinition.Damage:0.##}\nRange: {meleeWeaponDefinition.AttackRange:0.##} m\nAttack cooldown: {meleeWeaponDefinition.AttackCooldown:0.##} s\nStorage: {storageStatus}   Sale: {saleStatus}   Discard: {discardStatus}\nFootprint: {GetFootprintLabel(item)}";
+            return $"Melee (Q): {(item.IsEquipped ? "Equipped" : "Carried")}\nDamage: {meleeWeaponDefinition.Damage:0.##}\nRange: {meleeWeaponDefinition.AttackRange:0.##} m\nAttack cooldown: {meleeWeaponDefinition.AttackCooldown:0.##} s\nStorage: {storageStatus}   Sale: {saleStatus}   Discard: {discardStatus}\nFootprint: {GetFootprintLabel(item)}";
         }
 
         if (item.Definition is WeaponDefinition weaponDefinition)

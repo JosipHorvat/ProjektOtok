@@ -1,27 +1,19 @@
-using System;
 using UnityEngine;
 
-/// <summary>Resolves the carried Combat Knife or built-in backup stats and swaps between hip and hand knife sprites.</summary>
+/// <summary>Equips a carried melee weapon for Q attacks and returns it to its sheath.</summary>
 [DisallowMultipleComponent]
 public sealed class PlayerMeleeWeaponController : MonoBehaviour
 {
     public enum MeleeVisualMode
     {
         Sheathed,
-        Drawn
+        Drawn,
+        Empty
     }
 
-    private const string CombatKnifeStableItemId = "weapon.combat_knife";
     private const string PlayerAnimatorPath = "PlayerAnimator";
     private const string OffhandKnifePath = "root/pelvis/abdomen/chest/shoulder_r/arm_r/forearm_r/hand_r/CombatKnife_OffHand";
     private const string SheathedKnifePath = "root/pelvis/hip/CombatKnife_Sheath";
-    private const float BackupDamage = 5f;
-    private const float BackupAttackRange = 1f;
-    private const float BackupAttackCooldown = 0.8f;
-    private const float BackupStaggerImpact = 12f;
-    private const float BackupCriticalChance = 0.08f;
-    private const float BackupCriticalMultiplier = 1.5f;
-
     [Header("Visuals")]
     [SerializeField] private SpriteRenderer offhandKnifeRenderer;
     [SerializeField] private SpriteRenderer sheathedKnifeRenderer;
@@ -30,30 +22,8 @@ public sealed class PlayerMeleeWeaponController : MonoBehaviour
     private PlayerMeleeAttackController attackController;
     private Transform playerAnimatorTransform;
     private bool attackVisualActive;
-    private bool readyVisualActive;
-
-    /// <summary>Shows the knife guard independently of commitment; an active Q stab retains its original draw schedule.</summary>
-    public void SetReadyVisualActive(bool active)
-    {
-        readyVisualActive = active;
-        RefreshVisuals();
-    }
-
-    /// <summary>Gets the currently carried Combat Knife definition, or null when the strong knife is stored or absent.</summary>
-    public MeleeWeaponDefinition CarriedCombatKnifeDefinition => FindCarriedCombatKnifeDefinition();
-
-    /// <summary>Gets the visual mode selected by the current committed attack state.</summary>
+    public MeleeWeaponDefinition EquippedWeapon { get; private set; }
     public MeleeVisualMode VisualMode { get; private set; }
-
-    /// <summary>Gets whether the built-in backup knife supplies the active melee statistics.</summary>
-    public bool IsUsingBackupKnife => CarriedCombatKnifeDefinition == null;
-
-    private void Awake()
-    {
-        attackVisualActive = false;
-        ResolveReferences();
-        RefreshVisuals();
-    }
 
     private void OnEnable()
     {
@@ -64,7 +34,7 @@ public sealed class PlayerMeleeWeaponController : MonoBehaviour
             playerItemInventory.Changed += HandleInventoryChanged;
         }
 
-        RefreshVisuals();
+        HandleInventoryChanged(playerItemInventory);
     }
 
     private void OnDisable()
@@ -75,48 +45,9 @@ public sealed class PlayerMeleeWeaponController : MonoBehaviour
         }
 
         attackController?.CancelMeleeAttack();
-        readyVisualActive = false;
+        EquippedWeapon = null;
         attackVisualActive = false;
         RefreshVisuals();
-    }
-
-    private void LateUpdate()
-    {
-        RefreshVisuals();
-    }
-
-    /// <summary>Returns the active carried knife definition, or false when backup stats are active.</summary>
-    public bool TryGetActiveDefinition(out MeleeWeaponDefinition definition)
-    {
-        definition = FindCarriedCombatKnifeDefinition();
-        return definition != null;
-    }
-
-    /// <summary>Gets the damage, reach, cooldown, and poise impact from the carried knife or built-in backup.</summary>
-    public void GetActiveStats(out float damage, out float attackRange, out float attackCooldown, out float staggerImpact)
-    {
-        MeleeWeaponDefinition definition = FindCarriedCombatKnifeDefinition();
-        if (definition != null)
-        {
-            damage = definition.Damage;
-            attackRange = definition.AttackRange;
-            attackCooldown = definition.AttackCooldown;
-            staggerImpact = definition.StaggerImpact;
-            return;
-        }
-
-        damage = BackupDamage;
-        attackRange = BackupAttackRange;
-        attackCooldown = BackupAttackCooldown;
-        staggerImpact = BackupStaggerImpact;
-    }
-
-    /// <summary>Gets the critical-hit chance and multiplier from the active knife or built-in backup.</summary>
-    public void GetActiveCriticalStats(out float criticalChance, out float criticalMultiplier)
-    {
-        MeleeWeaponDefinition definition = FindCarriedCombatKnifeDefinition();
-        criticalChance = definition != null ? definition.CriticalChance : BackupCriticalChance;
-        criticalMultiplier = definition != null ? definition.CriticalMultiplier : BackupCriticalMultiplier;
     }
 
     /// <summary>Shows the hand knife only during the committed attack's draw-to-resheath interval; otherwise shows the hip knife.</summary>
@@ -167,40 +98,28 @@ public sealed class PlayerMeleeWeaponController : MonoBehaviour
         }
     }
 
-    private MeleeWeaponDefinition FindCarriedCombatKnifeDefinition()
+    private void HandleInventoryChanged(PlayerItemInventory inventory)
     {
-        ResolveReferences();
-        ItemInventory inventory = playerItemInventory != null ? playerItemInventory.Inventory : null;
-        if (inventory == null)
+        EquippedWeapon = null;
+        if (inventory && inventory.Inventory != null)
         {
-            return null;
-        }
-
-        for (int index = 0; index < inventory.Items.Count; index++)
-        {
-            ItemInstance item = inventory.Items[index];
-            if (item != null && item.Definition is MeleeWeaponDefinition meleeDefinition &&
-                string.Equals(meleeDefinition.StableItemId, CombatKnifeStableItemId, StringComparison.Ordinal))
+            foreach (var item in inventory.Inventory.Items)
             {
-                return meleeDefinition;
+                if (item != null && item.IsEquipped && item.Definition is MeleeWeaponDefinition melee)
+                {
+                    EquippedWeapon = melee;
+                    break;
+                }
             }
         }
-
-        return null;
-    }
-
-    private void HandleInventoryChanged(PlayerItemInventory changedInventory)
-    {
         RefreshVisuals();
     }
 
     private void RefreshVisuals()
     {
-        ResolveReferences();
-        bool committed = attackController != null && attackController.IsAttackCommitted;
-        bool isKnifeDrawn = isActiveAndEnabled &&
-            (committed ? attackVisualActive : readyVisualActive);
-        VisualMode = isKnifeDrawn ? MeleeVisualMode.Drawn : MeleeVisualMode.Sheathed;
+        bool isKnifeDrawn = isActiveAndEnabled && EquippedWeapon && attackVisualActive;
+        VisualMode = !EquippedWeapon ? MeleeVisualMode.Empty :
+            isKnifeDrawn ? MeleeVisualMode.Drawn : MeleeVisualMode.Sheathed;
         if (offhandKnifeRenderer != null)
         {
             offhandKnifeRenderer.enabled = isKnifeDrawn;
@@ -208,7 +127,7 @@ public sealed class PlayerMeleeWeaponController : MonoBehaviour
 
         if (sheathedKnifeRenderer != null)
         {
-            sheathedKnifeRenderer.enabled = !isKnifeDrawn;
+            sheathedKnifeRenderer.enabled = EquippedWeapon && !isKnifeDrawn;
         }
     }
 }

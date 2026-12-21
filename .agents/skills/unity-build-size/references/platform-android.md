@@ -78,4 +78,3 @@ bundletool install-apks --apks=MyGame.apks
 
 For an APK, `adb install -r MyGame.apk`. Look at the textures you recompressed on a real device,
 at the distance players see them.
-

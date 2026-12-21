@@ -130,4 +130,3 @@ Last verified: 2026-11-11.
   (https://docs.godotengine.org/en/4.7/classes/class_astargrid2d.html).
 - Godot 4.7 `NavigationAgent2D`: `avoidance_enabled`, `velocity`, `velocity_computed`
   (https://docs.godotengine.org/en/4.7/classes/class_navigationagent2d.html).
-

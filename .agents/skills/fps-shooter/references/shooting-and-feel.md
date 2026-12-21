@@ -128,4 +128,3 @@ shrinking amount), and telegraph heavy attacks with a wind-up sound or flash, so
 learns where damage comes from instead of dying to a sudden perfect burst.
 Implement the tree/FSM with `game-ai` and the engine's navigation (`unity-navmesh`,
 `unreal-behavior-trees`, Godot navigation).
-

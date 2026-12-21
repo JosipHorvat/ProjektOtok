@@ -40,7 +40,18 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
     }
 
     private void OnShot(WeaponDefinition weapon) => impactLean = Mathf.Min(2f, Mathf.Max(0f, impactLean) + 1.4f);
-    private void OnStrike(bool hit) => impactLean = hit ? -3.5f : -1.5f;
+    private float punchContact = float.NegativeInfinity;
+
+    private void OnStrike(bool hit)
+    {
+        if (melee && melee.IsPunching)
+        {
+            punchContact = hit ? Time.time : float.NegativeInfinity;
+            return;
+        }
+
+        impactLean = hit ? -3.5f : -1.5f;
+    }
 
     private void OnLanded(float speed)
     {
@@ -108,7 +119,7 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
                 Mathf.InverseLerp(-9f, 12f, player.rb.linearVelocity.y));
         currentTilt = Mathf.SmoothDampAngle(currentTilt, targetTilt, ref tiltVelocity, tiltSmoothTime);
         // Animator has evaluated; tilt before weapon targets (-20), foot placement (-15),
-        // knife aim (-15), and IKManager2D (-10), so no solved foot is shifted afterward.
+        // and IKManager2D (-10), so no solved foot is shifted afterward.
         authoredLocalRotation = transform.localRotation;
         float angle = currentTilt + impactLean;
         float sinceLanding = Time.time - landingTime;
@@ -124,13 +135,23 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
         poseScale = transform.localScale;
         Vector3 pivot = Vector3.zero;
         Vector3 offset = Vector3.zero;
-        if (melee != null && melee.IsAimedSlashCommitted && player.HasGroundContact)
+        if (melee != null && melee.IsPunching && player.HasGroundContact)
         {
-            float phase = melee.SlashPhase;
+            float phase = melee.AttackPhase;
             float brace = Mathf.SmoothStep(0f, 1f, (phase + 1f) / 0.55f);
             float drive = Mathf.SmoothStep(0f, 1f, (phase + 0.4f) / 0.52f);
             float release = Mathf.SmoothStep(1f, 0f, (phase - 0.22f) / 0.78f);
-            angle += (2f * brace - 5f * drive) * release;
+            float power = melee.PunchNumber == 3 ? 1.3f : melee.PunchNumber == 2 ? 1.12f : 1f;
+            angle += power * (3.2f * brace - 6.2f * drive) * release;
+
+            // Check the forward motion on contact, then recoil while the arm is still extended.
+            float contact = Time.time - punchContact;
+            if (contact < .18f)
+            {
+                float recoil = Mathf.SmoothStep(0f, 1f, (contact - .038f) / .043f)
+                    * (1f - Mathf.SmoothStep(0f, 1f, (contact - .081f) / .099f));
+                angle += power * (6f * recoil - 3.2f * Mathf.Exp(-35f * contact));
+            }
         }
         if (stride
             && gaitAnimator != null && gaitAnimator.isActiveAndEnabled && gaitAnimator.runtimeAnimatorController != null)
@@ -200,7 +221,7 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
     private void OnDisable()
     {
         if (player != null) player.Landed -= OnLanded;
-        landingTime = float.NegativeInfinity;
+        punchContact = landingTime = float.NegativeInfinity;
         if (fire != null) fire.ShotFired -= OnShot;
         if (melee != null) melee.DamageApplied -= OnStrike;
         impactLean = previousVelocity = weightShift = 0f;

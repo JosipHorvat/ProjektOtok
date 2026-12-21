@@ -24,8 +24,6 @@ public static class PlayerAnimatorIds
     public const string MeleeAttackActiveName = "Player_MeleeAttackActive";
     public const string HasRangedWeaponName = "Player_HasRangedWeapon";
     public const string LocomotionSpeedName = "Player_LocomotionSpeed";
-    public const string KnifeAimReadyName = "Player_KnifeAimReady";
-    public const string KnifeAimSlashName = "Player_KnifeAimSlash";
     public const string WalkPlaybackSpeedName = "Player_WalkPlaybackSpeed";
     public const string HurtName = "Player_Hurt";
     public const string BreathSpeedName = "Player_BreathSpeed";
@@ -52,8 +50,6 @@ public static class PlayerAnimatorIds
     public static readonly int MeleeAttackActive = Animator.StringToHash(MeleeAttackActiveName);
     public static readonly int HasRangedWeapon = Animator.StringToHash(HasRangedWeaponName);
     public static readonly int LocomotionSpeed = Animator.StringToHash(LocomotionSpeedName);
-    public static readonly int KnifeAimReady = Animator.StringToHash(KnifeAimReadyName);
-    public static readonly int KnifeAimSlash = Animator.StringToHash(KnifeAimSlashName);
     public static readonly int WalkPlaybackSpeed = Animator.StringToHash(WalkPlaybackSpeedName);
     public static readonly int Hurt = Animator.StringToHash(HurtName);
     public static readonly int BreathSpeed = Animator.StringToHash(BreathSpeedName);

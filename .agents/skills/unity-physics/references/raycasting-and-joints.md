@@ -1,4 +1,4 @@
-# Raycasting variants & joints (Unity 6.3 LTS PhysX)
+# Raycasting variants & joints (Unity 6.7 and 6.3 LTS PhysX)
 
 Depth for `unity-physics`. All types are in `UnityEngine`. Verified against
 `ScriptReference/Physics` and the joint component pages.
@@ -80,4 +80,3 @@ private void OnJointBreak(float breakForce) => Debug.Log($"Joint broke at {break
   set up the bodies in their rest pose before adding the joint.
 - Very stiff joints + high mass ratios are unstable; increase `Default Solver Iterations`
   (Project Settings → Physics) before fighting it with bigger forces.
-

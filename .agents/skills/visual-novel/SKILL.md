@@ -135,4 +135,3 @@ Last verified: 2026-11-30.
   https://github.com/YarnSpinnerTool/YarnSpinner-Unity/releases/tag/v3.3.2);
   `DialogueRunner.Dialogue.CurrentNode` (refs §4) still exists in it.
 - Reading speed and words-per-hour figures are rough design estimates.
-

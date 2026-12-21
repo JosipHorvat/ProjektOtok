@@ -68,4 +68,3 @@ moment it is allowed.
   so a press between physics ticks is not lost. Godot's `is_action_just_pressed` still returns
   true for a press that was released again quickly, so a fast tap is not dropped.
 - Load saved bindings at startup before the first gameplay frame.
-

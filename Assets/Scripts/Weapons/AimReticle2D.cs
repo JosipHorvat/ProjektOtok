@@ -40,6 +40,7 @@ public sealed class AimReticle2D : MonoBehaviour
     [SerializeField]
     private int spreadConeSortingOrder = 20;
 
+    private SpriteRenderer[] markers;
     private Vector3 baseLocalScale;
     private Vector2 lastGamepadAimDirection = Vector2.right;
     private LineRenderer spreadConeRenderer;
@@ -47,6 +48,7 @@ public sealed class AimReticle2D : MonoBehaviour
 
     private void Awake()
     {
+        markers = GetComponentsInChildren<SpriteRenderer>(true);
         baseLocalScale = transform.localScale;
 
         if (inputReader == null)
@@ -74,8 +76,13 @@ public sealed class AimReticle2D : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (inputReader == null || aimCamera == null)
+        bool visible = inputReader && inputReader.HasRangedWeapon && !inputReader.IsMeleeAttackCommitted &&
+            weaponHoldController && weaponHoldController.CurrentWeapon && aimCamera;
+        foreach (var marker in markers)
+            if (marker && marker.forceRenderingOff == visible) marker.forceRenderingOff = !visible;
+        if (!visible)
         {
+            if (spreadConeRenderer) spreadConeRenderer.enabled = false;
             return;
         }
 

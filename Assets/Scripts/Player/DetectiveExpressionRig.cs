@@ -16,6 +16,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
     public DetectiveCutoutRig body;
     private Rigidbody2D movement;
     private Player player;
+    private PlayerMeleeAttackController melee;
     private Transform grip;
     private float blinkClock;
     private float nextBlink = 2.4f;
@@ -27,6 +28,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
     {
         movement = GetComponent<Rigidbody2D>();
         player = GetComponentInParent<Player>();
+        melee = GetComponentInParent<PlayerMeleeAttackController>();
         if (mainHandLayers == null || mainHandLayers.Length < 3 || !mainHandLayers[2])
             return;
         grip = mainHandLayers[2].transform;
@@ -74,7 +76,9 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         }
         HandPose nearPose = held ? HandPose.Grip : HandPose.Open;
         HandPose farPose = support ? HandPose.Support : HandPose.Open;
-        if (player && player.IsOnLadder && player.ActiveLadder)
+        if (melee && melee.IsPunching)
+            nearPose = farPose = HandPose.Fist;
+        else if (player && player.IsOnLadder && player.ActiveLadder)
         {
             // Each hand releases for the first ten frames of its 24-frame cycle.
             float phase = player.LadderCyclePhase;

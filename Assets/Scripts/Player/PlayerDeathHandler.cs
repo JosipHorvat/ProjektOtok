@@ -15,7 +15,6 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
     private PlayerMeleeAttackController meleeAttackController;
     private WeaponFireController weaponFireController;
     private PlayerReloadController[] reloadControllers;
-    private PlayerKnifeAimController knifeAimController;
     private Rigidbody2D rootBody;
     private Collider2D rootMovementCollider;
     private PlayerRagdoll2D ragdoll;
@@ -88,11 +87,6 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
         if (reloadControllers == null || reloadControllers.Length == 0)
         {
             reloadControllers = GetComponentsInChildren<PlayerReloadController>(true);
-        }
-
-        if (knifeAimController == null)
-        {
-            knifeAimController = GetComponent<PlayerKnifeAimController>();
         }
 
         if (rootBody == null)
@@ -252,11 +246,6 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
                     reloadControllers[index].enabled = false;
                 }
             }
-        }
-
-        if (knifeAimController != null)
-        {
-            knifeAimController.enabled = false;
         }
 
         if (rootBody != null)

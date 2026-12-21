@@ -109,4 +109,3 @@ Editing a line that a save points at is the usual way old saves break; give line
 Keep every player-facing string in data keyed by id (not inline in code/branch logic), so a
 translation is a swap of the string table. Allow text expansion (some languages are longer) in
 the text box layout, and avoid baking text into images where possible.
-

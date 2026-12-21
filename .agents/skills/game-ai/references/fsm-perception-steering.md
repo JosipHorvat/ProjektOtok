@@ -176,4 +176,3 @@ func arrive(pos: Vector2, vel: Vector2, target: Vector2, max_speed: float, slow_
 
 Call it as `steer(pos, vel, [avoid, separate, arrive_to_waypoint], max_force)`. Separation reads
 only neighbors from a spatial hash (cells about the neighbor radius, often 2× the agent radius).
-

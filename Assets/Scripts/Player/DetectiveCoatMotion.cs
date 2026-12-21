@@ -89,8 +89,12 @@ public sealed class DetectiveCoatMotion : MonoBehaviour
         }
         else if (climbing)
         {
-            trail = -6f - Mathf.Abs(travel.y) * 2f;
-            ripple = .45f * Mathf.Sin(player.LadderCyclePhase * Mathf.PI * 2f);
+            float effort = Mathf.Clamp01(Mathf.Abs(travel.y) / 1.5f);
+            float cycle = player.LadderCyclePhase * Mathf.PI * 2f;
+            float pull = Mathf.Sin(2f * cycle - .6f);
+            trail = -5f - effort * ((travel.y < 0f ? 10f : 5f) + 3f * pull);
+            ripple = effort * .95f * Mathf.Sin(cycle);
+            sway *= 1f - effort;
         }
         float flare = Mathf.Min(airborneLift, 64f + trail);
         float landing = down || climbing ? 0f : Mathf.Max(0f, previousFallSpeed - Mathf.Max(0f, -travel.y));

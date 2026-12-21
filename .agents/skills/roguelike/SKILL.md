@@ -121,4 +121,3 @@ Last verified: 2026-11-30.
   `tcod.map.compute_fov(..., algorithm=...)` (https://python-tcod.readthedocs.io/en/latest/tcod/map.html).
 - Berlin Interpretation: https://www.roguebasin.com/index.php/Berlin_Interpretation (2008).
 - Symmetric shadowcasting: Albert Ford, 2020, https://www.albertford.com/shadowcasting/.
-

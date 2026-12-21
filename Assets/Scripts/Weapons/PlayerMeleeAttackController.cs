@@ -2,34 +2,30 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Consumes melee input, commits a facing-direction stab, and applies direct 2D melee damage.</summary>
+/// <summary>Routes Q to the equipped melee weapon and unarmed fire to a three-hit punch chain.</summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(-50)]
 public sealed class PlayerMeleeAttackController : MonoBehaviour
 {
     private const string StandardSlashTrigger = PlayerAnimatorIds.MeleeSlashName;
-    private const string AimedSlashTrigger = PlayerAnimatorIds.KnifeAimSlashName;
-    private const float DefaultSlashImpactTime = 0.29f;
-    private const float DefaultSlashFinishTime = 0.58f;
-    private const float DefaultSweepAngle = 100f;
-    private const float DefaultSweepWidth = 0.35f;
-    private const int SweepSampleCount = 9;
+    private const float ComboWindow = .32f;
+    private const float FinisherRecovery = .22f;
+    // Impact times and heights follow the wrist at full extension in each clip.
+    private static readonly (string State, float Impact, float Duration, float Damage,
+        float Stagger, float Reach, float Height, float HitHold)[] Punches =
+    {
+        ("Player_Punch1", .14f, .38f, 4f,  8f, 1.23f, .36f, .052f),
+        ("Player_Punch2", .16f, .43f, 5f,  8f, 1.38f, .46f, .068f),
+        ("Player_Punch3", .21f, .55f, 8f, 22f, 1.35f, .54f, .095f)
+    };
+    private int punchIndex;
+    private float comboExpires;
+    private bool bufferedPunch;
+    private MeleeWeaponDefinition equippedMelee;
 
-    [Header("Aimed knife slash")]
-    [Tooltip("Duration of the aimed slash clip in seconds.")]
-    [SerializeField, Min(MinimumAttackDuration)] private float aimedSlashDuration = DefaultAttackDuration;
-    [Tooltip("Damage fallback time in seconds; match the authored damage event.")]
-    [SerializeField, Min(0f)] private float aimedSlashImpactTime = DefaultSlashImpactTime;
-    [Tooltip("Commitment ends at this recovery time; match the finish event.")]
-    [SerializeField, Min(0f)] private float aimedSlashFinishTime = DefaultSlashFinishTime;
-    [Tooltip("Angular span of the cutting arc centered on the captured direction.")]
-    [SerializeField, Range(1f, 180f)] private float aimedSlashSweepAngle = DefaultSweepAngle;
-    [Tooltip("Thickness of the swept blade volume in world units; reach comes from melee stats.")]
-    [SerializeField, Min(0.01f)] private float aimedSlashSweepWidth = DefaultSweepWidth;
-    private bool isAimedSlash;
+    public bool IsPunching => isAttackCommitted && !equippedMelee;
+    public int PunchNumber => IsPunching ? punchIndex : 0;
 
-    /// <summary>True only during a committed directional aimed slash, not a Q stab.</summary>
-    public bool IsAimedSlashCommitted => isAttackCommitted && isAimedSlash;
     /// <summary>Raised after committing the attack with its selected animation trigger.</summary>
     public event Action<string> AttackAnimationStarted;
 
@@ -45,10 +41,8 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private const float MinimumAttackDuration = 0.1f;
     private const float MinimumImpactNormalizedTime = 0.05f;
     private const float MaximumImpactNormalizedTime = 0.9f;
-    private const float MinimumFacingDirectionMagnitude = 0.01f;
     private const float MinimumHitboxHeight = 0.3f;
     private const float AttackOriginVerticalOffsetScale = 0.2f;
-    private const float AttackTimeoutGrace = 0.15f;
     private const float DefaultAttackDuration = 0.6f;
     private const float DefaultImpactNormalizedTime = 0.48f;
     private const float AttackHeightScale = 0.6f;
@@ -72,15 +66,21 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private float activeCriticalMultiplier = 1f;
     private float activeStaggerImpact;
     private float activeAttackRange;
-    private float activeAttackCooldown;
     private float impactTime;
     private float attackStartTime;
-    private float recoveryEndTime;
+    private float hitHold;
+    private bool dealtDamage;
+    public Vector2 ContactPoint { get; private set; }
+
+    // Only the punching pose pauses on contact. Continue sampling input throughout.
+    private float PoseTime => Time.time < impactTime ? Time.time : Mathf.Max(impactTime, Time.time - hitHold);
+    public float PunchPhase => IsPunching
+        ? Mathf.InverseLerp(attackStartTime, attackEndTime - hitHold, PoseTime) : 0f;
 
     // Signed phase: -1 starts the wind-up, zero is the damage sweep, +1 ends recovery.
-    public float SlashPhase => Time.time < impactTime
+    public float AttackPhase => Time.time < impactTime
         ? Mathf.InverseLerp(attackStartTime, impactTime, Time.time) - 1f
-        : Mathf.InverseLerp(impactTime, recoveryEndTime, Time.time);
+        : Mathf.InverseLerp(impactTime, attackEndTime - hitHold, PoseTime);
     private float knifeDrawTime;
     private float knifeResheathTime;
     private float attackEndTime;
@@ -90,18 +90,13 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private bool hasAppliedDamage;
     private bool hasDrawnKnife;
     private bool hasResheathedKnife;
-    private string activeSlashTrigger = StandardSlashTrigger;
+    private string activeAnimation = StandardSlashTrigger;
 
     /// <summary>Returns whether a committed melee slash is currently controlling the player.</summary>
     public bool IsAttackCommitted => isAttackCommitted;
 
     /// <summary>Returns the world-space facing direction selected for the current stab.</summary>
     public Vector2 AttackDirection => attackDirection;
-
-    private void Awake()
-    {
-        ResolveReferences();
-    }
 
     private void OnEnable()
     {
@@ -110,7 +105,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
     private void OnDisable()
     {
-        CompleteAttack();
+        CancelMeleeAttack();
     }
 
     private void Update()
@@ -123,14 +118,14 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 return;
             }
 
-            if (Time.time >= knifeResheathTime)
+            if (IsPunching)
             {
-                SheatheMeleeKnife();
+                if (punchIndex < Punches.Length && Time.time >= impactTime - .06f &&
+                    inputReader.PunchFollowUpPressed(!meleeWeaponController.EquippedWeapon))
+                    bufferedPunch = true;
             }
-            else if (Time.time >= knifeDrawTime)
-            {
-                DrawMeleeKnife();
-            }
+            else if (Time.time >= knifeResheathTime) SheatheMeleeKnife();
+            else if (Time.time >= knifeDrawTime) DrawMeleeKnife();
 
             if (!hasAppliedDamage && Time.time >= impactTime)
             {
@@ -139,28 +134,25 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
             if (Time.time >= attackEndTime)
             {
+                bool chain = IsPunching && bufferedPunch;
                 CompleteAttack();
+                if (chain) TryBeginAttackInternal(null);
             }
 
             return;
         }
 
-        if (inputReader == null || !inputReader.MeleeAttackPressedThisFrame)
-        {
-            return;
-        }
-
-        MeleeAttackInputSource inputSource = inputReader.MeleeAttackSourceThisFrame;
-        if (inputSource != MeleeAttackInputSource.None)
-        {
-            TryBeginAttack(inputSource);
-        }
+        if (!inputReader) return;
+        if (inputReader.MeleeAttackPressedThisFrame)
+            TryBeginAttack(inputReader.MeleeAttackSourceThisFrame);
+        else if (inputReader.FireThrowPressedThisFrame && weaponHoldController && !weaponHoldController.CurrentWeapon)
+            TryBeginAttackInternal(null);
     }
 
     /// <summary>Draws the hand knife at the authored draw frame; ignored after resheathing or outside an active attack.</summary>
     public void DrawMeleeKnife()
     {
-        if (!isAttackCommitted || hasDrawnKnife || hasResheathedKnife || Time.time >= knifeResheathTime)
+        if (!isAttackCommitted || !equippedMelee || hasDrawnKnife || hasResheathedKnife || Time.time >= knifeResheathTime)
         {
             return;
         }
@@ -178,7 +170,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     /// <summary>Hides the hand knife at the authored resheath frame and prevents later draw events or fallbacks from showing it again.</summary>
     public void SheatheMeleeKnife()
     {
-        if (!isAttackCommitted || isAimedSlash)
+        if (!isAttackCommitted || !equippedMelee)
         {
             return;
         }
@@ -190,20 +182,23 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     /// <summary>Cancels the committed stab, restores the gun and weapon animation layer, and hides the hand knife without applying pending damage.</summary>
     public void CancelMeleeAttack()
     {
+        bufferedPunch = false;
+        punchIndex = 0;
+        comboExpires = 0f;
         CompleteAttack();
     }
 
     /// <summary>Animation event positioned at the stab's impact frame.</summary>
     public void AnimationEvent_ApplyMeleeDamage()
     {
-        if (isAimedSlash && Time.time < impactTime) return;
+        if (IsPunching) return;
         ApplyMeleeDamage();
     }
 
     /// <summary>Animation event called after the committed recovery portion of the stab.</summary>
     public void AnimationEvent_MeleeAttackFinished()
     {
-        if (isAimedSlash && Time.time < attackEndTime) return;
+        if (IsPunching) return;
         CompleteAttack();
     }
 
@@ -211,25 +206,14 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     public bool TryBeginAttack(MeleeAttackInputSource inputSource)
     {
         if (inputSource == MeleeAttackInputSource.None) return false;
-        return TryBeginAttackInternal(false, Vector2.zero);
-    }
-
-    /// <summary>Commits a no-gun sweeping slash using a world direction captured before combat input is masked.</summary>
-    public bool TryBeginAimedSlash(Vector2 direction)
-    {
-        if (float.IsNaN(direction.x) || float.IsNaN(direction.y) ||
-            float.IsInfinity(direction.x) || float.IsInfinity(direction.y) ||
-            direction.sqrMagnitude < MinimumFacingDirectionMagnitude) return false;
-        return TryBeginAttackInternal(true, direction.normalized);
-    }
-
-    private bool TryBeginAttackInternal(bool aimedSlash, Vector2 direction)
-    {
         ResolveReferences();
-        if (aimedSlash && (weaponHoldController == null || weaponHoldController.CurrentWeapon != null ||
-            inputReader == null || !inputReader.FocusAimHeld)) return false;
+        return TryBeginAttackInternal(meleeWeaponController ? meleeWeaponController.EquippedWeapon : null);
+    }
+
+    private bool TryBeginAttackInternal(MeleeWeaponDefinition weapon)
+    {
         if (!isActiveAndEnabled || isAttackCommitted || isCompletingAttack ||
-            player == null || !player.isActiveAndEnabled || inputReader == null || !inputReader.isActiveAndEnabled ||
+            player == null || !player.isActiveAndEnabled || player.IsGameplayMovementLocked || inputReader == null || !inputReader.isActiveAndEnabled ||
             meleeWeaponController == null || !meleeWeaponController.isActiveAndEnabled ||
             weaponHoldController != null && !weaponHoldController.isActiveAndEnabled ||
             inputReader.IsMeleeAttackCommitted ||
@@ -242,33 +226,44 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             return false;
         }
 
-        meleeWeaponController.GetActiveStats(out activeDamage, out activeAttackRange, out activeAttackCooldown, out activeStaggerImpact);
-        meleeWeaponController.GetActiveCriticalStats(out activeCriticalChance, out activeCriticalMultiplier);
-        activeAttackRange = Mathf.Max(MinimumAttackRange, activeAttackRange);
-        activeAttackCooldown = Mathf.Max(MinimumAttackCooldown, activeAttackCooldown);
-        activeSlashTrigger = StandardSlashTrigger;
-        if (meleeWeaponController.TryGetActiveDefinition(out MeleeWeaponDefinition activeDefinition) &&
-            !string.IsNullOrWhiteSpace(activeDefinition.AttackAnimationTrigger))
-        {
-            activeSlashTrigger = activeDefinition.AttackAnimationTrigger;
-        }
-
-        isAimedSlash = aimedSlash;
-        if (aimedSlash) activeSlashTrigger = AimedSlashTrigger;
-        attackDirection = aimedSlash ? direction : new Vector2(player.facingDir, 0f);
-        if (Mathf.Abs(attackDirection.x) > MinimumFacingDirectionMagnitude)
-        {
-            player.SetFacingDirection(attackDirection.x > 0f ? 1 : -1);
-        }
-
-        float duration = Mathf.Max(MinimumAttackDuration, aimedSlash ? aimedSlashDuration : committedAttackDuration);
+        equippedMelee = weapon;
+        bufferedPunch = false;
+        attackDirection = new Vector2(player.facingDir, 0f);
         attackStartTime = Time.time;
-        recoveryEndTime = attackStartTime + (aimedSlash ? Mathf.Clamp(aimedSlashFinishTime, aimedSlashImpactTime, duration) : duration);
-        impactTime = Time.time + (aimedSlash ? Mathf.Clamp(aimedSlashImpactTime, 0f, duration) : duration * Mathf.Clamp01(impactNormalizedTime));
-        knifeDrawTime = aimedSlash ? Time.time : Time.time + duration * KnifeDrawNormalizedTime;
-        knifeResheathTime = aimedSlash ? float.PositiveInfinity : Time.time + duration * KnifeResheathNormalizedTime;
-        attackEndTime = Time.time + (aimedSlash ? Mathf.Clamp(aimedSlashFinishTime, aimedSlashImpactTime, duration) : duration + AttackTimeoutGrace);
-        nextAttackTime = Time.time + activeAttackCooldown;
+        hitHold = 0f;
+        dealtDamage = false;
+        if (weapon)
+        {
+            punchIndex = 0;
+            activeDamage = weapon.Damage;
+            activeStaggerImpact = weapon.StaggerImpact;
+            activeCriticalChance = weapon.CriticalChance;
+            activeCriticalMultiplier = weapon.CriticalMultiplier;
+            activeAttackRange = Mathf.Max(MinimumAttackRange, weapon.AttackRange);
+            activeAnimation = string.IsNullOrWhiteSpace(weapon.AttackAnimationTrigger)
+                ? StandardSlashTrigger : weapon.AttackAnimationTrigger;
+            float duration = Mathf.Max(MinimumAttackDuration, committedAttackDuration);
+            attackEndTime = attackStartTime + duration;
+            impactTime = attackStartTime + duration * Mathf.Clamp01(impactNormalizedTime);
+            knifeDrawTime = attackStartTime + duration * KnifeDrawNormalizedTime;
+            knifeResheathTime = attackStartTime + duration * KnifeResheathNormalizedTime;
+            nextAttackTime = attackStartTime + Mathf.Max(MinimumAttackCooldown, weapon.AttackCooldown);
+        }
+        else
+        {
+            punchIndex = Time.time <= comboExpires && punchIndex < Punches.Length ? punchIndex + 1 : 1;
+            var punch = Punches[punchIndex - 1];
+            activeDamage = punch.Damage;
+            activeStaggerImpact = punch.Stagger;
+            activeCriticalChance = 0f;
+            activeCriticalMultiplier = 1f;
+            activeAttackRange = punch.Reach;
+            activeAnimation = punch.State;
+            impactTime = attackStartTime + punch.Impact;
+            attackEndTime = attackStartTime + punch.Duration;
+            comboExpires = attackEndTime + ComboWindow;
+            nextAttackTime = attackEndTime + (punchIndex == Punches.Length ? FinisherRecovery : 0f);
+        }
         hasAppliedDamage = false;
         hasDrawnKnife = false;
         hasResheathedKnife = false;
@@ -282,10 +277,10 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             inputReader.ConsumeJumpBuffer();
             weaponFireController?.NotifyMeleeAttackStarted();
             if (!isAttackCommitted) return false;
-            meleeWeaponController.SetAttackVisualActive(aimedSlash);
+            meleeWeaponController.SetAttackVisualActive(false);
             weaponHoldController?.SetMeleeMode(true);
             if (!isAttackCommitted) return false;
-            AttackAnimationStarted?.Invoke(activeSlashTrigger);
+            AttackAnimationStarted?.Invoke(activeAnimation);
 
             return isAttackCommitted;
         }
@@ -312,31 +307,22 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
         hasAppliedDamage = true;
         Vector2 attackOrigin = GetAttackOrigin();
-        if (isAimedSlash)
-        {
-            // Integrate the authored cutting arc at impact, not a horizontal thrust box.
-            float centerAngle = Mathf.Atan2(attackDirection.y, attackDirection.x) * Mathf.Rad2Deg;
-            for (int sample = 0; sample < SweepSampleCount; sample++)
-            {
-                float angle = centerAngle + Mathf.Lerp(-aimedSlashSweepAngle * 0.5f,
-                    aimedSlashSweepAngle * 0.5f, sample / (float)(SweepSampleCount - 1));
-                Vector2 radial = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
-                Vector2 center = attackOrigin + radial * (activeAttackRange * 0.5f);
-                ApplyDamageToColliders(Physics2D.OverlapBoxAll(center,
-                    new Vector2(activeAttackRange, aimedSlashSweepWidth), angle), center);
-            }
-            DamageApplied?.Invoke(damagedTargets.Count > 0);
-            return;
-        }
         Vector2 boxSize = new Vector2(
             activeAttackRange,
-            Mathf.Max(MinimumHitboxHeight, activeAttackRange * AttackHeightScale));
+            IsPunching ? .54f : Mathf.Max(MinimumHitboxHeight, activeAttackRange * AttackHeightScale));
         Vector2 boxCenter = attackOrigin + attackDirection * (activeAttackRange * 0.5f);
         float boxAngle = Mathf.Atan2(attackDirection.y, attackDirection.x) * Mathf.Rad2Deg;
         Collider2D[] hitColliders = Physics2D.OverlapBoxAll(boxCenter, boxSize, boxAngle);
 
         ApplyDamageToColliders(hitColliders, boxCenter);
-        DamageApplied?.Invoke(damagedTargets.Count > 0);
+        if (dealtDamage && IsPunching)
+        {
+            hitHold = Punches[punchIndex - 1].HitHold;
+            attackEndTime += hitHold;
+            comboExpires += hitHold;
+            nextAttackTime += hitHold;
+        }
+        DamageApplied?.Invoke(dealtDamage);
     }
 
     private void ApplyDamageToColliders(Collider2D[] hitColliders, Vector2 boxCenter)
@@ -375,6 +361,8 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 continue;
             }
 
+            if (!dealtDamage) ContactPoint = hitPoint;
+            dealtDamage = true;
             NotifyHitRegionDamageReceivers(hitCollider, hitData);
             if (targetHealth != null)
             {
@@ -400,7 +388,8 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         if (player != null && player.BodyCollider != null)
         {
             Bounds bounds = player.BodyCollider.bounds;
-            return new Vector2(bounds.center.x, bounds.center.y + bounds.extents.y * AttackOriginVerticalOffsetScale);
+            float height = IsPunching ? Punches[punchIndex - 1].Height : AttackOriginVerticalOffsetScale;
+            return new Vector2(bounds.center.x, bounds.center.y + bounds.extents.y * height);
         }
 
         return transform.position;
@@ -454,9 +443,10 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
     private bool ShouldCancelAttack()
     {
-        return player == null || !player.isActiveAndEnabled || player.IsOnLadder ||
+        return player == null || !player.isActiveAndEnabled || player.IsGameplayMovementLocked || player.IsOnLadder ||
             inputReader == null || !inputReader.isActiveAndEnabled || !inputReader.IsMeleeAttackCommitted ||
             meleeWeaponController == null || !meleeWeaponController.isActiveAndEnabled ||
+            (equippedMelee && equippedMelee != meleeWeaponController.EquippedWeapon) ||
             weaponHoldController != null && (!weaponHoldController.isActiveAndEnabled ||
                 weaponHoldController.CurrentWeapon != weaponAtAttackStart) ||
             reloadController != null && reloadController.IsReloading ||
@@ -487,6 +477,8 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
             meleeWeaponController?.SetAttackVisualActive(false);
             weaponAtAttackStart = null;
+            equippedMelee = null;
+            bufferedPunch = false;
             hasAppliedDamage = false;
             hasDrawnKnife = false;
             hasResheathedKnife = true;

@@ -115,4 +115,3 @@ npx @gltf-transform/cli@4 simplify model.glb model.glb --ratio 0.5 --error 0.001
 ```
 
 Check the silhouette in the scene and keep the original in version control.
-

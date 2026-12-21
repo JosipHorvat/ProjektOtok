@@ -166,4 +166,3 @@ when you need full control over the cost function.
 - For many agents heading to the same goal, compute one **flow field** (a
   Dijkstra pass from the goal outward) and have every agent follow the gradient,
   instead of running A* per agent.
-

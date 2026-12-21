@@ -56,4 +56,3 @@ A ticked box that isn't true is worse than an unticked one, because nobody check
 - **Proportionate length.** A small feature's note can be 15 lines. Leave out a section that doesn't apply; no "n/a" padding.
 - **Keep the language** of the existing docs; new docs are in English unless the user asks otherwise. In-game strings stay in the game's language.
 - **Skimmable beats complete.** Short paragraphs, bullets and tables; a diagram or table where it replaces a paragraph.
-

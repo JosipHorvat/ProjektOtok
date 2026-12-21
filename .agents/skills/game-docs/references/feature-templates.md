@@ -91,4 +91,3 @@ Covered in [<other feature>](../<slug>/testing.md): <a rule whose criterion live
 ~~~
 
 Add when it matters: **Metrics to watch** (what to measure in playtests to tune the numbers, e.g. "average multiplier at 800 m, target ×1.5–2") and **Regression risks** (features this could break, and the tests that guard them).
-

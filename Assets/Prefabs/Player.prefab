@@ -8148,7 +8148,7 @@ GameObject:
   - component: {fileID: 3283175699144081889}
   - component: {fileID: 3523034206956405256}
   - component: {fileID: 3018594120599346440}
-  - component: {fileID: 1565452580526306798}
+  - component: {fileID: 8315153754432119871}
   - component: {fileID: 7389146667427841082}
   - component: {fileID: 8681319139424286054}
   - component: {fileID: 738743177447994624}
@@ -8597,6 +8597,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMeleeWeaponController
   offhandKnifeRenderer: {fileID: 1157679725286919345}
   sheathedKnifeRenderer: {fileID: 5771105159861274165}
+--- !u!114 &8315153754432119871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6498273555214964245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99136dff86294379970ee3a3c3276355, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerPunchFeedback
+  effects: {fileID: -1888399536372355413, guid: c939d5c4566210e40a098baf71262fb3, type: 2}
+  swing: {fileID: 8300000, guid: cb7fea9464fe421f8f4adb1727e20008, type: 3}
+  impacts:
+  - {fileID: 8300000, guid: 4db44b42e1b4400c955e96f4c5cef47e, type: 3}
+  - {fileID: 8300000, guid: ae83ebe860e54f6080865e97f29187fc, type: 3}
+  - {fileID: 8300000, guid: 59221d17b77e4043ab4133732702b4aa, type: 3}
+  volume: 0.8
 --- !u!114 &3018594120599346440
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8609,28 +8628,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c9667b44a555bc47ab8a911d40a17e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMeleeAttackController
-  aimedSlashDuration: 0.48
-  aimedSlashImpactTime: 0.232
-  aimedSlashFinishTime: 0.464
-  aimedSlashSweepAngle: 100
-  aimedSlashSweepWidth: 0.35
   committedAttackDuration: 0.6
   impactNormalizedTime: 0.48
---- !u!114 &1565452580526306798
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6498273555214964245}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 64056c7b1b7f6844cad37037d190d131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerKnifeAimController
-  chest: {fileID: 5375089246396549023}
-  maximumAimAngle: 85
-  aimBlendSpeed: 540
 --- !u!114 &7389146667427841082
 MonoBehaviour:
   m_ObjectHideFlags: 0

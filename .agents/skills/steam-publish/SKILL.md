@@ -256,4 +256,3 @@ Last verified: 2026-11-30. Steam changes these; recheck the linked pages before 
   [Uploading to Steam](https://partner.steamgames.com/doc/sdk/uploading),
   [Branches](https://partner.steamgames.com/doc/store/application/branches),
   [Steam Deck and Steam Machine Compatibility Review](https://partner.steamgames.com/doc/steamhardware/compat).
-

@@ -1,4 +1,4 @@
-# MonoBehaviour lifecycle & coroutines (Unity 6.3 LTS)
+# MonoBehaviour lifecycle & coroutines (Unity 6.7 and 6.3 LTS)
 
 Depth for the `unity-csharp-scripting` skill: the full execution order and the coroutine
 patterns that don't fit in the main playbook. Verified against the Unity Manual
@@ -120,4 +120,3 @@ public class WaitForAnimationEnd : CustomYieldInstruction
   script is destroyed — but *not* when only the script component is disabled while the object
   stays active. Re-arm in `OnEnable` if needed.
 - Allocating `new WaitForSeconds(x)` every loop iteration creates garbage; cache the instance.
-

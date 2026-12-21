@@ -124,4 +124,3 @@ right events (collisions, force application).
 - Sleeping enabled with sane thresholds.
 - Collision layer/mask matrix verified in both directions.
 - Tested at low and high frame rates and under CPU load.
-

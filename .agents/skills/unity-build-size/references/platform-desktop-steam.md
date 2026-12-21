@@ -3,7 +3,7 @@
 Read this for Windows, macOS and Linux players: a zip with a size cap (game jams, itch.io
 downloads, email), the installed folder, or a Steam depot. The checker's default
 `--platform Standalone` is the right one. Checked against the Unity 6000.3 manual and the
-Steamworks docs (2026-11).
+Steamworks docs (2026-11); the Unity 6.7 runtime note against the 6.7 upgrade guide (2026-12).
 
 ## What is limited
 
@@ -48,6 +48,11 @@ and generated C++, often hundreds of MB, and should not ship
 Keep them, or archive them separately, so you can symbolicate crash reports from this build.
 On Windows, Build Profiles → Copy PDB files adds PDBs to the player; leave it off for a release.
 
+Keep the Visual C++ runtime files. From Unity 6.7 a Windows build has `vcruntime140.dll`,
+`vcruntime140_1.dll` and `msvcp140.dll` next to `UnityPlayer.dll`. Without them the game does
+not start (`VCRUNTIME140.dll was not found`), usually only on players' PCs
+([Upgrade to Unity 6.7](https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67)).
+
 ### Pattern 1: zip without the debug folders
 
 ```bash
@@ -86,4 +91,3 @@ a test build with one small change and compare its download with the previous bu
 Unzip the archive (or install the Steam build) into an empty folder on a clean machine or account,
 launch it, reach gameplay and look at the assets you shrank. A stale build folder or a leftover
 debug folder makes the size you measured wrong, so always build into an empty output folder.
-

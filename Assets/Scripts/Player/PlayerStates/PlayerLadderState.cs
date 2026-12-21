@@ -8,6 +8,9 @@ public sealed class PlayerLadderState : PlayerState
 
     private LadderClimbVolume ladder;
     private int dismountDirection;
+    private float drive;
+    private float restY;
+    private bool settling;
 
     public PlayerLadderState(Player player, PlayerStateMachine stateMachine)
         : base(player, stateMachine)
@@ -25,6 +28,8 @@ public sealed class PlayerLadderState : PlayerState
             return;
         }
 
+        drive = 0f;
+        settling = false;
         player.AlignToLadder(ladder);
         dismountDirection = -player.facingDir;
         rb.linearVelocity = Vector2.zero;
@@ -53,13 +58,16 @@ public sealed class PlayerLadderState : PlayerState
         }
 
         float climbInput = ReadClimbInput();
-        player.SetLadderClimbAnimationInput(climbInput);
-
-        if (climbInput != 0f && ladder.IsAtEndpoint(player, climbInput > 0f))
+        if (climbInput < 0f && ladder.IsAtEndpoint(player, false))
         {
             ExitAtEndpoint();
             return;
         }
+
+        // At a bare top stay supported until the player descends or jumps away.
+        if (climbInput > 0f && rb.position.y >= ladder.GetRootYLimits(player).y - .001f)
+            climbInput = 0f;
+        player.SetLadderClimbAnimationInput(climbInput);
     }
 
     /// <summary>Moves vertically along the trigger bounds and holds horizontal alignment.</summary>
@@ -74,10 +82,32 @@ public sealed class PlayerLadderState : PlayerState
         float climbInput = ReadClimbInput();
         Vector2 limits = ladder.GetRootYLimits(player);
         Vector2 currentPosition = rb.position;
-        float nextY = Mathf.Clamp(
-            currentPosition.y + climbInput * ladder.ClimbSpeed * Time.fixedDeltaTime,
-            limits.x,
-            limits.y);
+        float dt = Time.fixedDeltaTime;
+        float nextY;
+        if (climbInput == 0f)
+        {
+            // Finish the weight transfer once, without oscillating between adjacent grips.
+            if (!settling)
+            {
+                restY = ladder.GetNearestRungRootY(player);
+                settling = true;
+            }
+            drive = 0f;
+            float distance = restY - currentPosition.y;
+            nextY = Mathf.Abs(distance) < .002f ? restY :
+                currentPosition.y + distance * (1f - Mathf.Exp(-21f * dt));
+        }
+        else
+        {
+            settling = false;
+            if (drive * climbInput < 0f) drive = 0f;
+            drive = Mathf.MoveTowards(drive, climbInput, dt / .085f);
+            // Load at each hand plant, then accelerate through the pull.
+            float phase = ladder.RungPosition(player) * Mathf.PI * 2f;
+            float pull = 1f - .26f * Mathf.Cos(phase);
+            nextY = currentPosition.y + drive * ladder.ClimbSpeed * pull * dt;
+        }
+        nextY = Mathf.Clamp(nextY, limits.x, limits.y);
 
         rb.linearVelocity = Vector2.zero;
         rb.MovePosition(new Vector2(ladder.GetPlayerRootX(player, player.facingDir), nextY));

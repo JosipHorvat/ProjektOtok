@@ -82,4 +82,3 @@ top-level behavior — it is harder to debug and easy to make thrash.
 - **Assert the `Reset()` contract.** A common bug is a `Running` action (`Wait`, `Repeat`, cover
   reservation) that isn't reset on completion or when its branch is abandoned. If timed actions
   "finish instantly" after re-entry, a missing `Reset()` is the cause.
-

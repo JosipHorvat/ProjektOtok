@@ -89,4 +89,3 @@ Write more only when the user asks for it. A plan for code that doesn't exist ye
 - `$prototype-fast`: finding out whether a mechanic is fun; write its feature note once it is kept.
 - `$game-jam`: scoping under a deadline. Jam docs are the GDD page and nothing else.
 - `$level-design`: layouts, pacing and encounters for individual levels.
-

@@ -159,18 +159,6 @@ public sealed class WeaponHoldController : MonoBehaviour
 
     private bool isLadderMode;
     private bool isMeleeMode;
-    private bool isKnifeAimMode;
-
-    /// <summary>Releases firearm IK while the unarmed knife guard owns the authored upper-body pose.</summary>
-    public void SetKnifeAimMode(bool active)
-    {
-        isKnifeAimMode = active;
-        if (active && currentWeapon == null)
-        {
-            ResetAimForStow();
-            SetArmWeights(0f, 0f, true);
-        }
-    }
     private HeldWeapon stowedWeapon;
     [SerializeField, Min(.01f)] private float armReachRatio = 1f;
     private Transform weaponParentBeforeStow;
@@ -310,7 +298,6 @@ public sealed class WeaponHoldController : MonoBehaviour
     {
         meleeAttackController?.CancelMeleeAttack();
         isMeleeMode = false;
-        isKnifeAimMode = false;
         isLadderMode = false;
         UpdateWeaponStow();
         SetArmWeights(0f, 0f, true);
@@ -457,12 +444,6 @@ public sealed class WeaponHoldController : MonoBehaviour
         if (isMeleeMode || inputReader != null && inputReader.IsMeleeAttackCommitted)
         {
             SetMeleeMode(true);
-            return;
-        }
-
-        if (isKnifeAimMode && currentWeapon == null)
-        {
-            SetArmWeights(0f, 0f, true);
             return;
         }
 
@@ -796,8 +777,13 @@ public sealed class WeaponHoldController : MonoBehaviour
             return;
         }
 
+        currentWeapon.gameObject.SetActive(false);
         Destroy(currentWeapon.gameObject);
         currentWeapon = null;
+        ResetAimForStow();
+        aimMotionBlend = 0f;
+        SetArmWeights(0f, 0f, true);
+        UpdateRangedWeaponAnimatorParameter();
     }
 
     private List<ItemInstance> GetOwnedWeaponItems()

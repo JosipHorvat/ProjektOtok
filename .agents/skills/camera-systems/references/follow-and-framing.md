@@ -104,4 +104,3 @@ camera out of geometry it intersects.
 | Bounds | `limit_*` / manual clamp | `CinemachineConfiner2D/3D` |
 | Group framing | manual bounding box + zoom | `CinemachineTargetGroup` + `CinemachineGroupFraming` |
 | Addon option | `PhantomCamera` (declarative 2D/3D rigs) | built-in Cinemachine |
-

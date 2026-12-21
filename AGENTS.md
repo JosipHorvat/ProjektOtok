@@ -1,0 +1,1 @@
+For game development tasks in Otok, read `.agents/skills/router/SKILL.md` first and select the relevant installed skills. Use the Unity version in `ProjectSettings/ProjectVersion.txt` and the packages installed in this project.

@@ -117,4 +117,3 @@ Last verified: 2026-11-30.
   to true, so set it to false for leak detection.
 - Curve figures (1.15 holds, 1.25 walls) come from running the bundled checker on its `--help`
   example (the same spec the tests use), not from a shipped game.
-

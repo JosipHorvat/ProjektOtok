@@ -1,4 +1,4 @@
-# Blend trees, layers & humanoid IK (Unity 6.3 LTS)
+# Blend trees, layers & humanoid IK (Unity 6.7 and 6.3 LTS)
 
 Depth for `unity-animation`. Verified against the Unity Manual Animation section and
 `ScriptReference/Animator`.
@@ -83,4 +83,3 @@ toward 0 to release the IK smoothly.
 - An additive layer adds each clip's difference from its reference pose, which is the clip's
   first frame unless **Additive Reference Pose** is enabled in the clip's import settings.
   If that frame is not a neutral pose, the whole layer comes out offset; pick a neutral frame.
-
