@@ -142,6 +142,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             return false;
         }
 
+        Vector2 momentum = rootBody ? rootBody.linearVelocity : Vector2.zero;
         playerWasEnabled = player != null && player.enabled;
         rootBodyWasSimulated = rootBody != null && rootBody.simulated;
         rootMovementColliderWasEnabled = rootMovementCollider != null && rootMovementCollider.enabled;
@@ -165,7 +166,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             player.enabled = false;
         }
 
-        if (!ragdoll.ActivateKnockdown(hitPoint, hitDirection, impulse))
+        if (!ragdoll.ActivateKnockdown(hitPoint, hitDirection, impulse, momentum))
         {
             RestorePlayerAfterChargeKnockdown();
             return false;
@@ -221,6 +222,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             return;
         }
 
+        Vector2 momentum = rootBody && rootBody.simulated ? rootBody.linearVelocity : Vector2.zero;
         hasHandledDeath = true;
         isChargeKnockdownActive = false;
         inputReader?.SetPermanentGameplayInputLocked();
@@ -265,7 +267,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             player.enabled = false;
         }
 
-        if (ragdoll == null || !ragdoll.Activate(lastHitPoint, lastHitDirection))
+        if (ragdoll == null || !ragdoll.Activate(lastHitPoint, lastHitDirection, momentum))
         {
             if (animator != null)
             {

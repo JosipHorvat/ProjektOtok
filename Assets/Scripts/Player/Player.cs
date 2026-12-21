@@ -1031,11 +1031,16 @@ public class Player : MonoBehaviour
         float currentSurfaceVelocity = rb.linearVelocity.x /
             Mathf.Max(velocityTangent.x, MinimumTangentHorizontal);
         bool isReversing = currentSurfaceVelocity * targetSurfaceVelocity < 0f;
-        float movementRate = !hasMovementInput
-            ? groundDeceleration
-            : IsForwardRunRequested
-                ? smoothMovement * currentMoveSpeed
-                : isReversing ? groundReversalAcceleration : groundAcceleration;
+        float movementRate = IsForwardRunRequested ? smoothMovement * currentMoveSpeed : groundAcceleration;
+        if (!hasMovementInput)
+            movementRate = groundDeceleration;
+        else if (isReversing)
+        {
+            // Spend at most about 80 ms braking a full sprint. Keep aim strafing unchanged.
+            movementRate = groundReversalAcceleration;
+            if (InputReader != null && !InputReader.FocusAimHeld && stateMachine.CurrentState == moveState)
+                movementRate = Mathf.Max(movementRate, moveSpeed * runSpeedMultiplier / .08f);
+        }
         float surfaceVelocity = Mathf.MoveTowards(
             currentSurfaceVelocity,
             targetSurfaceVelocity,

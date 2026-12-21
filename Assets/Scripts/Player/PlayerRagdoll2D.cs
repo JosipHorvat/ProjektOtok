@@ -13,7 +13,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private const float DefaultMaximumDeathImpulse = 3f;
     private const float DefaultUpwardImpulseBias = 0.12f;
     private const float DefaultSettleDuration = 0.6f;
-    private const float DefaultKnockdownLaunchSpeed = 9f;
+    private const float DefaultKnockdownLaunchSpeed = 8.2f;
     private const float DefaultMaximumKnockdownLaunchSpeed = 25f;
     private const float DefaultKnockdownUpwardBias = 0.6f;
     private const float DefaultKnockdownSpinSpeed = 180f;
@@ -98,7 +98,10 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private Transform pelvisTransform;
     private Rigidbody2D pelvisBody;
     private Transform hip;
-    private Transform braceHand, freeHand, frontBoot, rearBoot;
+    private WeaponHoldController weaponHold;
+    private Transform leftHand, rightHand, frontBoot, rearBoot;
+    private Transform braceHand => armedRise ? rightHand : leftHand;
+    private Transform freeHand => armedRise ? leftHand : rightHand;
     private bool armedRise;
     private Quaternion landedUpperArm;
     private Rigidbody2D chestBody;
@@ -111,11 +114,17 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private float getUpElapsed;
     private PlayerAnimationController animationController;
     private float settleTimer;
-    private float knockdownElapsed;
     private float supportedTime;
     private readonly ContactPoint2D[] supportContacts = new ContactPoint2D[8];
     private bool falling;
     private bool torsoLanded;
+    private float fallAge;
+    private float fallFacing;
+    private bool fallingForward;
+    public bool IsFatalFall { get; private set; }
+    public bool IsBracingForImpact => isActive && !isGettingUp && (fallAge < .16f ||
+        (torsoLanded && supportedTime > 0f && supportedTime < .14f));
+    private HingeJoint2D leftShin, rightShin, leftArm, rightArm;
     private float groundHold;
     private Vector3 landedPelvis;
     private Vector2 landedFrontBoot, landedRearBoot;
@@ -186,13 +195,14 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             return;
         }
 
+        bool supported = UpdateFall();
         if (isKnockdown)
         {
-            UpdateKnockdownRecovery();
+            UpdateKnockdownRecovery(supported);
             return;
         }
 
-        if (!AreAllBodiesSettled())
+        if (!supported || !AreAllBodiesSettled())
         {
             settleTimer = 0f;
             return;
@@ -206,52 +216,57 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     }
 
     /// <summary>Enables the configured rig physics and applies a capped impulse from the lethal hit.</summary>
-    public bool Activate(Vector2 hitPoint, Vector2 hitDirection)
+    public bool Activate(Vector2 hitPoint, Vector2 hitDirection, Vector2 momentum = default)
     {
-        // A lethal hit during the rise must not finish the action and restore controls.
-        if (isGettingUp)
-        {
-            isGettingUp = false;
-            recoveryPoseApplied = false;
-            isKnockdown = false;
-            rigAnimator.enabled = false;
-            EnableRagdollPhysics();
-            ApplyImpactImpulse(hitPoint, hitDirection, deathImpulse, maximumDeathImpulse, upwardImpulseBias);
-            return true;
-        }
-        if (isActive)
-        {
-            isKnockdown = false;
-            return true;
-        }
-
         if (!isInitialized)
         {
             DisableRigDrivers();
             return false;
         }
-
+        if (IsFatalFall) return true;
+        IsFatalFall = true;
         isKnockdown = false;
-        DisableRigDrivers();
-        EnableRagdollPhysics();
-        ApplyImpactImpulse(hitPoint, hitDirection, deathImpulse, maximumDeathImpulse, upwardImpulseBias);
+        settleTimer = 0f;
+        bool inFlight = isActive && !isGettingUp;
+        if (isGettingUp)
+        {
+            isGettingUp = false;
+            recoveryPoseApplied = false;
+        }
+        if (!inFlight)
+        {
+            DisableRigDrivers();
+            EnableRagdollPhysics();
+        }
+
+        // A lethal follow-up must preserve the ongoing fall instead of relaunching the body.
+        if (inFlight && torsoLanded) return true;
+        float mass = 0f;
+        foreach (var bone in ragdollBones) mass += bone.Body.mass;
+        float impulse = Mathf.Min(deathImpulse, maximumDeathImpulse);
+        if (hitDirection.sqrMagnitude < .0001f) hitDirection = Vector2.left * Mathf.Sign(transform.right.x);
+        Vector2 axis = (hitDirection.normalized + Vector2.up * Mathf.Min(.16f, upwardImpulseBias)).normalized;
+        if (inFlight)
+        {
+            foreach (var bone in ragdollBones) bone.Body.linearVelocity += axis * (impulse / mass);
+            return true;
+        }
+        // Spread the lethal impulse across the torso and limbs instead of firing one light bone.
+        Vector2 carry = new Vector2(Mathf.Clamp(momentum.x * .58f, -5f, 5f), Mathf.Clamp(momentum.y, -16f, 4f));
+        LaunchRagdoll(hitPoint, axis, impulse / mass, carry);
         return true;
     }
 
     /// <summary>Temporarily activates the ragdoll and launches the whole body, restoring the animated rig after landing.</summary>
     /// <param name="launchSpeedOverride">Launch speed in units per second; zero or less uses the configured speed.</param>
-    public bool ActivateKnockdown(Vector2 hitPoint, Vector2 hitDirection, float launchSpeedOverride = 0f)
+    public bool ActivateKnockdown(Vector2 hitPoint, Vector2 hitDirection, float launchSpeedOverride = 0f, Vector2 momentum = default)
     {
-        if (!isInitialized || isActive || pelvisTransform == null)
+        if (!isInitialized || isActive || IsFatalFall || pelvisTransform == null)
         {
             return false;
         }
 
         isKnockdown = true;
-        knockdownElapsed = 0f;
-        supportedTime = 0f;
-        falling = false;
-        torsoLanded = false;
         settleTimer = 0f;
         knockdownRootPosition = transform.position;
         knockdownPelvisOffset = pelvisTransform.position - transform.position;
@@ -259,24 +274,30 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         EnableRagdollPhysics();
         float launchSpeed = launchSpeedOverride > 0f ? launchSpeedOverride : knockdownLaunchSpeed;
         groundHold = Mathf.Lerp(0.30f, 0.46f, Mathf.InverseLerp(9f, 25f, launchSpeed));
-        LaunchRagdoll(hitPoint, hitDirection, Mathf.Min(launchSpeed, maximumKnockdownLaunchSpeed));
+        Vector2 carry = Vector2.ClampMagnitude(momentum * .22f, 2f);
+        LaunchRagdoll(hitPoint, hitDirection, Mathf.Min(launchSpeed, maximumKnockdownLaunchSpeed), carry);
         KnockdownStarted?.Invoke(pelvisTransform);
         return true;
     }
 
-    private void LaunchRagdoll(Vector2 hitPoint, Vector2 launchDirection, float launchSpeed)
+    private void LaunchRagdoll(Vector2 hitPoint, Vector2 launchDirection, float launchSpeed, Vector2 carry)
     {
-        if (ragdollBones.Count == 0 || launchSpeed <= 0f)
+        fallFacing = Mathf.Sign(transform.right.x);
+        if (launchDirection.sqrMagnitude < .0001f) launchDirection = Vector2.left * fallFacing;
+        Vector2 direction = launchDirection.normalized;
+        if (isKnockdown)
         {
-            return;
+            // Keep a heavy horizontal shove low, even when the attacker supplies lift.
+            direction.y = Mathf.Clamp(direction.y + knockdownUpwardBias, -1f, .52f);
         }
-
-        if (launchDirection.sqrMagnitude <= Mathf.Epsilon)
+        Vector2 velocity = direction.normalized * launchSpeed + carry;
+        if (isKnockdown)
         {
-            launchDirection = Vector2.up;
+            velocity.y = Mathf.Min(velocity.y, 5.2f);
+            velocity = Vector2.ClampMagnitude(velocity, maximumKnockdownLaunchSpeed);
         }
-
-        Vector2 velocity = (launchDirection.normalized + Vector2.up * knockdownUpwardBias).normalized * launchSpeed;
+        fallingForward = velocity.x * fallFacing > 0f;
+        if ((hitPoint - pelvisBody.position).sqrMagnitude > 6.25f) hitPoint = chestBody.position;
         // Distribute the blow around the contact point. Subtract the mass-weighted
         // average below so the added recoil does not change overall launch speed.
         float mass = 0f;
@@ -300,6 +321,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         float flight = 2f * Mathf.Max(0f, velocity.y) /
             Mathf.Max(0.1f, -Physics2D.gravity.y * knockdownGravityScale);
         float angularSpeed = spin * Mathf.Min(knockdownSpinSpeed, 105f / Mathf.Max(0.1f, flight));
+        if (!isKnockdown) angularSpeed = spin * Mathf.Min(105f, launchSpeed * 92f);
         float angularSpeedRadians = angularSpeed * Mathf.Deg2Rad;
         float recoil = Mathf.Min(4.5f, launchSpeed * 0.36f);
         for (int index = 0; index < ragdollBones.Count; index++)
@@ -316,6 +338,9 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
     private void EnableRagdollPhysics()
     {
+        if (weaponHold) weaponHold.BeginFallGrip(leftHand);
+        fallAge = supportedTime = 0f;
+        torsoLanded = falling = false;
         isActive = true;
         for (int index = 0; index < ragdollBones.Count; index++)
         {
@@ -366,6 +391,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         }
 
         skeletonRoot = rigAnimator.transform;
+        weaponHold = GetComponentInChildren<WeaponHoldController>(true);
         rigPoseRoot = skeletonRoot.Find("root");
         if (rigPoseRoot == null)
         {
@@ -407,8 +433,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             if (definition.Path == "root/pelvis/hip") hip = boneTransform;
             switch (boneTransform.name)
             {
-                case "hand_l": braceHand = boneTransform; break;
-                case "hand_r": freeHand = boneTransform; break;
+                case "hand_l": leftHand = boneTransform; break;
+                case "hand_r": rightHand = boneTransform; break;
                 case "foot_01_r": frontBoot = boneTransform; break;
                 case "foot_01_l": rearBoot = boneTransform; break;
             }
@@ -461,6 +487,13 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             };
             joint.enabled = false;
 
+            switch (boneTransform.name)
+            {
+                case "calf_l": leftShin = joint; break;
+                case "calf_r": rightShin = joint; break;
+                case "arm_l": leftArm = joint; break;
+                case "arm_r": rightArm = joint; break;
+            }
             bodiesByPath.Add(definition.Path, body);
             ragdollBones.Add(new RagdollBone(definition, boneTransform, body, collider, joint));
             if (definition.Path == "root/pelvis")
@@ -561,10 +594,21 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         rigDriversToRestore.Clear();
     }
 
-    private void UpdateKnockdownRecovery()
+    private bool UpdateFall()
     {
-        knockdownElapsed += Time.fixedDeltaTime;
+        fallAge += Time.fixedDeltaTime;
         bool hasGroundContact = HasGroundContact(out Vector2 torsoNormal);
+        if (!torsoLanded && torsoNormal.sqrMagnitude == 0f && fallAge < .31f)
+        {
+            // Brief asymmetric knee buckle and protective reach. Release before impact.
+            float bend = fallFacing * (1f - Ramp(fallAge, .08f, .24f));
+            float reach = fallFacing * Ramp(fallAge, .04f, .12f) * (1f - Ramp(fallAge, .16f, .31f));
+            Flex(leftShin, -.15f * bend);
+            Flex(rightShin, -.38f * bend);
+            bool armed = weaponHold && weaponHold.HasFallGrip;
+            Flex(leftArm, reach * (armed ? .10f : fallingForward ? .48f : -.22f));
+            Flex(rightArm, reach * (armed && fallingForward ? .48f : fallingForward ? .28f : .16f));
+        }
         if (!torsoLanded && torsoNormal.sqrMagnitude > 0f)
         {
             torsoLanded = true;
@@ -578,13 +622,15 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             foreach (var bone in ragdollBones)
                 bone.Body.linearVelocity -= tangent * brake;
         }
-        if (!falling && pelvisBody.linearVelocity.y < -0.5f)
+        if (isKnockdown && !falling && pelvisBody.linearVelocity.y < -0.5f)
         {
             falling = true;
             foreach (var bone in ragdollBones)
                 bone.Body.gravityScale = knockdownGravityScale * 1.18f;
         }
         // Let the first impact breathe, then brake progressively while supported.
+        // A heel brushing the ground must not brake the entire fall.
+        hasGroundContact &= torsoLanded || fallAge > 1f;
         float previousSupport = supportedTime;
         supportedTime = hasGroundContact ? supportedTime + Time.fixedDeltaTime : 0f;
         const float settleTime = .16f;
@@ -593,12 +639,24 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             float damping = Ramp(supportedTime, .02f, settleTime);
             foreach (var bone in ragdollBones)
             {
-                bone.Body.linearDamping = 8f * damping;
+                bone.Body.linearDamping = (isKnockdown ? 8f : 5f) * damping;
                 bone.Body.angularDamping = KnockdownAngularDamping + 6f * damping;
             }
         }
+        return hasGroundContact;
+    }
+
+    private static void Flex(HingeJoint2D limb, float torque)
+    {
+        // Equal and opposite torques rotate the joint without adding net momentum.
+        limb.attachedRigidbody.AddTorque(torque);
+        limb.connectedBody.AddTorque(-torque);
+    }
+
+    private void UpdateKnockdownRecovery(bool hasGroundContact)
+    {
         // A twitching wrist or boot should not hold the player until the timeout.
-        if (knockdownElapsed >= knockdownMinimumDuration && hasGroundContact
+        if (fallAge >= knockdownMinimumDuration && hasGroundContact
             && IsReadyToRise(pelvisBody) && IsReadyToRise(chestBody))
         {
             settleTimer += Time.fixedDeltaTime;
@@ -609,7 +667,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         }
 
         if ((supportedTime >= groundHold && settleTimer >= knockdownSettleDuration)
-            || knockdownElapsed >= knockdownMaximumDuration)
+            || fallAge >= knockdownMaximumDuration)
         {
             RecoverFromKnockdown(hasGroundContact);
         }
@@ -687,9 +745,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         landedPelvis = pelvisTransform.position;
         landedFrontBoot = frontBoot.position;
         landedRearBoot = rearBoot.position;
+        armedRise = weaponHold && weaponHold.HasFallGrip;
         landedUpperArm = freeHand.parent.parent.rotation;
-        var hold = GetComponentInChildren<WeaponHoldController>(true);
-        armedRise = hold != null && hold.CurrentWeapon != null;
         landedPelvisRotation = pelvisTransform.rotation;
         recoveryFloor = recoveryRootY + knockdownRootColliderBottomOffset;
         foreach (var bone in ragdollBones)
@@ -746,7 +803,13 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!isGettingUp || rigAnimator == null || !rigAnimator.isActiveAndEnabled) return;
+        if (isGettingUp && rigAnimator && rigAnimator.isActiveAndEnabled) ApplyRisePose();
+        // Runs after the arm solver and get-up pose, before the hand sprites and skinning.
+        if (weaponHold) weaponHold.FollowFallGrip(!isActive && !isGettingUp && !IsFatalFall);
+    }
+
+    private void ApplyRisePose()
+    {
         var state = rigAnimator.GetCurrentAnimatorStateInfo(0);
         if (state.fullPathHash != PlayerAnimatorIds.GetUpFaceUp &&
             state.fullPathHash != PlayerAnimatorIds.GetUpFaceDown) return;
@@ -1115,64 +1178,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
         isActive = false;
         isKnockdown = false;
-    }
-
-    private void ApplyImpactImpulse(Vector2 hitPoint, Vector2 hitDirection, float impulse, float maximumImpulse, float upwardBias)
-    {
-        if (ragdollBones.Count == 0 || impulse <= 0f || maximumImpulse <= 0f)
-        {
-            return;
-        }
-
-        RagdollBone impactBone = FindClosestRagdollBone(hitPoint);
-        if (impactBone == null)
-        {
-            return;
-        }
-
-        Vector2 impulseDirection = hitDirection;
-        if (impulseDirection.sqrMagnitude <= Mathf.Epsilon)
-        {
-            impulseDirection = (Vector2)impactBone.Body.worldCenterOfMass - hitPoint;
-        }
-
-        if (impulseDirection.sqrMagnitude <= Mathf.Epsilon)
-        {
-            impulseDirection = Vector2.up;
-        }
-
-        impulseDirection = (impulseDirection.normalized + Vector2.up * upwardBias).normalized;
-        float scaledImpulse = Mathf.Min(impulse, maximumImpulse);
-        Vector2 applicationPoint = impactBone.Collider.ClosestPoint(hitPoint);
-        if ((applicationPoint - hitPoint).sqrMagnitude <= Mathf.Epsilon)
-        {
-            applicationPoint = hitPoint;
-        }
-
-        impactBone.Body.AddForceAtPosition(
-            impulseDirection * scaledImpulse,
-            applicationPoint,
-            ForceMode2D.Impulse);
-    }
-
-    private RagdollBone FindClosestRagdollBone(Vector2 worldPoint)
-    {
-        RagdollBone closestBone = null;
-        float closestDistanceSquared = float.PositiveInfinity;
-        for (int index = 0; index < ragdollBones.Count; index++)
-        {
-            RagdollBone bone = ragdollBones[index];
-            float distanceSquared = ((Vector2)bone.Body.worldCenterOfMass - worldPoint).sqrMagnitude;
-            if (distanceSquared >= closestDistanceSquared)
-            {
-                continue;
-            }
-
-            closestDistanceSquared = distanceSquared;
-            closestBone = bone;
-        }
-
-        return closestBone;
     }
 
     private sealed class BoneDefinition

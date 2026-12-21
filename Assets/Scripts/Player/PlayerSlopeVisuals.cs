@@ -153,6 +153,15 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
                 angle += power * (6f * recoil - 3.2f * Mathf.Exp(-35f * contact));
             }
         }
+        if (stride)
+        {
+            var turn = player.moveState.TurnPose;
+            // Sit behind the planted boot, then drive the shoulders over the new lead leg.
+            // These offsets are local to the already mirrored parent and precede foot IK.
+            angle += 8f * turn.Plant - 4.5f * turn.Push;
+            offset.y += -.072f * turn.Plant + .012f * turn.Push;
+            offset.x += -.042f * turn.Plant + .024f * turn.Push;
+        }
         if (stride
             && gaitAnimator != null && gaitAnimator.isActiveAndEnabled && gaitAnimator.runtimeAnimatorController != null)
         {

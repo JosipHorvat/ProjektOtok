@@ -8676,7 +8676,7 @@ MonoBehaviour:
   maximumDeathImpulse: 10
   upwardImpulseBias: 0.45
   settleDuration: 0.6
-  knockdownLaunchSpeed: 12
+  knockdownLaunchSpeed: 8.2
   maximumKnockdownLaunchSpeed: 30
   knockdownUpwardBias: 0.4
   knockdownSpinSpeed: 150

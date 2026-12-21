@@ -179,6 +179,52 @@ public sealed class WeaponHoldController : MonoBehaviour
     private static readonly int RifleReload = Animator.StringToHash("Player_RifleMagazineReload");
     private static readonly int SingleReload = Animator.StringToHash("Player_RoundByRoundReload");
     private HeldWeapon currentWeapon;
+    private HeldWeapon fallingWeapon;
+    private Transform fallingHand;
+    private Vector3 palmOffset;
+    private Quaternion palmRotation;
+    private float gripReturn;
+    public bool HasFallGrip => fallingWeapon && fallingWeapon == currentWeapon && !stowedWeapon;
+
+    // During ragdoll the hand drives the weapon, reversing the usual IK relationship.
+    // Move the pivot so the socket, muzzle and grip sprites keep their normal hierarchy.
+    internal void BeginFallGrip(Transform hand)
+    {
+        if (!hand || !currentWeapon || stowedWeapon || !weaponAimPivot || !mainArmSolver) return;
+        // A lethal hit during get-up continues the existing grip, even if the
+        // animation has already moved the IK effector away from the hand.
+        if (HasFallGrip && fallingHand == hand && gripReturn == 0f) return;
+        Transform wrist = mainArmSolver.GetChain(0).effector;
+        if (!wrist || currentWeapon.transform.parent != weaponSocket) return;
+        fallingWeapon = currentWeapon;
+        fallingHand = hand;
+        palmOffset = hand.InverseTransformPoint(wrist.position);
+        palmRotation = Quaternion.Inverse(hand.rotation) * currentWeapon.MainGrip.rotation;
+        gripReturn = 0f;
+        ResetAimForStow();
+        aimMotionBlend = 0f;
+    }
+
+    internal void FollowFallGrip(bool recovering)
+    {
+        if (!fallingWeapon) return;
+        if (!HasFallGrip || !fallingHand || currentWeapon.transform.parent != weaponSocket)
+        {
+            fallingWeapon = null;
+            return;
+        }
+
+        // After the get-up, blend back only as the normal arm solver takes the load.
+        if (recovering && isActiveAndEnabled)
+            gripReturn = Mathf.Min(mainArmSolver.weight, gripReturn + Time.deltaTime / .16f);
+        float weight = Mathf.SmoothStep(1f, 0f, gripReturn);
+        Transform grip = currentWeapon.MainGrip;
+        Quaternion correction = fallingHand.rotation * palmRotation * Quaternion.Inverse(grip.rotation);
+        weaponAimPivot.rotation = Quaternion.Slerp(Quaternion.identity, correction, weight) * weaponAimPivot.rotation;
+        weaponAimPivot.position += (fallingHand.TransformPoint(palmOffset) - grip.position) * weight;
+        if (gripReturn >= 1f) fallingWeapon = null;
+    }
+
     private ItemInstance currentWeaponItem;
     private WeaponAmmoState currentAmmoState;
     private float supportArmLength;
@@ -780,6 +826,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         currentWeapon.gameObject.SetActive(false);
         Destroy(currentWeapon.gameObject);
         currentWeapon = null;
+        fallingWeapon = null;
         ResetAimForStow();
         aimMotionBlend = 0f;
         SetArmWeights(0f, 0f, true);
@@ -989,7 +1036,11 @@ public sealed class WeaponHoldController : MonoBehaviour
         Vector3 supportPosition = supportGrip.position;
 
         Transform supportShoulder = GetChainRoot(supportArmSolver);
-        if (supportShoulder != null && supportArmLength > 0f)
+        // The pistol palm cups the base. Sliding it toward the trigger when aiming
+        // down flips the wrist above the grip. Let limb IK limit its extension.
+        bool pistol = currentWeapon.Definition &&
+            currentWeapon.Definition.ammunitionType == WeaponDefinition.AmmunitionType.Pistol;
+        if (!pistol && supportShoulder != null && supportArmLength > 0f)
         {
             float maxReach = supportArmLength * supportReachFraction;
             Vector3 toSupport = supportPosition - supportShoulder.position;
