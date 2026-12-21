@@ -86,6 +86,7 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
 
     private readonly RaycastHit2D[] probeHits = new RaycastHit2D[ProbeCapacity];
     private Player player;
+    private float idleStance;
     private FootPlacement leftPlacement;
     private FootPlacement rightPlacement;
 
@@ -186,6 +187,9 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
                 || player.stateMachine.CurrentState == player.airState
                 || player.stateMachine.CurrentState == player.quickStepState)
             && (player.InputReader == null || !player.InputReader.IsMeleeAttackCommitted);
+        bool resting = canPlace && player.stateMachine.CurrentState == player.idleState &&
+            player.AnimationNormalizedLocomotionSpeed < .08f;
+        idleStance = canPlace ? Mathf.MoveTowards(idleStance, resting ? 1f : 0f, Time.deltaTime * 6f) : 0f;
         UpdateFoot(leftPlacement, canPlace, canConstrainLegReach);
         UpdateFoot(rightPlacement, canPlace, canConstrainLegReach);
     }
@@ -254,6 +258,8 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             float run = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, speed));
             float projection = player.CurrentGroundInfo.Tangent.x;
             float shift = (anklePosition.x - player.transform.position.x) * (projection - 1f);
+            // Keep the rear boot under the hips and set the leading foot slightly ahead.
+            shift += player.facingDir * (foot == leftPlacement ? .014f : .039f) * idleStance * projection;
             // Extend both ends of the stride around each ankle's neutral position.
             float extension = Mathf.Min(1f, speed * 2f) * Mathf.Lerp(0.065f, 0.24f, run);
             shift += foot.Ankle.parent.TransformVector(Vector3.right *

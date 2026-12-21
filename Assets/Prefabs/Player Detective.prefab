@@ -3390,7 +3390,6 @@ GameObject:
   - component: {fileID: 1308355032445204578}
   - component: {fileID: 3377383051821005628}
   - component: {fileID: 136044185263592833}
-  - component: {fileID: 4728229110364580034}
   m_Layer: 9
   m_Name: Player Detective
   m_TagString: Untagged
@@ -3493,7 +3492,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f14b754603d2794db5b2d0e805683e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputReader
-  logInputDebug: 0
 --- !u!114 &8811839783268577597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3975,39 +3973,6 @@ MonoBehaviour:
   spriteRenderers: []
   hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
   hitFlashDuration: 0.1
---- !u!114 &4728229110364580034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3697931008098826462}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4d73879af19be434c83e9f84f9086c76, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DetectiveCutoutRig
-  segments:
-  - art: {fileID: 5865440203790579136}
-    end: {fileID: 5963427473767912030}
-  - art: {fileID: 7530981335475832922}
-    end: {fileID: 4204306673042503827}
-  - art: {fileID: 1616824223748358856}
-    end: {fileID: 4385732017399845364}
-  - art: {fileID: 5214910593538151}
-    end: {fileID: 5627843062657893940}
-  - art: {fileID: 616822270556718641}
-    end: {fileID: 3192645690756837729}
-  - art: {fileID: 8035884984282506672}
-    end: {fileID: 2001619239091347767}
-  - art: {fileID: 7462339611206947498}
-    end: {fileID: 1682474382470788514}
-  - art: {fileID: 8440656396739738030}
-    end: {fileID: 3250390132395631678}
-  relaxedHand: {fileID: 5264851138893748721}
-  grippingHand: {fileID: 742638734611982053}
-  weapons: {fileID: 3328800339600369357}
-  heldSocket: {fileID: 7066133879444808962}
 --- !u!1 &3783242950506162346
 GameObject:
   m_ObjectHideFlags: 0
@@ -6986,17 +6951,17 @@ MonoBehaviour:
   m_AlwaysUpdate: 1
   m_SolverEditorData:
   - color: {r: 0.15040982, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
 --- !u!95 &571743724525539473
 Animator:
   serializedVersion: 7

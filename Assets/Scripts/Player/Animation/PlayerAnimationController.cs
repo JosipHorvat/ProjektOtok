@@ -417,12 +417,14 @@ public sealed class PlayerAnimationController : MonoBehaviour
         if (reloadSpeedHash != 0) SetFloat(reloadSpeedHash, 1f);
         reloadTriggerHash = reloadCancelHash = reloadSpeedHash = 0;
     }
+    private bool playingPunch;
     private static readonly int PunchPhase = Animator.StringToHash("PunchPhase");
     private void OnAttackStarted(string triggerName)
     {
         meleeSuppressed = true;
         SetLayer(weaponActionsLayer, 0f);
-        if (meleeController && meleeController.IsPunching)
+        playingPunch = meleeController && meleeController.IsPunching;
+        if (playingPunch)
         {
             meleeTriggerHash = 0;
             SetFloat(PunchPhase, 0f);
@@ -439,13 +441,24 @@ public sealed class PlayerAnimationController : MonoBehaviour
     }
     private void OnAttackEnded()
     {
+        if (playingPunch)
+        {
+            // Exit from guard so a direction change never mirrors an extended fist.
+            SetFloat(PunchPhase, 1f);
+            playingPunch = false;
+        }
         ResetTrigger(meleeTriggerHash);
         meleeTriggerHash = 0;
         SetBool(PlayerAnimatorIds.MeleeAttackActive, false);
         meleeSuppressed = false;
         UpdateWeaponLayer();
     }
-    private void OnDamageApplied(bool hit) => PlayImpulse(PlayerAnimationImpulse.MeleeImpact, hit ? meleeImpactHitWeight : meleeImpactMissWeight);
+    private void OnDamageApplied(bool hit)
+    {
+        // Fists already have a contact hold and recoil. The slash impulse bends the spine again.
+        if (!playingPunch)
+            PlayImpulse(PlayerAnimationImpulse.MeleeImpact, hit ? meleeImpactHitWeight : meleeImpactMissWeight);
+    }
     private void OnHurtStarted()
     {
         ResetTrigger(PlayerAnimatorIds.Hurt);

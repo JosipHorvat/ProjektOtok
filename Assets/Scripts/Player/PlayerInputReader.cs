@@ -47,9 +47,6 @@ public sealed class PlayerInputReader : MonoBehaviour
     private bool temporaryGameplayInputLocked;
     private bool permanentlyGameplayInputLocked;
 
-    [SerializeField]
-    private bool logInputDebug = true;
-
     /// <summary>Current movement input from the Player action map.</summary>
     public Vector2 MoveInput => moveInput;
 
@@ -349,7 +346,6 @@ public sealed class PlayerInputReader : MonoBehaviour
         inputActions = new InputSystem_Actions();
         gamepadAimAction = new InputAction(GamepadAimActionName, InputActionType.Value, GamepadRightStickBinding);
         grabLadderAction = inputActions.asset.FindAction("Player/GrabLadder", false);
-        inputActions.Player.Aim.started += OnAimStarted;
         inputActions.Player.QuickStep.started += OnQuickStepStarted;
         inputActions.Player.QuickStep.canceled += OnQuickStepCanceled;
     }
@@ -373,7 +369,6 @@ public sealed class PlayerInputReader : MonoBehaviour
     {
         if (inputActions != null)
         {
-            inputActions.Player.Aim.started -= OnAimStarted;
             inputActions.Player.QuickStep.started -= OnQuickStepStarted;
             inputActions.Player.QuickStep.canceled -= OnQuickStepCanceled;
             inputActions.Dispose();
@@ -389,8 +384,6 @@ public sealed class PlayerInputReader : MonoBehaviour
             return;
         }
 
-        LogButtonState(inputActions.Player.Pause, "Pause", true);
-
         if (!CanReadGameplayInput)
         {
             ClearGameplayInput();
@@ -398,39 +391,17 @@ public sealed class PlayerInputReader : MonoBehaviour
         }
 
         UpdateAimInputSource();
-        Vector2 nextMoveInput = inputActions.Player.Move.ReadValue<Vector2>();
-        if (moveInput == Vector2.zero && nextMoveInput != Vector2.zero)
-        {
-            LogInput("Move");
-        }
-
-        SetMoveInput(nextMoveInput);
+        SetMoveInput(inputActions.Player.Move.ReadValue<Vector2>());
         UpdateClimbInput();
-        LogEquipmentScroll();
 
         if (!meleeAttackCommitted && inputActions.Player.Jump.WasPressedThisFrame())
         {
             lastJumpPressedTime = Time.time;
-            LogInput("Jump");
         }
         else if (meleeAttackCommitted)
         {
             ConsumeJumpBuffer();
         }
-
-        LogButtonState(inputActions.Player.FireThrow, "Fire / Throw", true);
-        LogButtonState(inputActions.Player.FocusAim, "Focus Aim", true);
-        LogButtonState(inputActions.Player.Reload, "Reload");
-        LogButtonState(inputActions.Player.MeleeAttack, "Melee Attack");
-        LogButtonState(inputActions.Player.QuickStep, "Dodge / Quick Step", true);
-        LogButtonState(inputActions.Player.Interact, "Interact / Pick Up");
-        LogButtonState(inputActions.Player.UseHealingItem, "Use Healing Item");
-        LogButtonState(inputActions.Player.SelectQuickSlot1, "Select Quick Slot 1");
-        LogButtonState(inputActions.Player.SelectQuickSlot2, "Select Quick Slot 2");
-        LogButtonState(inputActions.Player.SelectPreviousEquipment, "Select Previous Equipment");
-        LogButtonState(inputActions.Player.SelectNextEquipment, "Select Next Equipment");
-        LogButtonState(inputActions.Player.OpenInventory, "Open Inventory");
-        LogButtonState(inputActions.Player.OpenMap, "Open Map");
     }
 
     /// <summary>Returns whether a jump was buffered within the requested duration.</summary>
@@ -609,60 +580,6 @@ public sealed class PlayerInputReader : MonoBehaviour
             climbInput > climbPressThreshold &&
             previousClimbInput <= climbPressThreshold;
 
-        if (Mathf.Approximately(previousClimbInput, 0f) && !Mathf.Approximately(climbInput, 0f))
-        {
-            LogInput("Climb");
-        }
-
         previousClimbInput = climbInput;
-    }
-
-    private void LogEquipmentScroll()
-    {
-        if (!logInputDebug || !inputActions.Player.ScrollEquipment.WasPerformedThisFrame())
-        {
-            return;
-        }
-
-        float scrollDirection = inputActions.Player.ScrollEquipment.ReadValue<Vector2>().y;
-        string directionName = scrollDirection >= 0f ? "Next" : "Previous";
-        Debug.Log($"[Player Input] Scroll Equipment: {directionName}", this);
-    }
-
-    private void LogButtonState(InputAction action, string actionName, bool logRelease = false)
-    {
-        if (!logInputDebug)
-        {
-            return;
-        }
-
-        if (action.WasPressedThisFrame())
-        {
-            LogInput($"{actionName} pressed");
-        }
-
-        if (logRelease && action.WasReleasedThisFrame())
-        {
-            LogInput($"{actionName} released");
-        }
-    }
-
-    private void OnAimStarted(InputAction.CallbackContext context)
-    {
-        if (!logInputDebug || !CanReadGameplayInput)
-        {
-            return;
-        }
-
-        string deviceName = context.control?.device.displayName ?? "Unknown device";
-        LogInput($"Aim input detected from {deviceName}");
-    }
-
-    private void LogInput(string message)
-    {
-        if (logInputDebug)
-        {
-            Debug.Log($"[Player Input] {message}", this);
-        }
     }
 }

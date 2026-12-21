@@ -9,14 +9,15 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 {
     private const string StandardSlashTrigger = PlayerAnimatorIds.MeleeSlashName;
     private const float ComboWindow = .32f;
-    private const float FinisherRecovery = .22f;
+    private const float RestartBuffer = .13f;
+    private const float ReverseThreshold = .22f;
     // Impact times and heights follow the wrist at full extension in each clip.
     private static readonly (string State, float Impact, float Duration, float Damage,
         float Stagger, float Reach, float Height, float HitHold)[] Punches =
     {
-        ("Player_Punch1", .14f, .38f, 4f,  8f, 1.23f, .36f, .052f),
-        ("Player_Punch2", .16f, .43f, 5f,  8f, 1.38f, .46f, .068f),
-        ("Player_Punch3", .21f, .55f, 8f, 22f, 1.35f, .54f, .095f)
+        ("Player_Punch1", .14f, .36f, 4f,  8f, 1.23f, .36f, .052f),
+        ("Player_Punch2", .16f, .395f, 5f,  8f, 1.28f, .46f, .068f),
+        ("Player_Punch3", .19f, .445f, 8f, 22f, 1.32f, .54f, .078f)
     };
     private int punchIndex;
     private float comboExpires;
@@ -120,7 +121,19 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
             if (IsPunching)
             {
-                if (punchIndex < Punches.Length && Time.time >= impactTime - .06f &&
+                // Read raw input before the movement state turns the player or the hit sweep runs.
+                if (inputReader.MoveInput.x * attackDirection.x < -ReverseThreshold)
+                {
+                    // Release movement immediately. A landed hit still pays its contact hold.
+                    nextAttackTime = hasAppliedDamage ? impactTime + hitHold : Time.time;
+                    CancelMeleeAttack();
+                    return;
+                }
+
+                // Early clicks chain punches 1 and 2. Only a fresh late press restarts after 3.
+                float bufferOpens = punchIndex == Punches.Length
+                    ? attackEndTime - RestartBuffer : impactTime - .06f;
+                if (Time.time >= bufferOpens &&
                     inputReader.PunchFollowUpPressed(!meleeWeaponController.EquippedWeapon))
                     bufferedPunch = true;
             }
@@ -262,7 +275,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             impactTime = attackStartTime + punch.Impact;
             attackEndTime = attackStartTime + punch.Duration;
             comboExpires = attackEndTime + ComboWindow;
-            nextAttackTime = attackEndTime + (punchIndex == Punches.Length ? FinisherRecovery : 0f);
+            nextAttackTime = attackEndTime;
         }
         hasAppliedDamage = false;
         hasDrawnKnife = false;

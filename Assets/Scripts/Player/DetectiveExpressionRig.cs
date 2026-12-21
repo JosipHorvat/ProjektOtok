@@ -13,12 +13,16 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
     public HandPose mainHand, farHand;
     public SpriteRenderer[] eyeLayers, mouthLayers, mainHandLayers, farHandLayers;
     public SpriteRenderer[] farEyeLayers;
-    public DetectiveCutoutRig body;
+    [SerializeField] private WeaponHoldController weapons;
     private Rigidbody2D movement;
     private Player player;
     private PlayerRagdoll2D fall;
     private PlayerMeleeAttackController melee;
     private Transform grip, supportPalm;
+    private SpriteRenderer supportArt;
+    private Sprite openPalm;
+    private int supportOrder;
+    private Color supportColor;
     private Vector3 gripRestScale, supportRestScale, supportRestPosition;
     private Quaternion supportRestRotation;
     private float blinkClock;
@@ -41,7 +45,11 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         gripRestScale = grip.localScale;
         if (farHandLayers != null && farHandLayers.Length > 3 && farHandLayers[3])
         {
-            supportPalm = farHandLayers[3].transform;
+            supportArt = farHandLayers[3];
+            openPalm = supportArt.sprite;
+            supportOrder = supportArt.sortingOrder;
+            supportColor = supportArt.color;
+            supportPalm = supportArt.transform;
             supportRestScale = supportPalm.localScale;
             supportRestPosition = supportPalm.localPosition;
             supportRestRotation = supportPalm.localRotation;
@@ -65,40 +73,39 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         MouthPose expression = fatal ? MouthPose.Closed : bracing && mouthLayers != null &&
             mouthLayers.Length > 2 && mouthLayers[2] ? MouthPose.Teeth : mouth;
         Show(mouthLayers, (int)expression);
-        var weapon = body && body.weapons ? body.weapons.CurrentWeapon : null;
-        bool held = weapon && body.heldSocket && weapon.transform.parent == body.heldSocket;
-        bool support = held && !body.weapons.HasFallGrip && weapon.IsSupportHandActive(body.weapons.IsAiming,
+        var weapon = weapons ? weapons.CurrentWeapon : null;
+        bool held = weapon && weapons.IsWeaponInHand;
+        bool support = held && !weapons.HasFallGrip && weapon.IsSupportHandActive(weapons.IsAiming,
             movement && Mathf.Abs(movement.linearVelocity.x) > .1f);
         bool pistol = held && weapon.Definition &&
             weapon.Definition.ammunitionType == WeaponDefinition.AmmunitionType.Pistol;
         if (supportPalm)
         {
             if (pistol && support && farHand == HandPose.Automatic)
-                FitPistolHand(supportPalm, supportRestScale, weapon.transform, 1.19f, 4f, new Vector2(.050f, .008f));
-            else
             {
-                supportPalm.localScale = supportRestScale;
-                supportPalm.SetLocalPositionAndRotation(supportRestPosition, supportRestRotation);
+                // Cup the magazine with curled fingers, behind the weapon but above the coat.
+                if (farHandLayers[1]) supportArt.sprite = farHandLayers[1].sprite;
+                supportArt.sortingOrder = 15;
+                supportArt.color = supportColor * new Color(.83f, .8f, .77f);
+                FitPistolHand(supportPalm, supportRestScale, weapon.SupportGrip,
+                    1.06f, 85f, new Vector2(.082f, .025f), new Vector2(.004f, -.038f));
             }
+            else RestoreSupport();
         }
-        if (grip) grip.localScale = gripRestScale;
-        if (grip && held && weapon.MainGrip && mainHand == HandPose.Automatic)
+        if (grip && held && mainHand == HandPose.Automatic)
         {
             if (pistol)
-            {
-                FitPistolHand(grip, gripRestScale, weapon.transform, 1.10f, 2f, new Vector2(.050f, .009f));
-            }
+                FitPistolHand(grip, gripRestScale, weapon.MainGrip,
+                    1.10f, -3f, new Vector2(.052f, .015f), new Vector2(.050f, .009f));
             else
             {
+                grip.localScale = gripRestScale;
                 grip.rotation = weapon.transform.rotation;
                 Vector3 center = weapon.MainGrip.position + weapon.transform.TransformVector(new Vector3(.012f, -.012f));
                 grip.position = grip.parent.position + Vector3.ClampMagnitude(center - grip.parent.position, .055f);
             }
         }
-        else if (grip)
-        {
-            grip.SetLocalPositionAndRotation(gripRestPosition, gripRestRotation);
-        }
+        else RestoreGrip();
         HandPose nearPose = held ? HandPose.Grip : HandPose.Open;
         HandPose farPose = support ? HandPose.Support : HandPose.Open;
         if (melee && melee.IsPunching)
@@ -114,14 +121,38 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         Show(farHandLayers, Resolve(farHand, farPose));
     }
 
-    // Both sprites pivot at the centre of the palm. Pin the painted cuff to the
-    // wrist after applying scale and aim, including when the rig faces left.
-    private static void FitPistolHand(Transform art, Vector3 restScale, Transform pistol,
-        float size, float angle, Vector2 cuffToPalm)
+    private void RestoreSupport()
+    {
+        if (!supportPalm) return;
+        supportArt.sprite = openPalm;
+        supportArt.sortingOrder = supportOrder;
+        supportArt.color = supportColor;
+        supportPalm.localScale = supportRestScale;
+        supportPalm.SetLocalPositionAndRotation(supportRestPosition, supportRestRotation);
+    }
+
+    private void RestoreGrip()
+    {
+        if (!grip) return;
+        grip.localScale = gripRestScale;
+        grip.SetLocalPositionAndRotation(gripRestPosition, gripRestRotation);
+    }
+
+    private void OnDisable()
+    {
+        RestoreSupport();
+        RestoreGrip();
+    }
+
+    // Lock the painted fingers to the grip. During draw and reload, keep the cuff
+    // with its sleeve until the wrist reaches the weapon.
+    private static void FitPistolHand(Transform art, Vector3 restScale, Transform anchor,
+        float size, float angle, Vector2 palm, Vector2 cuffToPalm)
     {
         art.localScale = new Vector3(restScale.x * size, restScale.y * size, restScale.z);
-        art.rotation = pistol.rotation * Quaternion.Euler(0f, 0f, angle);
-        art.position = art.parent.position + art.TransformVector(cuffToPalm);
+        art.rotation = anchor.rotation * Quaternion.Euler(0f, 0f, angle);
+        Vector3 seated = art.parent.position + art.TransformVector(cuffToPalm);
+        art.position = seated + Vector3.ClampMagnitude(anchor.TransformPoint(palm) - seated, .068f);
     }
 
     private static HandPose LadderHand(float phase) =>

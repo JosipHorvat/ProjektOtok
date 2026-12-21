@@ -4589,7 +4589,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f14b754603d2794db5b2d0e805683e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputReader
-  logInputDebug: 1
 --- !u!114 &6690405564268035740
 MonoBehaviour:
   m_ObjectHideFlags: 0

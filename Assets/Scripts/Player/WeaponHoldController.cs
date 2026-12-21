@@ -168,7 +168,6 @@ public sealed class WeaponHoldController : MonoBehaviour
     private PlayerMeleeAttackController meleeAttackController;
 
 
-    private int testWeaponIndex = -1;
 
     private Player player;
     private PlayerItemInventory playerItemInventory;
@@ -227,7 +226,7 @@ public sealed class WeaponHoldController : MonoBehaviour
 
     private ItemInstance currentWeaponItem;
     private WeaponAmmoState currentAmmoState;
-    private float supportArmLength;
+    private float mainArmLength, supportArmLength;
     private float currentAngle;
     private Vector2 currentHoldOffset;
     private Quaternion headBaseLocalRotation;
@@ -249,6 +248,7 @@ public sealed class WeaponHoldController : MonoBehaviour
 
     /// <summary>Equipped ranged weapon, including when temporarily stowed for melee or ladder traversal; null when unarmed.</summary>
     public HeldWeapon CurrentWeapon => currentWeapon;
+    public bool IsWeaponInHand => currentWeapon && weaponSocket && currentWeapon.transform.parent == weaponSocket;
 
     /// <summary>Owned weapon item instance currently equipped, or null when unarmed.</summary>
     public ItemInstance CurrentWeaponItem => currentWeaponItem;
@@ -331,6 +331,7 @@ public sealed class WeaponHoldController : MonoBehaviour
             }
         }
 
+        mainArmLength = MeasureChainLength(mainArmSolver);
         supportArmLength = MeasureChainLength(supportArmSolver);
     }
 
@@ -407,8 +408,8 @@ public sealed class WeaponHoldController : MonoBehaviour
         if (startingWeapon != null && startingWeapon.Definition != null)
         {
             List<ItemInstance> ownedWeapons = GetOwnedWeaponItems();
-            testWeaponIndex = FindOwnedWeaponIndex(ownedWeapons, startingWeapon.Definition);
-            ItemInstance startingWeaponItem = testWeaponIndex >= 0 ? ownedWeapons[testWeaponIndex] : null;
+            int startingIndex = FindOwnedWeaponIndex(ownedWeapons, startingWeapon.Definition);
+            ItemInstance startingWeaponItem = startingIndex >= 0 ? ownedWeapons[startingIndex] : null;
             if (startingWeaponItem != null)
             {
                 TryEquipOwnedWeapon(startingWeaponItem, startingWeapon);
@@ -426,7 +427,7 @@ public sealed class WeaponHoldController : MonoBehaviour
             aimHead.localRotation = headBaseLocalRotation;
         }
 
-        HandleDebugWeaponSwap();
+        HandleWeaponSelection();
     }
 
     // Follow the same clip clock as the ammo events, including weapon speed modifiers.
@@ -630,9 +631,6 @@ public sealed class WeaponHoldController : MonoBehaviour
             targetHoldOffset = baseOffset + proceduralHoldOffset;
         }
 
-#if UNITY_EDITOR
-        LogAimDiagnostics(isAiming, targetAngle);
-#endif
         float rotationSpeed = isAiming ? AimRotationSpeed : RelaxRotationSpeed;
         currentAngle = Mathf.MoveTowardsAngle(currentAngle, targetAngle, rotationSpeed * Time.deltaTime);
         currentHoldOffset = Vector2.Lerp(currentHoldOffset, targetHoldOffset, HoldOffsetBlendSpeed * Time.deltaTime);
@@ -653,57 +651,6 @@ public sealed class WeaponHoldController : MonoBehaviour
             (currentHoldOffset - targetHoldOffset).sqrMagnitude <= 0.0004f &&
             mainArmSettled && supportArmSettled;
     }
-
-#if UNITY_EDITOR
-    private bool diagnosticLastAiming;
-    private bool diagnosticLastFocusHeld;
-    private bool diagnosticLastGamepad;
-    private float diagnosticNextPositionLogTime;
-
-    // TEMPORARY: logs aim state transitions to diagnose the post-shot aim bug. Remove after the cause is found.
-    private void LogAimDiagnostics(bool isAiming, float targetAngle)
-    {
-        bool focusHeld = inputReader != null && inputReader.FocusAimHeld;
-        bool gamepad = inputReader != null && inputReader.AimUsesGamepad;
-        bool stateChanged = isAiming != diagnosticLastAiming || focusHeld != diagnosticLastFocusHeld || gamepad != diagnosticLastGamepad;
-        if (!stateChanged && (!isAiming || Time.time < diagnosticNextPositionLogTime))
-        {
-            return;
-        }
-
-        diagnosticNextPositionLogTime = Time.time + 0.3f;
-        System.Text.StringBuilder chain = new System.Text.StringBuilder();
-        for (Transform node = transform; node != null; node = node.parent)
-        {
-            chain.Append($"[{node.name} localScale={node.localScale} localPos={node.localPosition} localEuler={node.localEulerAngles}] ");
-        }
-
-        Animator animatorForDiagnostic = GetComponent<Animator>();
-        string stateInfo = animatorForDiagnostic != null
-            ? $"animatorEnabled={animatorForDiagnostic.enabled} applyRootMotion={animatorForDiagnostic.applyRootMotion} " +
-              $"baseLayerHash={animatorForDiagnostic.GetCurrentAnimatorStateInfo(0).shortNameHash} " +
-              $"clips={string.Join(",", System.Array.ConvertAll(animatorForDiagnostic.GetCurrentAnimatorClipInfo(0), c => c.clip.name))}"
-            : "noAnimator";
-        Debug.Log($"[AimDiag-Chain] {chain} {stateInfo}", this);
-        Vector3 ejectPosition = currentWeapon != null ? currentWeapon.BulletEjectPoint.position : Vector3.zero;
-        Debug.Log($"[AimDiag-Pos] playerRoot={(player != null ? player.transform.position : transform.position)} " +
-            $"pivotBone={(aimPivotBone != null ? aimPivotBone.position : Vector3.zero)} pivot={weaponAimPivot.position} " +
-            $"weapon={currentWeapon.transform.position} eject={ejectPosition} " +
-            $"pivotLocalZ={weaponAimPivot.localEulerAngles.z:F1} facing={(player != null ? player.facingDir : 0)} " +
-            $"animatorLocalPos={transform.localPosition} animatorLossyScale={transform.lossyScale}", this);
-        if (!stateChanged)
-        {
-            return;
-        }
-
-        diagnosticLastAiming = isAiming;
-        diagnosticLastFocusHeld = focusHeld;
-        diagnosticLastGamepad = gamepad;
-        Debug.Log($"[AimDiag] t={Time.time:F2} isAiming={isAiming} focusHeld={focusHeld} gamepadAim={gamepad} " +
-            $"firePoseRemaining={firePoseUntilTime - Time.time:F2} target={targetAngle:F1} current={currentAngle:F1} " +
-            $"recoil={currentRecoilDegrees:F1} poseReady={aimPoseReady} reloading={(reloadController != null && reloadController.IsReloading)}", this);
-    }
-#endif
 
     /// <summary>Equips the owned weapon instance matching a held-weapon prefab.</summary>
     public void Equip(HeldWeapon weaponPrefab)
@@ -785,24 +732,8 @@ public sealed class WeaponHoldController : MonoBehaviour
             return false;
         }
 
-        bool equipped = TryEquipOwnedWeapon(weaponItem, weaponPrefab);
-        if (equipped)
-        {
-            List<ItemInstance> ownedWeapons = GetOwnedWeaponItems();
-            for (int index = 0; index < ownedWeapons.Count; index++)
-            {
-                if (ReferenceEquals(ownedWeapons[index], weaponItem))
-                {
-                    testWeaponIndex = index;
-                    break;
-                }
-            }
-        }
-
-        return equipped;
+        return TryEquipOwnedWeapon(weaponItem, weaponPrefab);
     }
-
-
 
     /// <summary>Removes the held weapon; arms fall back to animation while preserving its owned instance state.</summary>
     public void Unequip()
@@ -1022,6 +953,16 @@ public sealed class WeaponHoldController : MonoBehaviour
     private void PlaceHandTargets()
     {
         Transform mainGrip = currentWeapon.MainGrip;
+        bool pistol = currentWeapon.Definition &&
+            currentWeapon.Definition.ammunitionType == WeaponDefinition.AmmunitionType.Pistol;
+        if (pistol && !stowedWeapon)
+        {
+            // Pull back along the barrel, keeping the line of fire intact at high/low aim.
+            float retreat = GripRetreat(mainArmSolver, mainGrip, mainArmLength);
+            if (currentWeapon.IsSupportHandActive(IsAiming, false))
+                retreat = Mathf.Max(retreat, GripRetreat(supportArmSolver, currentWeapon.SupportGrip, supportArmLength));
+            currentWeapon.transform.position -= mainGrip.right * retreat;
+        }
         if (mainHandTarget != null)
         {
             mainHandTarget.SetPositionAndRotation(mainGrip.position, mainGrip.rotation);
@@ -1038,8 +979,6 @@ public sealed class WeaponHoldController : MonoBehaviour
         Transform supportShoulder = GetChainRoot(supportArmSolver);
         // The pistol palm cups the base. Sliding it toward the trigger when aiming
         // down flips the wrist above the grip. Let limb IK limit its extension.
-        bool pistol = currentWeapon.Definition &&
-            currentWeapon.Definition.ammunitionType == WeaponDefinition.AmmunitionType.Pistol;
         if (!pistol && supportShoulder != null && supportArmLength > 0f)
         {
             float maxReach = supportArmLength * supportReachFraction;
@@ -1055,6 +994,18 @@ public sealed class WeaponHoldController : MonoBehaviour
         }
 
         supportHandTarget.SetPositionAndRotation(supportPosition, supportGrip.rotation);
+    }
+
+    private static float GripRetreat(LimbSolver2D solver, Transform grip, float reach)
+    {
+        var shoulder = GetChainRoot(solver);
+        if (!shoulder || reach <= 0f) return 0f;
+        Vector3 offset = grip.position - shoulder.position;
+        float along = Vector3.Dot(offset, grip.right);
+        float lateralSquared = Mathf.Max(0f, offset.sqrMagnitude - along * along);
+        float usable = reach * .985f;
+        float available = Mathf.Sqrt(Mathf.Max(0f, usable * usable - lateralSquared));
+        return Mathf.Clamp(along - available, 0f, .23f);
     }
 
     /// <summary>Slides a point from <paramref name="end"/> toward <paramref name="start"/> until it is within reach of <paramref name="center"/>.</summary>
@@ -1200,6 +1151,24 @@ public sealed class WeaponHoldController : MonoBehaviour
 
         Transform pivotParent = weaponAimPivot.parent != null ? weaponAimPivot.parent : transform;
         localAimDirection = pivotParent.InverseTransformDirection(worldAimDirection);
+        if (aimPivotBone && currentWeapon.Definition &&
+            currentWeapon.Definition.ammunitionType == WeaponDefinition.AmmunitionType.Pistol)
+        {
+            // Lead with the elbows on steep upward shots. Derive facing from the shoulder,
+            // then correct the mouse ray from the displaced pivot without flipping again.
+            float elevation = Mathf.Atan2(localAimDirection.y, Mathf.Abs(localAimDirection.x)) * Mathf.Rad2Deg;
+            float lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(28f, 78f, elevation));
+            float clearance = mainArmLength * .96f * lift * aimMotionBlend;
+            if (!inputReader.AimUsesGamepad)
+                clearance = Mathf.Min(clearance, Mathf.Max(0f, localAimDirection.x));
+            Vector3 shift = pivotParent.right * clearance;
+            weaponAimPivot.position += shift;
+            if (!inputReader.AimUsesGamepad)
+            {
+                worldAimDirection -= shift;
+                localAimDirection = pivotParent.InverseTransformDirection(worldAimDirection);
+            }
+        }
         return localAimDirection.sqrMagnitude >= MinimumAimDirectionSqrMagnitude;
     }
 
@@ -1291,24 +1260,11 @@ public sealed class WeaponHoldController : MonoBehaviour
         return length;
     }
 
-    private void HandleDebugWeaponSwap()
+    private void HandleWeaponSelection()
     {
         if (inputReader == null || playerItemInventory == null)
         {
             return;
-        }
-
-        List<ItemInstance> ownedWeapons = GetOwnedWeaponItems();
-        if (ownedWeapons.Count == 0)
-        {
-            return;
-        }
-
-        if (testWeaponIndex < 0 || testWeaponIndex >= ownedWeapons.Count)
-        {
-            testWeaponIndex = FindOwnedWeaponIndex(ownedWeapons, currentWeaponItem != null
-                ? currentWeaponItem.Definition as WeaponDefinition
-                : null);
         }
 
         int quickSlotIndex = -1;
@@ -1351,7 +1307,11 @@ public sealed class WeaponHoldController : MonoBehaviour
             return;
         }
 
-        int currentIndex = testWeaponIndex >= 0 ? testWeaponIndex : 0;
+        // Only enumerate inventory when a cycle was requested. Slot selection uses its own lookup.
+        List<ItemInstance> ownedWeapons = GetOwnedWeaponItems();
+        if (ownedWeapons.Count == 0) return;
+        int currentIndex = ownedWeapons.IndexOf(currentWeaponItem);
+        if (currentIndex < 0) currentIndex = step > 0 ? -1 : 0;
         int nextIndex = (currentIndex + step + ownedWeapons.Count) % ownedWeapons.Count;
         EquipOwnedWeaponAt(ownedWeapons, nextIndex);
     }
@@ -1376,9 +1336,6 @@ public sealed class WeaponHoldController : MonoBehaviour
             return;
         }
 
-        if (TryEquipOwnedWeapon(weaponItem, weaponPrefab))
-        {
-            testWeaponIndex = index;
-        }
+        TryEquipOwnedWeapon(weaponItem, weaponPrefab);
     }
 }

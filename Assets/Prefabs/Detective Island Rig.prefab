@@ -3274,7 +3274,6 @@ GameObject:
   - component: {fileID: 3395891673675478523}
   - component: {fileID: 8287028134854834438}
   - component: {fileID: 3977171658028131965}
-  - component: {fileID: 8645828969697691859}
   - component: {fileID: 6201535875290872820}
   m_Layer: 9
   m_Name: Detective Island Rig
@@ -3378,7 +3377,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f14b754603d2794db5b2d0e805683e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputReader
-  logInputDebug: 1
 --- !u!114 &2711680570788016950
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3860,39 +3858,6 @@ MonoBehaviour:
   spriteRenderers: []
   hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
   hitFlashDuration: 0.1
---- !u!114 &8645828969697691859
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4587642204145030923}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4d73879af19be434c83e9f84f9086c76, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DetectiveCutoutRig
-  segments:
-  - art: {fileID: 7907571780647806228}
-    end: {fileID: 2942891464570348518}
-  - art: {fileID: 4403211702641816255}
-    end: {fileID: 6228062805713235623}
-  - art: {fileID: 3043451245198229700}
-    end: {fileID: 524026064372716734}
-  - art: {fileID: 9202224757513671585}
-    end: {fileID: 5243827906959520432}
-  - art: {fileID: 3469471367919484313}
-    end: {fileID: 4732168844515243099}
-  - art: {fileID: 3626162779831853953}
-    end: {fileID: 5611598923282247734}
-  - art: {fileID: 6459378814646261203}
-    end: {fileID: 7320114890123852582}
-  - art: {fileID: 8934620258110040024}
-    end: {fileID: 3094198562389355329}
-  relaxedHand: {fileID: 1890427242440667567}
-  grippingHand: {fileID: 7518893379589498994}
-  weapons: {fileID: 510417401233710155}
-  heldSocket: {fileID: 795925899372629705}
 --- !u!114 &6201535875290872820
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3926,7 +3891,7 @@ MonoBehaviour:
   - {fileID: 8275809167586397117}
   - {fileID: 5596361915870913797}
   - {fileID: 7337934972731934045}
-  body: {fileID: 8645828969697691859}
+  weapons: {fileID: 510417401233710155}
 --- !u!1 &4651647178310339130
 GameObject:
   m_ObjectHideFlags: 0
@@ -6698,17 +6663,17 @@ MonoBehaviour:
   m_AlwaysUpdate: 1
   m_SolverEditorData:
   - color: {r: 0.15040982, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
   - color: {r: 0.14901961, g: 1, b: 0, a: 1}
-    showGizmo: 1
+    showGizmo: 0
 --- !u!95 &7740219534417992728
 Animator:
   serializedVersion: 7

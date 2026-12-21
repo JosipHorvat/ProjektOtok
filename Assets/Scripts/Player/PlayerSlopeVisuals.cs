@@ -137,20 +137,17 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
         Vector3 offset = Vector3.zero;
         if (melee != null && melee.IsPunching && player.HasGroundContact)
         {
-            float phase = melee.AttackPhase;
-            float brace = Mathf.SmoothStep(0f, 1f, (phase + 1f) / 0.55f);
-            float drive = Mathf.SmoothStep(0f, 1f, (phase + 0.4f) / 0.52f);
-            float release = Mathf.SmoothStep(1f, 0f, (phase - 0.22f) / 0.78f);
-            float power = melee.PunchNumber == 3 ? 1.3f : melee.PunchNumber == 2 ? 1.12f : 1f;
-            angle += power * (3.2f * brace - 6.2f * drive) * release;
-
-            // Check the forward motion on contact, then recoil while the arm is still extended.
+            // Keep the torso upright. The clip drives the step and the shoulder.
+            angle = Mathf.Lerp(angle, isWalkingOnSlope ? Mathf.Clamp(
+                player.CurrentGroundInfo.Angle * player.facingDir, -maximumVisualTilt, maximumVisualTilt) : 0f, .85f);
             float contact = Time.time - punchContact;
-            if (contact < .18f)
+            if (contact < .15f)
             {
-                float recoil = Mathf.SmoothStep(0f, 1f, (contact - .038f) / .043f)
-                    * (1f - Mathf.SmoothStep(0f, 1f, (contact - .081f) / .099f));
-                angle += power * (6f * recoil - 3.2f * Mathf.Exp(-35f * contact));
+                float power = melee.PunchNumber == 3 ? 1.35f : melee.PunchNumber == 2 ? 1.12f : 1f;
+                float rebound = Mathf.SmoothStep(0f, 1f, contact / .05f)
+                    * Mathf.SmoothStep(1f, 0f, (contact - .05f) / .10f);
+                offset.x += power * (.022f * Mathf.Exp(-45f * contact) - .026f * rebound);
+                offset.y -= power * .012f * rebound;
             }
         }
         if (stride)

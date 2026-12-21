@@ -3983,7 +3983,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 59845513366309148, guid: 5dac59f44b617ea40b87e7646649cdaf, type: 3}
       propertyPath: orthographic size
-      value: 3.25
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 442820335887496269, guid: 5dac59f44b617ea40b87e7646649cdaf, type: 3}
       propertyPath: m_Enabled
@@ -3995,7 +3995,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 557474921742177952, guid: 5dac59f44b617ea40b87e7646649cdaf, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -5.75
+      value: -5
       objectReference: {fileID: 0}
     - target: {fileID: 2050793949939328081, guid: 5dac59f44b617ea40b87e7646649cdaf, type: 3}
       propertyPath: m_Enabled
@@ -4051,7 +4051,7 @@ PrefabInstance:
       objectReference: {fileID: 7505100604846629292}
     - target: {fileID: 4305733675145737628, guid: 5dac59f44b617ea40b87e7646649cdaf, type: 3}
       propertyPath: Lens.OrthographicSize
-      value: 3.25
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 4305733675145737628, guid: 5dac59f44b617ea40b87e7646649cdaf, type: 3}
       propertyPath: Target.TrackingTarget
@@ -4490,6 +4490,10 @@ PrefabInstance:
     - target: {fileID: 7320114890123852582, guid: 8b335b9f542a8f447b78327fbbe9a379, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0.000080043
+      objectReference: {fileID: 0}
+    - target: {fileID: 9113362938234126259, guid: 8b335b9f542a8f447b78327fbbe9a379, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.01
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
