@@ -130,8 +130,11 @@ public sealed class PlayerLocomotionIKController : MonoBehaviour
             return null;
         }
 
-        float soleHeight = player.BodyCollider != null
-            ? player.BodyCollider.bounds.min.y
+        // A spawn or checkpoint can move the rig before the physics bounds catch up.
+        // Measure the rest pose in the same transform space as the animated targets.
+        var capsule = player.BodyCollider;
+        float soleHeight = capsule
+            ? capsule.transform.TransformPoint(capsule.offset - Vector2.up * (capsule.size.y * .5f)).y
             : player.transform.position.y;
         float toeChainLength = GetChainLength(footSolver);
         return new FootPlacement

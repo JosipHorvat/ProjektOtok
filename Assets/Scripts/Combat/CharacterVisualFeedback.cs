@@ -21,6 +21,7 @@ public sealed class CharacterVisualFeedback : MonoBehaviour
     private IDamageFeedbackSource damageSource;
     private Color[] originalColors;
     private float flashTimeRemaining;
+    private bool healingFlash;
     private bool isDead;
 
     private void Awake()
@@ -34,6 +35,7 @@ public sealed class CharacterVisualFeedback : MonoBehaviour
         CacheReferences();
         if (damageSource != null)
         {
+            if (damageSource is PlayerHealth player) player.Healed += HandleHealing;
             damageSource.Damaged += HandleDamage;
             damageSource.Died += HandleDeath;
             if (damageSource.IsDead)
@@ -47,6 +49,7 @@ public sealed class CharacterVisualFeedback : MonoBehaviour
     {
         if (damageSource != null)
         {
+            if (damageSource is PlayerHealth player) player.Healed -= HandleHealing;
             damageSource.Damaged -= HandleDamage;
             damageSource.Died -= HandleDeath;
         }
@@ -62,7 +65,7 @@ public sealed class CharacterVisualFeedback : MonoBehaviour
             return;
         }
 
-        flashTimeRemaining -= Time.unscaledDeltaTime;
+        flashTimeRemaining -= healingFlash ? Time.deltaTime : Time.unscaledDeltaTime;
         if (flashTimeRemaining <= 0f)
         {
             RestoreOriginalColors();
@@ -70,13 +73,18 @@ public sealed class CharacterVisualFeedback : MonoBehaviour
     }
 
     /// <summary>Restarts the short hit flash while the character is alive.</summary>
-    public void PlayHitFlash()
+    public void PlayHitFlash() => Flash(hitFlashColor);
+
+    private void HandleHealing() => Flash(new Color(.35f, 1f, .43f), true);
+
+    private void Flash(Color tint, bool healing = false)
     {
         if (isDead || spriteRenderers == null || originalColors == null)
         {
             return;
         }
 
+        healingFlash = healing;
         flashTimeRemaining = hitFlashDuration;
         for (int i = 0; i < spriteRenderers.Length; i++)
         {
@@ -86,7 +94,7 @@ public sealed class CharacterVisualFeedback : MonoBehaviour
                 continue;
             }
 
-            Color flashColor = hitFlashColor;
+            Color flashColor = tint;
             flashColor.a = originalColors[i].a;
             spriteRenderer.color = flashColor;
         }

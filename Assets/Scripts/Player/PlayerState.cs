@@ -10,7 +10,7 @@ public abstract class PlayerState
     protected Rigidbody2D rb;
     protected float xInput;
     protected bool HasMovementInput => Mathf.Abs(xInput) > HorizontalInputThreshold;
-    protected int InputDirection => Mathf.RoundToInt(xInput);
+    protected int InputDirection => HasMovementInput ? (xInput > 0f ? 1 : -1) : 0;
     protected bool IsCurrentState => stateMachine.CurrentState == this;
 
     protected PlayerState(Player player, PlayerStateMachine stateMachine)
@@ -23,6 +23,7 @@ public abstract class PlayerState
     public virtual void Enter()
     {
         rb = player.rb;
+        xInput = player.MoveInput.x;
     }
 
     /// <summary>Reads shared player input.</summary>
@@ -51,6 +52,30 @@ public abstract class PlayerState
         player.ConsumeCoyoteJump();
         stateMachine.ChangeState(player.jumpState);
         return true;
+    }
+
+    internal void Land(float impactSpeed)
+    {
+        player.StopAtGround();
+        player.MarkGrounded();
+        player.TriggerLandingSquash(impactSpeed);
+
+        if (TryStartBufferedJump())
+        {
+            return;
+        }
+
+        bool hasMovementInput = player.HasLiveMovementInput;
+
+        if (!hasMovementInput)
+        {
+            player.SetHorizontalVelocity(0f);
+        }
+
+        stateMachine.ChangeState(
+            hasMovementInput
+                ? player.moveState
+                : player.idleState);
     }
 
     /// <summary>Applies state-specific physics movement.</summary>

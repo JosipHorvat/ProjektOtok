@@ -18,8 +18,9 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
     [SerializeField] private WeaponDefinition startingPistolDefinition;
     [Tooltip("Existing Assault Rifle definition placed in the starter carry grid.")]
     [SerializeField] private WeaponDefinition startingAssaultRifleDefinition;
-    [Tooltip("Protected Combat Knife definition placed in the starter carry grid and recognized in saves/stash.")]
-    [SerializeField] private MeleeWeaponDefinition startingCombatKnifeDefinition;
+    [Tooltip("Combat Knife definition used to restore picked-up knives from saves and storage.")]
+    [UnityEngine.Serialization.FormerlySerializedAs("startingCombatKnifeDefinition")]
+    [SerializeField] private MeleeWeaponDefinition combatKnifeDefinition;
 
     [Header("Starter ammunition definitions")]
     [Tooltip("Ammo item definition used for the player's Pistol reserve rounds.")]
@@ -145,9 +146,21 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
 
         if (definition.Category != ItemCategory.KeyItem && definition.Category != ItemCategory.QuestItem)
         {
-            return inventory != null
-                ? inventory.TryAddQuantity(definition, requestedQuantity)
-                : InventoryOperationResult.Rejected(InventoryOperationFailure.InvalidDefinition, requestedQuantity);
+            if (inventory == null)
+                return InventoryOperationResult.Rejected(InventoryOperationFailure.InvalidDefinition, requestedQuantity);
+
+            var result = inventory.TryAddQuantity(definition, requestedQuantity);
+            if (result.AcceptedQuantity > 0 && definition is MeleeWeaponDefinition)
+            {
+                ItemInstance pickup = null;
+                foreach (var item in inventory.Items)
+                {
+                    if (item.Definition is MeleeWeaponDefinition && item.IsEquipped) return result;
+                    if (item.Definition == definition) pickup = item;
+                }
+                if (pickup != null) inventory.TrySetEquipped(pickup.InstanceId, true);
+            }
+            return result;
         }
 
         if (keyItems == null)
@@ -1740,7 +1753,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         {
             startingPistolDefinition,
             startingAssaultRifleDefinition,
-            startingCombatKnifeDefinition,
+            combatKnifeDefinition,
             pistolAmmoDefinition,
             rifleAmmoDefinition
         };
@@ -1819,13 +1832,11 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
                 out starterInventory,
                 out failure,
                 startingPistolReserveRounds,
-                startingRifleReserveRounds,
-                startingCombatKnifeDefinition))
+                startingRifleReserveRounds))
         {
             return false;
         }
 
-        EquipFirstMelee(starterInventory);
         return TryExpandInventoryForLayoutTest(starterInventory, out failure);
     }
 
@@ -1860,9 +1871,59 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         return true;
     }
 
+    private PlayerInputReader healingInput;
+    private PlayerHealth health;
+    private bool usingKit;
+
     private void Awake()
     {
+        healingInput = GetComponent<PlayerInputReader>();
+        health = GetComponent<PlayerHealth>();
         EnsureInitialized();
+    }
+
+    private void Update()
+    {
+        if (healingInput && healingInput.UseHealingItemPressedThisFrame && !healingInput.IsMeleeAttackCommitted)
+            TryQuickHeal();
+    }
+
+    public bool TryQuickHeal()
+    {
+        if (!health) health = GetComponent<PlayerHealth>();
+        if (!health || health.CurrentHealth >= health.MaximumHealth) return false;
+        float missing = health.MaximumHealth - health.CurrentHealth;
+        ItemInstance best = null;
+        float bestAmount = 0f;
+        foreach (var item in Inventory.Items)
+        {
+            if (!(item.Definition is HealingItemDefinition kit) || kit.MaximumHealthBonus > 0) continue;
+            float amount = kit.RestoreAll ? float.PositiveInfinity : kit.HealthRestored;
+            if (bestAmount < missing ? amount > bestAmount : amount >= missing && amount < bestAmount)
+            {
+                best = item;
+                bestAmount = amount;
+            }
+        }
+        return best != null && TryUseHealingItem(best.InstanceId);
+    }
+
+    public bool TryUseHealingItem(string instanceId)
+    {
+        if (usingKit) return false;
+        var item = Inventory.FindItem(instanceId);
+        if (item == null || item.Quantity < 1 || !(item.Definition is HealingItemDefinition kit)) return false;
+        if (!health) health = GetComponent<PlayerHealth>();
+        usingKit = true;
+        try
+        {
+            if (!health || !health.TryHeal(kit)) return false;
+            if (!kit.ConsumedOnUse) return true;
+            if (item.Quantity > 1) item.SetQuantity(item.Quantity - 1);
+            else inventory.TryTakeItem(instanceId, out _);
+            return true;
+        }
+        finally { usingKit = false; }
     }
 
     private void EnsureInitialized()
@@ -1929,7 +1990,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         if (!TryCreateConfiguredStarterInventory(out inventory, out InventoryOperationFailure failure))
         {
             inventory = null;
-            Debug.LogError($"Could not create the starter item inventory. Failure: {failure}. Assign valid Pistol, Assault Rifle, Combat Knife, and ammo item definitions to {nameof(PlayerItemInventory)}.", this);
+            Debug.LogError($"Could not create the starter item inventory. Failure: {failure}. Assign valid Pistol, Assault Rifle, and ammo item definitions to {nameof(PlayerItemInventory)}.", this);
             return;
         }
 

@@ -186,7 +186,7 @@ public sealed class SaveManager : MonoBehaviour
         if (player == null) return false;
         CheckpointSavePoint checkpoint = UnityEngine.Object.FindObjectsByType<CheckpointSavePoint>(FindObjectsInactive.Exclude).FirstOrDefault(candidate => candidate.CheckpointId == gameData.checkpointId);
         if (checkpoint != null) checkpoint.PlacePlayer(player);
-        else player.transform.position = gameData.checkpointPosition;
+        else player.PlaceAtSpawn(gameData.checkpointPosition, player.transform.rotation);
         return true;
     }
 

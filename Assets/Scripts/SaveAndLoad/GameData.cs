@@ -10,6 +10,7 @@ public sealed class GameData
     public SerializableDictionary<string, int> shopStockCounts;
     /// <summary>Current player health saved with the active slot.</summary>
     public float playerCurrentHealth;
+    public int playerHealthBonus;
     public InventorySaveData inventoryState;
     public int extraLifeCount;
     public int slotNumber;

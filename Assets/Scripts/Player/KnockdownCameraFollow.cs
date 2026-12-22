@@ -32,6 +32,7 @@ public sealed class KnockdownCameraFollow : MonoBehaviour
 
         ragdoll.KnockdownStarted += HandleKnockdownStarted;
         ragdoll.KnockdownEnded += HandleKnockdownEnded;
+        ragdoll.FatalFallStarted += HandleKnockdownStarted;
     }
 
     private void OnDisable()
@@ -40,6 +41,7 @@ public sealed class KnockdownCameraFollow : MonoBehaviour
         {
             ragdoll.KnockdownStarted -= HandleKnockdownStarted;
             ragdoll.KnockdownEnded -= HandleKnockdownEnded;
+            ragdoll.FatalFallStarted -= HandleKnockdownStarted;
         }
 
         RestoreTargets();

@@ -24,7 +24,6 @@ public sealed class PlayerJumpState : PlayerState
         jumpCut = false;
         player.TriggerJumpTakeoffStretch();
 
-        xInput = player.MoveInput.x;
         player.LaunchJump();
         player.CheckIfShouldFlip(InputDirection);
     }
@@ -58,14 +57,6 @@ public sealed class PlayerJumpState : PlayerState
             }
         }
 
-        // Only treat it as a landing when we are descending.
-        if (player.IsGroundDetected() &&
-            rb.linearVelocity.y <= 0f)
-        {
-            Land();
-            return;
-        }
-
         // Decide the falling transition only after Player refreshed support for
         // this physics step, not from a potentially stale render-frame sample.
         if (rb.linearVelocity.y <= 0f && !player.HasGroundContact)
@@ -75,32 +66,6 @@ public sealed class PlayerJumpState : PlayerState
 
         player.ApplyAirMovement(xInput);
         player.ApplyGravity(false, jumpCut);
-    }
-
-    private void Land()
-    {
-        float impactSpeed = Mathf.Max(0f, -rb.linearVelocity.y);
-
-        player.StopAtGround();
-        player.MarkGrounded();
-        player.TriggerLandingSquash(impactSpeed);
-
-        if (TryStartBufferedJump())
-        {
-            return;
-        }
-
-        bool hasMovementInput = player.HasLiveMovementInput;
-
-        if (!hasMovementInput)
-        {
-            player.SetHorizontalVelocity(0f);
-        }
-
-        stateMachine.ChangeState(
-            hasMovementInput
-                ? player.moveState
-                : player.idleState);
     }
 
     private void CutJumpShort()

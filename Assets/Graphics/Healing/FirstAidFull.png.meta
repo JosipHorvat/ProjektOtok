@@ -1,0 +1,936 @@
+fileFormatVersion: 2
+guid: b55c64e8d2882574590d9500a5536cf7
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5508357064336314994
+    second: FirstAidFull_0
+  - first:
+      213: 5974825049799115575
+    second: FirstAidFull_1
+  - first:
+      213: 2743546107847404863
+    second: FirstAidFull_2
+  - first:
+      213: 4811197985895114452
+    second: FirstAidFull_3
+  - first:
+      213: -1784111151648717917
+    second: FirstAidFull_4
+  - first:
+      213: -5875130849630261084
+    second: FirstAidFull_5
+  - first:
+      213: 8415190073342934064
+    second: FirstAidFull_6
+  - first:
+      213: -6348478191081204143
+    second: FirstAidFull_7
+  - first:
+      213: -1279459206426337811
+    second: FirstAidFull_8
+  - first:
+      213: -8827783740194496523
+    second: FirstAidFull_9
+  - first:
+      213: -999240269976023283
+    second: FirstAidFull_10
+  - first:
+      213: 62123970047229954
+    second: FirstAidFull_11
+  - first:
+      213: 6140776754935641019
+    second: FirstAidFull_12
+  - first:
+      213: -1106968443311284430
+    second: FirstAidFull_13
+  - first:
+      213: 4125279294014156961
+    second: FirstAidFull_14
+  - first:
+      213: -3663171647695028588
+    second: FirstAidFull_15
+  - first:
+      213: 846756009348857107
+    second: FirstAidFull_16
+  - first:
+      213: -3735013076750754945
+    second: FirstAidFull_17
+  - first:
+      213: -849132557014486464
+    second: FirstAidFull_18
+  - first:
+      213: -661109949514150155
+    second: FirstAidFull_19
+  - first:
+      213: -1310515639556405010
+    second: FirstAidFull_20
+  - first:
+      213: 3220019313559402700
+    second: FirstAidFull_21
+  - first:
+      213: 1573256172849990935
+    second: FirstAidFull_22
+  - first:
+      213: 6817436978751644128
+    second: FirstAidFull_23
+  - first:
+      213: -5879773006957327968
+    second: FirstAidFull_24
+  - first:
+      213: -6171487989738099242
+    second: FirstAidFull_25
+  - first:
+      213: 4413812357877654410
+    second: FirstAidFull_26
+  - first:
+      213: 5573767667682932414
+    second: FirstAidFull_27
+  - first:
+      213: 7223434827117972806
+    second: FirstAidFull_28
+  - first:
+      213: 2696086365139098336
+    second: FirstAidFull_29
+  - first:
+      213: 6082566941803722265
+    second: FirstAidFull_30
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 1601.2616
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: FirstAidFull_0
+      rect:
+        serializedVersion: 2
+        x: 410
+        y: 1205
+        width: 39
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27297c3c09d917c40800000000000000
+      internalID: 5508357064336314994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_1
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 63
+        width: 1228
+        height: 1139
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 733c1601ab7dae250800000000000000
+      internalID: 5974825049799115575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_2
+      rect:
+        serializedVersion: 2
+        x: 567
+        y: 1123
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3d662f26a8031620800000000000000
+      internalID: 2743546107847404863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_3
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 1124
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d66a5dc31fc4c240800000000000000
+      internalID: 4811197985895114452
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_4
+      rect:
+        serializedVersion: 2
+        x: 1205
+        y: 449
+        width: 44
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a34a263c509d37e0800000000000000
+      internalID: -1784111151648717917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_5
+      rect:
+        serializedVersion: 2
+        x: 1234
+        y: 438
+        width: 20
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a079dabe97577ea0800000000000000
+      internalID: -5875130849630261084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_6
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 375
+        width: 33
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03cbffe39c2c8c470800000000000000
+      internalID: 8415190073342934064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_7
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 302
+        width: 12
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1565a4c88bca5e7a0800000000000000
+      internalID: -6348478191081204143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_8
+      rect:
+        serializedVersion: 2
+        x: 1220
+        y: 303
+        width: 17
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dedda5071a27e3ee0800000000000000
+      internalID: -1279459206426337811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_9
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 127
+        width: 43
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ffdcbbb5796d7580800000000000000
+      internalID: -8827783740194496523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_10
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 134
+        width: 49
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0f40d6c44cf122f0800000000000000
+      internalID: -999240269976023283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_11
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 140
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 200c3beeb65bcd000800000000000000
+      internalID: 62123970047229954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_12
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 107
+        width: 93
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb33ae26ceb683550800000000000000
+      internalID: 6140776754935641019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_13
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 127
+        width: 16
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23f1dd6d01243a0f0800000000000000
+      internalID: -1106968443311284430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_14
+      rect:
+        serializedVersion: 2
+        x: 530
+        y: 113
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a0fcf649afef3930800000000000000
+      internalID: 4125279294014156961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_15
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 111
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49efad37bccc92dc0800000000000000
+      internalID: -3663171647695028588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_16
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 111
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31d7aacaa1840cb00800000000000000
+      internalID: 846756009348857107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_17
+      rect:
+        serializedVersion: 2
+        x: 691
+        y: 122
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7b15d845619a2cc0800000000000000
+      internalID: -3735013076750754945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_18
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 116
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 042bee330764734f0800000000000000
+      internalID: -849132557014486464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_19
+      rect:
+        serializedVersion: 2
+        x: 731
+        y: 116
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fe8bbde00443d6f0800000000000000
+      internalID: -661109949514150155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_20
+      rect:
+        serializedVersion: 2
+        x: 828
+        y: 111
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee885af18fc10dde0800000000000000
+      internalID: -1310515639556405010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_21
+      rect:
+        serializedVersion: 2
+        x: 675
+        y: 112
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc8fa9a518ecfac20800000000000000
+      internalID: 3220019313559402700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_22
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 87
+        width: 23
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71d0a6b572455d510800000000000000
+      internalID: 1573256172849990935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_23
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 95
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e1aa15dfc66c9e50800000000000000
+      internalID: 6817436978751644128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_24
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 87
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a9c0604a99d66ea0800000000000000
+      internalID: -5879773006957327968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_25
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 97
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6dd221c0f587a5aa0800000000000000
+      internalID: -6171487989738099242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_26
+      rect:
+        serializedVersion: 2
+        x: 888
+        y: 95
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a83e68044f2014d30800000000000000
+      internalID: 4413812357877654410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_27
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 79
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb67cc4a9200a5d40800000000000000
+      internalID: 5573767667682932414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_28
+      rect:
+        serializedVersion: 2
+        x: 866
+        y: 61
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64d4d8034bbce3460800000000000000
+      internalID: 7223434827117972806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_29
+      rect:
+        serializedVersion: 2
+        x: 908
+        y: 49
+        width: 30
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ead3edb34c6a6520800000000000000
+      internalID: 2696086365139098336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidFull_30
+      rect:
+        serializedVersion: 2
+        x: 743
+        y: 47
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 916beb0286e996450800000000000000
+      internalID: 6082566941803722265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      FirstAidFull_0: 5508357064336314994
+      FirstAidFull_1: 5974825049799115575
+      FirstAidFull_10: -999240269976023283
+      FirstAidFull_11: 62123970047229954
+      FirstAidFull_12: 6140776754935641019
+      FirstAidFull_13: -1106968443311284430
+      FirstAidFull_14: 4125279294014156961
+      FirstAidFull_15: -3663171647695028588
+      FirstAidFull_16: 846756009348857107
+      FirstAidFull_17: -3735013076750754945
+      FirstAidFull_18: -849132557014486464
+      FirstAidFull_19: -661109949514150155
+      FirstAidFull_2: 2743546107847404863
+      FirstAidFull_20: -1310515639556405010
+      FirstAidFull_21: 3220019313559402700
+      FirstAidFull_22: 1573256172849990935
+      FirstAidFull_23: 6817436978751644128
+      FirstAidFull_24: -5879773006957327968
+      FirstAidFull_25: -6171487989738099242
+      FirstAidFull_26: 4413812357877654410
+      FirstAidFull_27: 5573767667682932414
+      FirstAidFull_28: 7223434827117972806
+      FirstAidFull_29: 2696086365139098336
+      FirstAidFull_3: 4811197985895114452
+      FirstAidFull_30: 6082566941803722265
+      FirstAidFull_4: -1784111151648717917
+      FirstAidFull_5: -5875130849630261084
+      FirstAidFull_6: 8415190073342934064
+      FirstAidFull_7: -6348478191081204143
+      FirstAidFull_8: -1279459206426337811
+      FirstAidFull_9: -8827783740194496523
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

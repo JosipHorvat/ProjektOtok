@@ -61,7 +61,8 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
 
     private void Start()
     {
-        standingPivot = transform.InverseTransformPoint(player.BodyCollider.bounds.center);
+        var capsule = player.BodyCollider;
+        standingPivot = transform.InverseTransformPoint(capsule.transform.TransformPoint(capsule.offset));
     }
 
     private void Awake()
@@ -123,18 +124,21 @@ public sealed class PlayerSlopeVisuals : MonoBehaviour
         authoredLocalRotation = transform.localRotation;
         float angle = currentTilt + impactLean;
         float sinceLanding = Time.time - landingTime;
+        float compressionWeight = 0f;
         if (sinceLanding < 0.24f && player.HasGroundContact && !aiming
             && (player.stateMachine.CurrentState == player.idleState || player.stateMachine.CurrentState == player.moveState))
         {
             float settle = Mathf.SmoothStep(0f, 1f, sinceLanding / 0.055f)
                 * Mathf.SmoothStep(1f, 0f, (sinceLanding - 0.055f) / 0.185f);
-            angle -= 4f * landingWeight * settle;
+            compressionWeight = landingWeight * settle;
+            angle -= Mathf.Lerp(4f, 6f, run) * compressionWeight;
         }
         impactLean *= Mathf.Exp(-17f * Time.deltaTime);
         posePosition = transform.localPosition;
         poseScale = transform.localScale;
         Vector3 pivot = Vector3.zero;
-        Vector3 offset = Vector3.zero;
+        // Absorb a hard landing through the knees before leg IK pins the boots.
+        Vector3 offset = Vector3.down * (.046f * compressionWeight);
         if (melee != null && melee.IsPunching && player.HasGroundContact)
         {
             // Keep the torso upright. The clip drives the step and the shoulder.

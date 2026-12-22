@@ -20,6 +20,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
     private PlayerRagdoll2D ragdoll;
     private Vector2 lastHitPoint;
     private Vector2 lastHitDirection;
+    private Vector2 lethalMomentum;
     private bool hasHandledDeath;
     private bool isChargeKnockdownActive;
     private bool playerWasEnabled;
@@ -213,6 +214,9 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
     {
         lastHitPoint = hitPoint;
         lastHitDirection = hitDirection;
+        // Died subscribers can lock movement and zero the body in any order.
+        if (health.CurrentHealth <= 0f && rootBody && rootBody.simulated)
+            lethalMomentum = rootBody.linearVelocity;
     }
 
     private void HandleDeath()
@@ -222,7 +226,6 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             return;
         }
 
-        Vector2 momentum = rootBody && rootBody.simulated ? rootBody.linearVelocity : Vector2.zero;
         hasHandledDeath = true;
         isChargeKnockdownActive = false;
         inputReader?.SetPermanentGameplayInputLocked();
@@ -267,7 +270,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             player.enabled = false;
         }
 
-        if (ragdoll == null || !ragdoll.Activate(lastHitPoint, lastHitDirection, momentum))
+        if (ragdoll == null || !ragdoll.Activate(lastHitPoint, lastHitDirection, lethalMomentum))
         {
             if (animator != null)
             {

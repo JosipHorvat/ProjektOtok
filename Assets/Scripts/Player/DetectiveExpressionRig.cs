@@ -17,6 +17,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
     private Rigidbody2D movement;
     private Player player;
     private PlayerRagdoll2D fall;
+    private PlayerHitStagger stagger;
     private PlayerMeleeAttackController melee;
     private Transform grip, supportPalm;
     private SpriteRenderer supportArt;
@@ -36,6 +37,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         movement = GetComponent<Rigidbody2D>();
         player = GetComponentInParent<Player>();
         fall = GetComponentInParent<PlayerRagdoll2D>();
+        stagger = GetComponentInParent<PlayerHitStagger>();
         melee = GetComponentInParent<PlayerMeleeAttackController>();
         if (mainHandLayers == null || mainHandLayers.Length < 3 || !mainHandLayers[2])
             return;
@@ -65,7 +67,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
             nextBlink = 3.25f + Mathf.Sin(Time.time * 2.31f);
         }
         bool fatal = fall && fall.IsFatalFall;
-        bool bracing = fall && fall.IsBracingForImpact;
+        bool bracing = (fall && fall.IsBracingForImpact) || (stagger && stagger.IsFlinching);
         bool closed = eyes == EyePose.Closed ||
             (eyes == EyePose.AutoBlink && (fatal || bracing || blinkClock >= nextBlink));
         Show(eyeLayers, closed ? 1 : 0);

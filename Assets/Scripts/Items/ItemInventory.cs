@@ -72,8 +72,7 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
         out ItemInventory starterInventory,
         out InventoryOperationFailure failure,
         int pistolReserveRounds = DefaultPistolReserveRounds,
-        int rifleReserveRounds = DefaultRifleReserveRounds,
-        MeleeWeaponDefinition starterMeleeWeaponDefinition = null)
+        int rifleReserveRounds = DefaultRifleReserveRounds)
     {
         starterInventory = null;
         failure = InventoryOperationFailure.None;
@@ -81,11 +80,7 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
             (pistolDefinition != null &&
              (!IsValidDefinition(pistolDefinition) || pistolAmmoDefinition.AmmunitionType != pistolDefinition.AmmoType)) ||
             (assaultRifleDefinition != null &&
-             (!IsValidDefinition(assaultRifleDefinition) || rifleAmmoDefinition.AmmunitionType != assaultRifleDefinition.AmmoType)) ||
-            (starterMeleeWeaponDefinition != null &&
-             (!IsValidDefinition(starterMeleeWeaponDefinition) ||
-              starterMeleeWeaponDefinition.Category != ItemCategory.Weapon ||
-              starterMeleeWeaponDefinition.MaximumStackSize != 1)))
+             (!IsValidDefinition(assaultRifleDefinition) || rifleAmmoDefinition.AmmunitionType != assaultRifleDefinition.AmmoType)))
         {
             failure = InventoryOperationFailure.InvalidDefinition;
             return false;
@@ -102,16 +97,6 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
             (assaultRifleDefinition != null && !TryAddWeaponDefinition(candidateInventory, assaultRifleDefinition, out failure)))
         {
             return false;
-        }
-
-        if (starterMeleeWeaponDefinition != null)
-        {
-            InventoryOperationResult meleeWeaponResult = candidateInventory.TryAddQuantity(starterMeleeWeaponDefinition, 1, true);
-            if (!meleeWeaponResult.Completed)
-            {
-                failure = meleeWeaponResult.Failure;
-                return false;
-            }
         }
 
         if (pistolReserveRounds > 0)

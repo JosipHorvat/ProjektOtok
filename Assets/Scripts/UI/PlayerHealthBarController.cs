@@ -44,10 +44,12 @@ public sealed class PlayerHealthBarController : MonoBehaviour
         BindToCurrentPlayer();
     }
 
-    private void BindToCurrentPlayer()
+    private void BindToCurrentPlayer() => Bind(FindAnyObjectByType<PlayerHealth>());
+
+    public void Bind(PlayerHealth source)
     {
         UnsubscribeFromPlayerHealth();
-        playerHealth = FindFirstObjectByType<PlayerHealth>();
+        playerHealth = source;
         if (playerHealth == null)
         {
             if (!Application.isPlaying)
@@ -64,7 +66,7 @@ public sealed class PlayerHealthBarController : MonoBehaviour
         }
 
         SetVisible(true);
-        playerHealth.HealthChanged += HandleHealthChanged;
+        playerHealth.HealthChanged += RenderHealth;
         RenderHealth(playerHealth.CurrentHealth, playerHealth.MaximumHealth);
     }
 
@@ -85,13 +87,8 @@ public sealed class PlayerHealthBarController : MonoBehaviour
             return;
         }
 
-        playerHealth.HealthChanged -= HandleHealthChanged;
+        playerHealth.HealthChanged -= RenderHealth;
         playerHealth = null;
-    }
-
-    private void HandleHealthChanged(float currentHealth, float maximumHealth)
-    {
-        RenderHealth(currentHealth, maximumHealth);
     }
 
     private void RenderHealth(float currentHealth, float maximumHealth)

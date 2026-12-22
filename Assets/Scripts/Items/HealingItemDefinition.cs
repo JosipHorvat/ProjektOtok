@@ -8,6 +8,11 @@ public sealed class HealingItemDefinition : ItemDefinition
     [Tooltip("Amount of health restored by using one item.")]
     [Min(0)]
     [SerializeField] private int healthRestored = 25;
+    [SerializeField] private bool restoreAll;
+    [SerializeField, Min(0)] private int maximumHealthBonus;
+    public bool RestoreAll => restoreAll;
+    public int MaximumHealthBonus => Mathf.Max(0, maximumHealthBonus);
+
     [Tooltip("Whether one unit is consumed when use succeeds.")]
     [SerializeField] private bool consumedOnUse = true;
     [Tooltip("Whether the item may be used while the player is at full health.")]

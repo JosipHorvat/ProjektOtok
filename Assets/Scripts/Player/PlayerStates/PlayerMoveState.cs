@@ -43,8 +43,6 @@ public sealed class PlayerMoveState : PlayerGroundedState
     public override void Enter()
     {
         base.Enter();
-        // State objects are reused. Never steer the first physics tick with the last stride.
-        xInput = player.MoveInput.x;
         turnStart = float.NegativeInfinity;
         FaceMovement();
     }

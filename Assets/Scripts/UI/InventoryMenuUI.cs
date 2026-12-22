@@ -496,13 +496,16 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
     }
 
-    /// <summary>Reports that healing items are unavailable until the game has a player health system.</summary>
+    /// <summary>Uses the selected medical item or toggles equipment.</summary>
     public void UseOrToggleSelectedAction()
     {
         ItemInstance item = GetSelectedCarryItem();
         if (item != null && item.Definition is HealingItemDefinition)
         {
-            SetStatus("Healing items are not available in this build because player health is not implemented.");
+            CloseItemActionPopup();
+            bool used = activePlayerInventory && activePlayerInventory.TryUseHealingItem(item.InstanceId);
+            if (used) RefreshInventoryView();
+            SetStatus(used ? "Used " + item.Definition.DisplayName + "." : "Cannot heal right now.");
             return;
         }
 
@@ -1267,7 +1270,11 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         {
             actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip" : "Equip", ToggleSelectedEquipment));
         }
-        else if (definition is HealingItemDefinition || definition.Category == ItemCategory.Consumable)
+        else if (definition is HealingItemDefinition)
+        {
+            actions.Add(new MenuActionEntry("Use", UseOrToggleSelectedAction));
+        }
+        else if (definition.Category == ItemCategory.Consumable)
         {
             actions.Add(new MenuActionEntry("Use — unavailable", UseOrToggleSelectedAction, false));
         }
@@ -1963,7 +1970,7 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         if (definition is HealingItemDefinition)
         {
-            description += "\n\nHealing use is not available in this build because player health is not implemented.";
+            description += "\n\nSelect Use to apply this item.";
         }
         else if (definition is WeaponAttachmentDefinition)
         {

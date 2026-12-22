@@ -1091,51 +1091,6 @@ public sealed class WeaponHoldController : MonoBehaviour
         }
     }
 
-    /// <summary>Resolves mouse or gamepad aim into a world direction without requiring an equipped firearm.</summary>
-    public bool TryResolveAimDirection(Vector3 worldOrigin, out Vector2 worldDirection)
-    {
-        worldDirection = Vector2.zero;
-        if (inputReader == null)
-        {
-            inputReader = GetComponentInParent<PlayerInputReader>();
-        }
-
-        if (player == null)
-        {
-            player = GetComponentInParent<Player>();
-        }
-
-        if (aimCamera == null)
-        {
-            aimCamera = Camera.main;
-        }
-
-        if (inputReader == null)
-        {
-            return false;
-        }
-
-        if (!TryGetWorldAimDirection(worldOrigin, out Vector3 resolvedDirection)) return false;
-        worldDirection = ((Vector2)resolvedDirection).normalized;
-        if (player != null && Mathf.Abs(worldDirection.x) > AimFacingDeadZone)
-        {
-            player.SetFacingDirection(worldDirection.x > 0f ? 1 : -1);
-        }
-
-        return true;
-    }
-
-    /// <summary>Converts the current mouse/stick input to a finite normalized world direction without requiring a gun; falls back to facing inside the dead zone.</summary>
-    public Vector2 GetCombatAimDirection(Vector3 worldOrigin)
-    {
-        if (TryGetWorldAimDirection(worldOrigin, out Vector3 direction))
-        {
-            return ((Vector2)direction).normalized;
-        }
-
-        return new Vector2(player != null ? player.facingDir : 1, 0f);
-    }
-
     private bool TryGetAimDirection(out Vector2 localAimDirection, out Vector3 worldAimDirection)
     {
         localAimDirection = Vector2.zero;

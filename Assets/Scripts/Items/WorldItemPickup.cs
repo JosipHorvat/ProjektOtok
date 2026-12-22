@@ -10,6 +10,8 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
     [Header("Pickup item")]
     [Tooltip("Shared item definition granted when the player interacts with this pickup.")]
     [SerializeField] private ItemDefinition itemDefinition;
+    [Tooltip("For items previously granted at game start, skip this pickup in older saves that already own it.")]
+    [SerializeField] private bool replacesStarterItem;
     [Tooltip("Quantity offered by this pickup. A partial pickup leaves the remainder in the world.")]
     [Min(1)]
     [SerializeField] private int quantity = 1;
@@ -156,9 +158,14 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
         }
 
         string saveId = GetPersistenceId();
-        if (string.IsNullOrWhiteSpace(saveId) || !data.worldPickupQuantities.TryGetValue(saveId, out int savedQuantity))
+        if (string.IsNullOrWhiteSpace(saveId)) return;
+        if (!data.worldPickupQuantities.TryGetValue(saveId, out int savedQuantity))
         {
-            return;
+            var inventory = data.inventoryState;
+            if (!replacesStarterItem || !itemDefinition || inventory == null || !inventory.hasInventoryPayload) return;
+            bool Owned(ItemInstanceSaveData item) => item != null && item.stableItemId == itemDefinition.StableItemId;
+            if (inventory.carryItems?.Exists(Owned) != true && inventory.stashItems?.Exists(Owned) != true) return;
+            savedQuantity = 0;
         }
 
         if (savedQuantity < 0)

@@ -1,0 +1,624 @@
+fileFormatVersion: 2
+guid: ab695ebf819ec874db69f06dae129cfd
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6426802990469212214
+    second: FirstAidSmall_0
+  - first:
+      213: 7426224958556415365
+    second: FirstAidSmall_1
+  - first:
+      213: -3777001048321906327
+    second: FirstAidSmall_2
+  - first:
+      213: -1861040904143794499
+    second: FirstAidSmall_3
+  - first:
+      213: -5965826713361224454
+    second: FirstAidSmall_4
+  - first:
+      213: -5093478605742010802
+    second: FirstAidSmall_5
+  - first:
+      213: -4328741015793616096
+    second: FirstAidSmall_6
+  - first:
+      213: -7950215886165139344
+    second: FirstAidSmall_7
+  - first:
+      213: 802933226888419888
+    second: FirstAidSmall_8
+  - first:
+      213: 2351161851663564220
+    second: FirstAidSmall_9
+  - first:
+      213: 7679659527805534326
+    second: FirstAidSmall_10
+  - first:
+      213: 6108824177323164655
+    second: FirstAidSmall_11
+  - first:
+      213: -6925022329760709079
+    second: FirstAidSmall_12
+  - first:
+      213: -3670560864538018428
+    second: FirstAidSmall_13
+  - first:
+      213: -4933507288226557282
+    second: FirstAidSmall_14
+  - first:
+      213: -748985437909924653
+    second: FirstAidSmall_15
+  - first:
+      213: 2595606292724933121
+    second: FirstAidSmall_16
+  - first:
+      213: 1836211666009609256
+    second: FirstAidSmall_17
+  - first:
+      213: -5792856599610441250
+    second: FirstAidSmall_18
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 3061.235
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: FirstAidSmall_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 19
+        width: 1217
+        height: 1199
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 638e558e447903950800000000000000
+      internalID: 6426802990469212214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_1
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 1108
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58525e401404f0760800000000000000
+      internalID: 7426224958556415365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_2
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 1114
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 969ae76de85659bc0800000000000000
+      internalID: -3777001048321906327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_3
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 1036
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbe890c68214c26e0800000000000000
+      internalID: -1861040904143794499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_4
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 1050
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afc61966630253da0800000000000000
+      internalID: -5965826713361224454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_5
+      rect:
+        serializedVersion: 2
+        x: 644
+        y: 1044
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4e02b9c1345059b0800000000000000
+      internalID: -5093478605742010802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_6
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 620
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02b35f41bf83de3c0800000000000000
+      internalID: -4328741015793616096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_7
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 304
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 070a57906c82ba190800000000000000
+      internalID: -7950215886165139344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_8
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 294
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03ada070487942b00800000000000000
+      internalID: 802933226888419888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_9
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 289
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbd3bd14f3101a020800000000000000
+      internalID: 2351161851663564220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_10
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 194
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6700bc6e6a1a39a60800000000000000
+      internalID: 7679659527805534326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_11
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 130
+        width: 13
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe34aac2937e6c450800000000000000
+      internalID: 6108824177323164655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_12
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 87
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92607f4a1e065ef90800000000000000
+      internalID: -6925022329760709079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_13
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 93
+        width: 9
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48db2c6575c8f0dc0800000000000000
+      internalID: -3670560864538018428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_14
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 97
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e92947c9249a88bb0800000000000000
+      internalID: -4933507288226557282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_15
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 69
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d4407766b11b95f0800000000000000
+      internalID: -748985437909924653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_16
+      rect:
+        serializedVersion: 2
+        x: 398
+        y: 63
+        width: 16
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10263aecb22750420800000000000000
+      internalID: 2595606292724933121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_17
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 55
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8245ee418c88b7910800000000000000
+      internalID: 1836211666009609256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FirstAidSmall_18
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 33
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed141715d93ab9fa0800000000000000
+      internalID: -5792856599610441250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      FirstAidSmall_0: 6426802990469212214
+      FirstAidSmall_1: 7426224958556415365
+      FirstAidSmall_10: 7679659527805534326
+      FirstAidSmall_11: 6108824177323164655
+      FirstAidSmall_12: -6925022329760709079
+      FirstAidSmall_13: -3670560864538018428
+      FirstAidSmall_14: -4933507288226557282
+      FirstAidSmall_15: -748985437909924653
+      FirstAidSmall_16: 2595606292724933121
+      FirstAidSmall_17: 1836211666009609256
+      FirstAidSmall_18: -5792856599610441250
+      FirstAidSmall_2: -3777001048321906327
+      FirstAidSmall_3: -1861040904143794499
+      FirstAidSmall_4: -5965826713361224454
+      FirstAidSmall_5: -5093478605742010802
+      FirstAidSmall_6: -4328741015793616096
+      FirstAidSmall_7: -7950215886165139344
+      FirstAidSmall_8: 802933226888419888
+      FirstAidSmall_9: 2351161851663564220
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

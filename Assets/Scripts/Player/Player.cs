@@ -221,7 +221,6 @@ public class Player : MonoBehaviour
     [Header("Ground Check")]
     public Transform groundCheck;
     public float groundCheckDistance = 0.2f;
-    public Vector2 groundCheckSize = new Vector2(0.8f, 0.1f);
     public LayerMask whatIsGround;
 
     [Header("Wall Check")]
@@ -241,6 +240,7 @@ public class Player : MonoBehaviour
 
     #region Runtime State
 
+    private float incomingFallSpeed;
     private float lastGroundedTime = float.NegativeInfinity;
     private bool coyoteJumpAvailable;
     private float jumpApexTimeRemaining;
@@ -400,8 +400,50 @@ public class Player : MonoBehaviour
 
     private void Start()
     {
+        ResolveSpawnOverlap();
         RefreshGroundInfo();
         stateMachine.Initialize(idleState);
+    }
+
+    public void PlaceAtSpawn(Vector3 position, Quaternion rotation)
+    {
+        transform.SetPositionAndRotation(position, rotation);
+        if (!rb || !capsuleCollider) return; // Start will handle placement before Awake.
+        incomingFallSpeed = 0f;
+        ResolveSpawnOverlap();
+        RefreshGroundInfo();
+    }
+
+    private void ResolveSpawnOverlap()
+    {
+        if (!capsuleCollider.enabled || !rb.simulated) return;
+        Physics2D.SyncTransforms();
+        Bounds bounds = capsuleCollider.bounds;
+        float radius = GroundRadius(bounds);
+        float reach = bounds.extents.y - radius;
+        if (reach <= 0f) return;
+
+        // Sweep just the lower half of the capsule. Never pull a player down onto a ledge.
+        var physics = UnityEngine.PhysicsSceneExtensions2D.GetPhysicsScene2D(gameObject.scene);
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(whatIsGround);
+        int count = physics.CircleCast(bounds.center, radius, Vector2.down, reach, filter, groundProbeHits);
+        float lift = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = groundProbeHits[i];
+            if (hit.distance <= 0f || hit.collider == capsuleCollider || !IsWalkable(hit)) continue;
+            // Cast contact has a tolerance. Measure actual penetration before moving the player.
+            ColliderDistance2D separation = capsuleCollider.Distance(hit.collider);
+            if (separation.isValid && separation.isOverlapped)
+                lift = Mathf.Max(lift, -separation.distance / hit.normal.y);
+        }
+        if (lift <= .001f) return;
+        lift += Physics2D.defaultContactOffset;
+        Vector2 top = (Vector2)bounds.center + Vector2.up * reach;
+        if (physics.CircleCast(top, radius, Vector2.up, lift, filter, groundProbeHits) != 0) return;
+        transform.position += Vector3.up * lift;
+        Physics2D.SyncTransforms();
     }
 
     private void Update()
@@ -432,6 +474,9 @@ public class Player : MonoBehaviour
         ResolveGroundedState();
 
         stateMachine.CurrentState?.FixedUpdate();
+        // Contacts can zero vertical velocity before the next ground probe.
+        incomingFallSpeed = stateMachine.CurrentState == airState || stateMachine.CurrentState == jumpState
+            ? Mathf.Max(0f, -rb.linearVelocity.y) : 0f;
         ResolveEnemyOverlap();
         float targetResistanceBlend = isPushingIntoEnemy ? 1f : 0f;
         enemyResistanceBlend = Mathf.MoveTowards(
@@ -529,24 +574,15 @@ public class Player : MonoBehaviour
     private void ResolveGroundedState()
     {
         if (!HasGroundContact ||
-            rb.linearVelocity.y > GroundedVerticalVelocityThreshold ||
             (stateMachine.CurrentState != jumpState &&
              stateMachine.CurrentState != airState))
         {
             return;
         }
 
-        float impactSpeed = Mathf.Max(0f, -rb.linearVelocity.y);
-
-        StopAtGround();
-        MarkGrounded();
-        TriggerLandingSquash(impactSpeed);
-
-        bool hasMovementInput = HasLiveMovementInput;
-        stateMachine.ChangeState(
-            hasMovementInput
-                ? moveState
-                : idleState);
+        float impactSpeed = Mathf.Max(incomingFallSpeed, -rb.linearVelocity.y);
+        incomingFallSpeed = 0f;
+        stateMachine.CurrentState.Land(impactSpeed);
     }
 
     /// <summary>Starts a short grounded evade using the movement intent sampled at Quick Step release.</summary>
@@ -1419,9 +1455,6 @@ public class Player : MonoBehaviour
 
     #region Collision Checks
 
-    public bool IsGroundDetected() =>
-        HasGroundContact;
-
     public bool IsAnyWallDetected() =>
         wallCheck != null &&
         Physics2D.Raycast(
@@ -1436,16 +1469,22 @@ public class Player : MonoBehaviour
             (stateMachine.CurrentState == idleState || stateMachine.CurrentState == moveState ||
              stateMachine.CurrentState == quickStepState);
         bool canFollowGround = HasGroundContact && isGroundMovementState;
-        // Jump/air states must not retain support while ascending. In particular,
-        // proximity on the first takeoff step must not replenish coyote time.
-        if (IsOnLadder || (!canFollowGround && rb.linearVelocity.y > GroundedVerticalVelocityThreshold))
+        if (IsOnLadder)
         {
             LoseGroundContact();
             return;
         }
 
-        if (TrySetGroundContactFromPhysicsContacts())
+        // Uphill travel has positive world Y velocity even with both boots on the slope.
+        // Accept actual support first, but never snap an ascending jump by proximity.
+        bool ascending = !canFollowGround && rb.linearVelocity.y > GroundedVerticalVelocityThreshold;
+        if (TrySetGroundContactFromPhysicsContacts(ascending))
         {
+            return;
+        }
+        if (ascending)
+        {
+            LoseGroundContact();
             return;
         }
 
@@ -1542,7 +1581,7 @@ public class Player : MonoBehaviour
             distance);
     }
 
-    private bool TrySetGroundContactFromPhysicsContacts()
+    private bool TrySetGroundContactFromPhysicsContacts(bool ascending)
     {
         int contactCount = capsuleCollider.GetContacts(groundContacts);
         bool hadCurrentSupport = currentGroundInfo.HasGround;
@@ -1567,7 +1606,8 @@ public class Player : MonoBehaviour
             Vector2 normal = contact.normal.normalized;
             // Preserve the actual collision normal; an underside is not a floor.
             if (normal.y <= 0f ||
-                Vector2.Angle(normal, Vector2.up) > maxSlopeAngle)
+                Vector2.Angle(normal, Vector2.up) > maxSlopeAngle ||
+                (ascending && Vector2.Dot(rb.linearVelocity, normal) > GroundedVerticalVelocityThreshold))
             {
                 continue;
             }

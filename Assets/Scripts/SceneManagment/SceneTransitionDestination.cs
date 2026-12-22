@@ -20,7 +20,7 @@ public sealed class SceneTransitionDestination : MonoBehaviour
             return;
         }
 
-        player.transform.SetPositionAndRotation(transform.position, transform.rotation);
+        player.PlaceAtSpawn(transform.position, transform.rotation);
         playerStateSetter?.ApplyArrivalState(player);
         OnReachDestination?.Invoke();
     }

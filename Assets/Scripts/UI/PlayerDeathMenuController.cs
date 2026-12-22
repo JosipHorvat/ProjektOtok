@@ -89,7 +89,7 @@ public sealed class PlayerDeathMenuController : MonoBehaviour
             deathMenuPanel.SetActive(false);
         }
 
-        playerHealth = FindFirstObjectByType<PlayerHealth>();
+        playerHealth = FindAnyObjectByType<PlayerHealth>();
         if (playerHealth == null)
         {
             return;

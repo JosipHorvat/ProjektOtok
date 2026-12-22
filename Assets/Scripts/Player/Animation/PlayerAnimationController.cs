@@ -8,8 +8,10 @@ using UnityEngine;
 [DefaultExecutionOrder(200)]
 public sealed class PlayerAnimationController : MonoBehaviour
 {
-    private const float HurtAnimationDuration = 0.28f;
-    private const float HurtLayerFadeDuration = 0.08f;
+    private const float HurtAnimationDuration = .5f;
+    private const float HurtLayerFadeDuration = .27f;
+    private static readonly int FrontHurt = Animator.StringToHash("HitReaction.Player_Hurt");
+    private static readonly int RearHurt = Animator.StringToHash("HitReaction.Player_HurtRear");
     private const float DefaultRestBreathWeight = 0.6f;
     private const float DefaultExertedBreathWeight = 1f;
     private const float DefaultRestBreathSpeed = 1f;
@@ -152,6 +154,7 @@ public sealed class PlayerAnimationController : MonoBehaviour
 
     private void OnDisable()
     {
+        OnHurtCancelled();
         Unsubscribe();
         if (IsFullBodyActionActive) FinishAction(false);
     }
@@ -309,8 +312,11 @@ public sealed class PlayerAnimationController : MonoBehaviour
         if (HasParameter(PlayerAnimatorIds.LocomotionSpeed, AnimatorControllerParameterType.Float))
             animator.SetFloat(PlayerAnimatorIds.LocomotionSpeed, locomotionSpeed,
                 player != null ? player.LocomotionAnimationDampTime : 0f, Time.deltaTime);
-        if (hurtTimeRemaining > 0f) hurtTimeRemaining = Mathf.Max(0f, hurtTimeRemaining - Time.deltaTime);
-        SetLayer(hurtLayer, Mathf.Clamp01(hurtTimeRemaining / HurtLayerFadeDuration));
+        if (hurtTimeRemaining > 0f)
+        {
+            hurtTimeRemaining = Mathf.Max(0f, hurtTimeRemaining - Time.deltaTime);
+            SetLayer(hurtLayer, Mathf.SmoothStep(0f, hitStagger.ReactionWeight, hurtTimeRemaining / HurtLayerFadeDuration));
+        }
         UpdateBreathing();
         SetLayer(ladderLayer, GetDesiredBool(PlayerAnimatorIds.OnLadder) ? 1f : 0f);
         UpdateWeaponLayer();
@@ -461,12 +467,24 @@ public sealed class PlayerAnimationController : MonoBehaviour
     }
     private void OnHurtStarted()
     {
+        if (!CanWrite || hurtLayer < 0) return;
         ResetTrigger(PlayerAnimatorIds.Hurt);
-        hurtTimeRemaining = HurtAnimationDuration + HurtLayerFadeDuration;
-        SetLayer(hurtLayer, 1f);
-        SetTrigger(PlayerAnimatorIds.Hurt);
+        hurtTimeRemaining = HurtAnimationDuration;
+        SetLayer(hurtLayer, hitStagger.ReactionWeight);
+        int state = hitStagger.HitFromBehind ? RearHurt : FrontHurt;
+        if (animator.HasState(hurtLayer, state))
+            animator.CrossFadeInFixedTime(state, .025f, hurtLayer, 0f);
+        else
+            SetTrigger(PlayerAnimatorIds.Hurt);
     }
-    private void OnHurtCancelled() { hurtTimeRemaining = 0f; SetLayer(hurtLayer, 0f); }
+
+    private void OnHurtCancelled()
+    {
+        if (hurtTimeRemaining <= 0f) return;
+        hurtTimeRemaining = 0f;
+        ResetTrigger(PlayerAnimatorIds.Hurt);
+        SetLayer(hurtLayer, 0f);
+    }
     private void OnGetUpRequested(bool faceUp) => TryPlayFullBodyAction(faceUp ? PlayerAnimationAction.GetUpFaceUp : PlayerAnimationAction.GetUpFaceDown);
     private void OnRecoveryRequested() => TryPlayFullBodyAction(PlayerAnimationAction.Recovery);
 

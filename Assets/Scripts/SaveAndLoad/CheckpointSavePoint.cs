@@ -94,7 +94,7 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
     {
         if (player != null)
         {
-            player.transform.SetPositionAndRotation(transform.position, transform.rotation);
+            player.PlaceAtSpawn(transform.position, transform.rotation);
         }
     }
 

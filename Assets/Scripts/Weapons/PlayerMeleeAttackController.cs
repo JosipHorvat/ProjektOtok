@@ -60,6 +60,8 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private WeaponHoldController weaponHoldController;
     private HeldWeapon weaponAtAttackStart;
 
+    private readonly List<Collider2D> hitColliders = new List<Collider2D>(16);
+    private readonly List<MonoBehaviour> receivers = new List<MonoBehaviour>(16);
     private readonly HashSet<IDamageable2D> damagedTargets = new HashSet<IDamageable2D>();
     private Vector2 attackDirection;
     private float activeDamage;
@@ -71,7 +73,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
     private float attackStartTime;
     private float hitHold;
     private bool dealtDamage;
-    public Vector2 ContactPoint { get; private set; }
+
 
     // Only the punching pose pauses on contact. Continue sampling input throughout.
     private float PoseTime => Time.time < impactTime ? Time.time : Mathf.Max(impactTime, Time.time - hitHold);
@@ -95,9 +97,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
 
     /// <summary>Returns whether a committed melee slash is currently controlling the player.</summary>
     public bool IsAttackCommitted => isAttackCommitted;
-
-    /// <summary>Returns the world-space facing direction selected for the current stab.</summary>
-    public Vector2 AttackDirection => attackDirection;
 
     private void OnEnable()
     {
@@ -325,9 +324,13 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             IsPunching ? .54f : Mathf.Max(MinimumHitboxHeight, activeAttackRange * AttackHeightScale));
         Vector2 boxCenter = attackOrigin + attackDirection * (activeAttackRange * 0.5f);
         float boxAngle = Mathf.Atan2(attackDirection.y, attackDirection.x) * Mathf.Rad2Deg;
-        Collider2D[] hitColliders = Physics2D.OverlapBoxAll(boxCenter, boxSize, boxAngle);
+        var filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
+        filter.SetLayerMask(Physics2D.DefaultRaycastLayers);
+        Physics2D.OverlapBox(boxCenter, boxSize, boxAngle, filter, hitColliders);
 
-        ApplyDamageToColliders(hitColliders, boxCenter);
+        ApplyDamageToColliders(boxCenter);
+        hitColliders.Clear();
+        receivers.Clear();
         if (dealtDamage && IsPunching)
         {
             hitHold = Punches[punchIndex - 1].HitHold;
@@ -338,9 +341,9 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         DamageApplied?.Invoke(dealtDamage);
     }
 
-    private void ApplyDamageToColliders(Collider2D[] hitColliders, Vector2 boxCenter)
+    private void ApplyDamageToColliders(Vector2 boxCenter)
     {
-        for (int colliderIndex = 0; colliderIndex < hitColliders.Length; colliderIndex++)
+        for (int colliderIndex = 0; colliderIndex < hitColliders.Count; colliderIndex++)
         {
             Collider2D hitCollider = hitColliders[colliderIndex];
             if (hitCollider == null || hitCollider.transform == transform || hitCollider.transform.IsChildOf(transform))
@@ -348,7 +351,16 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 continue;
             }
 
-            IDamageable2D damageable = FindDamageable(hitCollider);
+            hitCollider.GetComponentsInParent<MonoBehaviour>(true, receivers);
+            IDamageable2D damageable = null;
+            foreach (var receiver in receivers)
+            {
+                if (receiver is IDamageable2D target)
+                {
+                    damageable = target;
+                    break;
+                }
+            }
             if (damageable == null || !damagedTargets.Add(damageable))
             {
                 continue;
@@ -374,9 +386,10 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                 continue;
             }
 
-            if (!dealtDamage) ContactPoint = hitPoint;
             dealtDamage = true;
-            NotifyHitRegionDamageReceivers(hitCollider, hitData);
+            foreach (var receiver in receivers)
+                if (receiver is IHitRegionDamageReceiver2D regionReceiver)
+                    regionReceiver.ReceiveHitRegionDamage(hitData);
             if (targetHealth != null)
             {
                 targetHealth.ReceiveDamage(hitData);
@@ -385,10 +398,9 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             {
                 damageable.ReceiveDamage(hitData.FinalDamage, hitPoint, attackDirection);
             }
-            MonoBehaviour[] reactionComponents = hitCollider.GetComponentsInParent<MonoBehaviour>(true);
-            for (int componentIndex = 0; componentIndex < reactionComponents.Length; componentIndex++)
+            foreach (var receiver in receivers)
             {
-                if (reactionComponents[componentIndex] is IHitReactionReceiver2D hitReactionReceiver)
+                if (receiver && receiver is IHitReactionReceiver2D hitReactionReceiver)
                 {
                     hitReactionReceiver.ReceiveHitReaction(activeStaggerImpact, hitPoint, attackDirection, hitRegion);
                 }
@@ -406,52 +418,6 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         }
 
         return transform.position;
-    }
-
-    private static IDamageable2D FindDamageable(Collider2D hitCollider)
-    {
-        MonoBehaviour[] components = hitCollider.GetComponentsInParent<MonoBehaviour>(true);
-        for (int index = 0; index < components.Length; index++)
-        {
-            if (components[index] is IDamageable2D damageable)
-            {
-                return damageable;
-            }
-        }
-
-        return null;
-    }
-
-    private static IHitReactionReceiver2D FindHitReactionReceiver(Collider2D hitCollider)
-    {
-        MonoBehaviour[] components = hitCollider.GetComponentsInParent<MonoBehaviour>(true);
-        for (int index = 0; index < components.Length; index++)
-        {
-            if (components[index] is IHitReactionReceiver2D hitReaction)
-            {
-                return hitReaction;
-            }
-        }
-
-        return null;
-    }
-
-    private static void NotifyHitRegionDamageReceivers(Collider2D hitCollider, CombatHitData hitData)
-    {
-        MonoBehaviour[] components = hitCollider.GetComponentsInParent<MonoBehaviour>(true);
-        for (int index = 0; index < components.Length; index++)
-        {
-            if (components[index] is IHitRegionDamageReceiver2D regionDamageReceiver)
-            {
-                regionDamageReceiver.ReceiveHitRegionDamage(hitData);
-            }
-        }
-    }
-
-    private static CharacterHitRegion FindHitRegion(Collider2D hitCollider)
-    {
-        HitRegionMarker marker = hitCollider.GetComponentInParent<HitRegionMarker>();
-        return marker != null ? marker.Region : CharacterHitRegion.Torso;
     }
 
     private bool ShouldCancelAttack()

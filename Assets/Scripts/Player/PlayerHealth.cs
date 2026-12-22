@@ -13,6 +13,24 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
     [SerializeField, Min(MinimumMaximumHealth)] private float maximumHealth = DefaultMaximumHealth;
 
     private float currentHealth;
+    private int healthBonus;
+    public event Action Healed;
+
+    internal bool TryHeal(HealingItemDefinition kit)
+    {
+        if (!kit || IsDead || currentHealth <= 0f || (ragdoll && ragdoll.IsKnockdownActive)) return false;
+        if (currentHealth >= maximumHealth && (!kit.UsableAtFullHealth || kit.MaximumHealthBonus == 0)) return false;
+        float limit = maximumHealth + kit.MaximumHealthBonus;
+        float next = kit.RestoreAll ? limit : Mathf.Min(limit, currentHealth + kit.HealthRestored);
+        if (next <= currentHealth && limit <= maximumHealth) return false;
+
+        healthBonus += kit.MaximumHealthBonus;
+        maximumHealth = limit;
+        currentHealth = next;
+        HealthChanged?.Invoke(currentHealth, maximumHealth);
+        Healed?.Invoke();
+        return true;
+    }
     private PlayerRagdoll2D ragdoll;
     private bool tumbleInvulnerabilityActive;
 
@@ -69,7 +87,9 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
             return;
         }
 
-        maximumHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth);
+        float baseHealth = Mathf.Max(MinimumMaximumHealth, maximumHealth - healthBonus);
+        healthBonus = Mathf.Max(0, data.playerHealthBonus);
+        maximumHealth = baseHealth + healthBonus;
         currentHealth = data.playerCurrentHealth > 0f
             ? Mathf.Clamp(data.playerCurrentHealth, 0f, maximumHealth)
             : maximumHealth;
@@ -91,6 +111,7 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
             data = new GameData();
         }
 
+        data.playerHealthBonus = healthBonus;
         data.playerCurrentHealth = IsDead || currentHealth <= 0f
             ? maximumHealth
             : Mathf.Clamp(currentHealth, 0f, maximumHealth);
