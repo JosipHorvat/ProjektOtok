@@ -46,7 +46,7 @@ public readonly struct CombatHitData
         TargetHealthFractionBeforeHit = targetMaximumHealth > 0f
             ? Mathf.Clamp01(targetCurrentHealth / targetMaximumHealth)
             : 1f;
-        IsCritical = BaseDamage > 0f && Random.value < Mathf.Clamp01(criticalChance);
+        IsCritical = BaseDamage > 0f && (criticalChance >= 1f || Random.value < Mathf.Clamp01(criticalChance));
         float safeRegionMultiplier = Mathf.Max(0f, regionDamageMultiplier);
         float safeCriticalMultiplier = Mathf.Max(1f, criticalMultiplier);
         bool criticalHeadHit = IsCritical

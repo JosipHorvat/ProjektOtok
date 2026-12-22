@@ -466,7 +466,7 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
-        if (item.Definition is ThrowableWeaponDefinition)
+        if (item.Definition is ThrowableWeaponDefinition || item.Definition is DeployableDefinition)
         {
             bool equip = !item.IsEquipped;
             var holder = activePlayerInventory.GetComponentInChildren<WeaponHoldController>(true);
@@ -1273,7 +1273,7 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         {
             actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip from Q" : "Equip on Q", ToggleSelectedEquipment));
         }
-        else if (definition is ThrowableWeaponDefinition)
+        else if (definition is ThrowableWeaponDefinition || definition is DeployableDefinition)
         {
             actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip" : "Equip", ToggleSelectedEquipment));
         }
@@ -1296,10 +1296,6 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         else if (definition is WeaponAttachmentDefinition)
         {
             actions.Add(new MenuActionEntry("Workbench — unavailable", () => SetStatus("Attachment changes are available only through an authored Workbench handler."), false));
-        }
-        else if (definition.Category == ItemCategory.Deployable)
-        {
-            actions.Add(new MenuActionEntry("Deploy — unavailable", () => SetStatus("Deployable actions are unavailable until their runtime handler is implemented."), false));
         }
 
         if (ItemInventory.TryGetNextCaseDimensions(activeInventory.GridWidth, activeInventory.GridHeight, out _, out _) &&
@@ -1995,7 +1991,7 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         {
             description += "\n\nCrafting is available only through an authored Workbench recipe; none is configured at the Sandbox Workbench.";
         }
-        else if (definition.Category == ItemCategory.UtilityTool || definition.Category == ItemCategory.Deployable ||
+        else if (definition.Category == ItemCategory.UtilityTool ||
                  definition.Category == ItemCategory.Valuable || definition.Category == ItemCategory.Consumable)
         {
             description += "\n\nThis item action is not available in this build.";
@@ -3048,6 +3044,9 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private string BuildItemStats(ItemInstance item)
     {
+        if (item.Definition is DeployableDefinition deployable)
+            return $"Deployable ({(item.IsEquipped ? "Equipped" : "Carried")})\nRange: {deployable.PlacementRange:0.#} m\nHold Focus Aim to preview. Fire to place. Release Focus Aim to cancel.";
+
         if (item.Definition is ThrowableWeaponDefinition grenade)
             return $"Throwable ({(item.IsEquipped ? "Equipped" : "Carried")})\nDamage: {grenade.Damage:0.#}\nRadius: {grenade.EffectRadius:0.##} m\nFuse: {grenade.FuseDuration:0.##} s";
 

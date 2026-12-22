@@ -163,7 +163,7 @@ public sealed class ItemInstance : ISerializationCallbackReceiver{
         }
 
         if (saveData.isEquipped && itemDefinition.Category != ItemCategory.Weapon &&
-            itemDefinition.Category != ItemCategory.Equipment)
+            itemDefinition.Category != ItemCategory.Equipment && itemDefinition.Category != ItemCategory.Deployable)
         {
             failureReason = "The save marks an item category that cannot be equipped as equipped.";
             return false;

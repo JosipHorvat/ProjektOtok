@@ -5,7 +5,7 @@ using UnityEngine;
 public sealed class DeployableDefinition : ItemDefinition
 {
     [Header("Deployable")]
-    [Tooltip("Prefab created by a future deployable-item handler.")]
+    [Tooltip("Prefab spawned at the confirmed placement point.")]
     [SerializeField] private GameObject deployedPrefab;
     [Tooltip("Maximum placement distance from the player.")]
     [Min(0f)]

@@ -26,11 +26,12 @@ public sealed class PlayerInputReader : MonoBehaviour
     private WeaponHoldController weapons;
     public bool HasRangedWeapon => weapons && weapons.CurrentWeapon;
     private PlayerGrenadeController grenades;
-    public bool HasThrowable => grenades && grenades.Equipped != null;
+    private PlayerMinePlacement mines;
+    public bool HasActiveEquipment => (grenades && grenades.Equipped != null) || (mines && mines.Equipped);
     // Only the combo buffer may read presses during a committed melee attack.
     public bool PunchFollowUpPressed(bool allowMeleeButton) =>
         CanUseGameplayActionInput && meleeAttackCommitted && inputActions != null &&
-        ((!HasRangedWeapon && !HasThrowable && inputActions.Player.FireThrow.WasPressedThisFrame()) ||
+        ((!HasRangedWeapon && !HasActiveEquipment && inputActions.Player.FireThrow.WasPressedThisFrame()) ||
          (allowMeleeButton && inputActions.Player.MeleeAttack.WasPressedThisFrame()));
     private Vector2 moveInput;
     private float lastJumpPressedTime = float.NegativeInfinity;
@@ -98,13 +99,13 @@ public sealed class PlayerInputReader : MonoBehaviour
 
     /// <summary>Returns true while Focus Aim is held.</summary>
     public bool FocusAimHeld =>
-        (HasRangedWeapon || HasThrowable) && CanUseCombatInput &&
+        (HasRangedWeapon || HasActiveEquipment) && CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.FocusAim.IsPressed();
 
     /// <summary>Returns true during the frame in which Focus Aim is pressed.</summary>
     public bool FocusAimPressedThisFrame =>
-        (HasRangedWeapon || HasThrowable) && CanUseCombatInput &&
+        (HasRangedWeapon || HasActiveEquipment) && CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.FocusAim.WasPressedThisFrame();
 
@@ -321,7 +322,7 @@ public sealed class PlayerInputReader : MonoBehaviour
         inputActions != null &&
         inputActions.Player.Jump.WasReleasedThisFrame();
 
-    private bool CanReadGameplayInput =>
+    private bool CanReadGameplayInput => !(mines && mines.IsPlacing) &&
         !temporaryGameplayInputLocked &&
         !permanentlyGameplayInputLocked &&
         (GameManager.Instance == null ||
@@ -345,6 +346,7 @@ public sealed class PlayerInputReader : MonoBehaviour
     {
         player = GetComponent<Player>();
         grenades = GetComponent<PlayerGrenadeController>();
+        mines = GetComponent<PlayerMinePlacement>();
         weapons = GetComponentInChildren<WeaponHoldController>(true);
         inputActions = new InputSystem_Actions();
         gamepadAimAction = new InputAction(GamepadAimActionName, InputActionType.Value, GamepadRightStickBinding);

@@ -1289,7 +1289,7 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
             return InventoryOperationResult.Rejected(InventoryOperationFailure.ItemNotFound);
         }
 
-        if (equipped && item.Definition.Category != ItemCategory.Weapon && item.Definition.Category != ItemCategory.Equipment)
+        if (equipped && item.Definition.Category != ItemCategory.Weapon && item.Definition.Category != ItemCategory.Equipment && item.Definition.Category != ItemCategory.Deployable)
         {
             return InventoryOperationResult.Rejected(InventoryOperationFailure.InvalidDefinition);
         }
@@ -1302,11 +1302,11 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
                 if (other != item && other.Definition is MeleeWeaponDefinition && other.IsEquipped)
                     other.SetEquipped(false);
         }
-        if (equipped && (item.Definition is ThrowableWeaponDefinition || item.Definition is WeaponDefinition))
+        if (equipped && (item.Definition is ThrowableWeaponDefinition || item.Definition is DeployableDefinition || item.Definition is WeaponDefinition))
         {
             foreach (var other in items)
                 if (other != item && other.IsEquipped &&
-                    (other.Definition is ThrowableWeaponDefinition || other.Definition is WeaponDefinition))
+                    (other.Definition is ThrowableWeaponDefinition || other.Definition is DeployableDefinition || other.Definition is WeaponDefinition))
                     other.SetEquipped(false);
         }
         item.SetEquipped(equipped);
@@ -1315,9 +1315,9 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
         return InventoryOperationResult.Success();
     }
 
-    public bool TryConsumeThrowable(ItemInstance item)
+    public bool TryConsumeEquipment(ItemInstance item)
     {
-        if (item == null || !item.IsEquipped || !(item.Definition is ThrowableWeaponDefinition) ||
+        if (item == null || !item.IsEquipped || !(item.Definition is ThrowableWeaponDefinition || item.Definition is DeployableDefinition) ||
             item.Quantity < 1 || FindItem(item.InstanceId) != item)
             return false;
         if (item.Quantity == 1) return TryTakeItem(item.InstanceId, out _).Succeeded;

@@ -175,7 +175,7 @@ public sealed class PlayerGrenadeController : MonoBehaviour
         }
         released = true;
         held.enabled = false;
-        if (!owner.Inventory.TryConsumeThrowable(throwing))
+        if (!owner.Inventory.TryConsumeEquipment(throwing))
         {
             throwing = null;
             return;

@@ -28,6 +28,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
     private Quaternion supportRestRotation;
     private float blinkClock;
     private PlayerGrenadeController grenades;
+    private PlayerMinePlacement mines;
     private float nextBlink = 2.4f;
 
     private Vector3 gripRestPosition;
@@ -38,6 +39,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         movement = GetComponent<Rigidbody2D>();
         player = GetComponentInParent<Player>();
         grenades = GetComponentInParent<PlayerGrenadeController>();
+        mines = GetComponentInParent<PlayerMinePlacement>();
         fall = GetComponentInParent<PlayerRagdoll2D>();
         stagger = GetComponentInParent<PlayerHitStagger>();
         melee = GetComponentInParent<PlayerMeleeAttackController>();
@@ -112,6 +114,7 @@ public sealed class DetectiveExpressionRig : MonoBehaviour
         else RestoreGrip();
         HandPose nearPose = held ? HandPose.Grip : HandPose.Open;
         HandPose farPose = support ? HandPose.Support : HandPose.Open;
+        if (mines && mines.Holding) nearPose = HandPose.Fist;
         if (grenades && grenades.Holding)
         {
             nearPose = HandPose.Fist;
