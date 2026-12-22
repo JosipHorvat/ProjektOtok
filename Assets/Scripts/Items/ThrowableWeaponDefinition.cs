@@ -5,7 +5,9 @@ using UnityEngine;
 public sealed class ThrowableWeaponDefinition : ItemDefinition
 {
     [Header("Throwable combat")]
-    [Tooltip("Projectile or thrown-object prefab spawned by a future throwable handler.")]
+    [SerializeField] private Sprite armedSprite;
+    public Sprite ArmedSprite => armedSprite ? armedSprite : InventoryIcon;
+    [Tooltip("Optional visual prefab for the thrown object.")]
     [SerializeField] private GameObject thrownPrefab;
     [Tooltip("Damage applied by the throwable on impact or detonation.")]
     [Min(0f)]

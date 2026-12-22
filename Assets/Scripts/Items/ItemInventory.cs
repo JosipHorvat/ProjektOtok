@@ -1302,10 +1302,27 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
                 if (other != item && other.Definition is MeleeWeaponDefinition && other.IsEquipped)
                     other.SetEquipped(false);
         }
+        if (equipped && (item.Definition is ThrowableWeaponDefinition || item.Definition is WeaponDefinition))
+        {
+            foreach (var other in items)
+                if (other != item && other.IsEquipped &&
+                    (other.Definition is ThrowableWeaponDefinition || other.Definition is WeaponDefinition))
+                    other.SetEquipped(false);
+        }
         item.SetEquipped(equipped);
         suppressItemChangeNotifications = false;
         RaiseChanged();
         return InventoryOperationResult.Success();
+    }
+
+    public bool TryConsumeThrowable(ItemInstance item)
+    {
+        if (item == null || !item.IsEquipped || !(item.Definition is ThrowableWeaponDefinition) ||
+            item.Quantity < 1 || FindItem(item.InstanceId) != item)
+            return false;
+        if (item.Quantity == 1) return TryTakeItem(item.InstanceId, out _).Succeeded;
+        item.SetQuantity(item.Quantity - 1);
+        return true;
     }
 
     /// <summary>Transfers an item out of this container without applying discard restrictions.</summary>

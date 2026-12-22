@@ -131,6 +131,15 @@ public sealed class CharacterStagger : MonoBehaviour, IHitReactionReceiver2D
         }
     }
 
+    public void ForceKnockdownStagger()
+    {
+        if (isDead) return;
+        BeginStagger();
+        staggerTimeRemaining = 4.1f; // Safety timeout if the movement component disappears.
+    }
+
+    public void EndKnockdownStagger() => SetStaggered(false);
+
     private void BeginStagger()
     {
         currentPoise = 0f;

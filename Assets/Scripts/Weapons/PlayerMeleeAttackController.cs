@@ -157,7 +157,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
         if (!inputReader) return;
         if (inputReader.MeleeAttackPressedThisFrame)
             TryBeginAttack(inputReader.MeleeAttackSourceThisFrame);
-        else if (inputReader.FireThrowPressedThisFrame && weaponHoldController && !weaponHoldController.CurrentWeapon)
+        else if (inputReader.FireThrowPressedThisFrame && !inputReader.HasThrowable && weaponHoldController && !weaponHoldController.CurrentWeapon)
             TryBeginAttackInternal(null);
     }
 

@@ -25,10 +25,12 @@ public sealed class PlayerInputReader : MonoBehaviour
     private Player player;
     private WeaponHoldController weapons;
     public bool HasRangedWeapon => weapons && weapons.CurrentWeapon;
+    private PlayerGrenadeController grenades;
+    public bool HasThrowable => grenades && grenades.Equipped != null;
     // Only the combo buffer may read presses during a committed melee attack.
     public bool PunchFollowUpPressed(bool allowMeleeButton) =>
         CanUseGameplayActionInput && meleeAttackCommitted && inputActions != null &&
-        ((!HasRangedWeapon && inputActions.Player.FireThrow.WasPressedThisFrame()) ||
+        ((!HasRangedWeapon && !HasThrowable && inputActions.Player.FireThrow.WasPressedThisFrame()) ||
          (allowMeleeButton && inputActions.Player.MeleeAttack.WasPressedThisFrame()));
     private Vector2 moveInput;
     private float lastJumpPressedTime = float.NegativeInfinity;
@@ -96,13 +98,13 @@ public sealed class PlayerInputReader : MonoBehaviour
 
     /// <summary>Returns true while Focus Aim is held.</summary>
     public bool FocusAimHeld =>
-        HasRangedWeapon && CanUseCombatInput &&
+        (HasRangedWeapon || HasThrowable) && CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.FocusAim.IsPressed();
 
     /// <summary>Returns true during the frame in which Focus Aim is pressed.</summary>
     public bool FocusAimPressedThisFrame =>
-        HasRangedWeapon && CanUseCombatInput &&
+        (HasRangedWeapon || HasThrowable) && CanUseCombatInput &&
         inputActions != null &&
         inputActions.Player.FocusAim.WasPressedThisFrame();
 
@@ -342,6 +344,7 @@ public sealed class PlayerInputReader : MonoBehaviour
     private void Awake()
     {
         player = GetComponent<Player>();
+        grenades = GetComponent<PlayerGrenadeController>();
         weapons = GetComponentInChildren<WeaponHoldController>(true);
         inputActions = new InputSystem_Actions();
         gamepadAimAction = new InputAction(GamepadAimActionName, InputActionType.Value, GamepadRightStickBinding);

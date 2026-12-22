@@ -118,6 +118,15 @@ public sealed class PlayerHealth : MonoBehaviour, IDamageable2D, IDamageFeedback
     }
 
 
+    internal float BlastLaunchSpeed { get; private set; }
+
+    internal void ReceiveBlastDamage(float damage, Vector2 point, Vector2 direction, float speed)
+    {
+        BlastLaunchSpeed = speed;
+        try { ReceiveDamage(damage, point, direction); }
+        finally { BlastLaunchSpeed = 0f; }
+    }
+
     /// <summary>Applies incoming damage, ignoring invalid damage and hits after death.</summary>
     public void ReceiveDamage(float damage, Vector2 hitPoint, Vector2 hitDirection)
     {

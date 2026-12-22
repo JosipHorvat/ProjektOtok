@@ -466,6 +466,17 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
+        if (item.Definition is ThrowableWeaponDefinition)
+        {
+            bool equip = !item.IsEquipped;
+            var holder = activePlayerInventory.GetComponentInChildren<WeaponHoldController>(true);
+            if (equip && holder && holder.CurrentWeapon) holder.Unequip();
+            var change = activeInventory.TrySetEquipped(item.InstanceId, equip);
+            SetOperationStatus(change, item.Definition.DisplayName + (equip ? " equipped." : " unequipped."));
+            RefreshInventoryView();
+            return;
+        }
+
         if (item.Definition is MeleeWeaponDefinition)
         {
             bool equip = !item.IsEquipped;
@@ -1262,6 +1273,10 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         {
             actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip from Q" : "Equip on Q", ToggleSelectedEquipment));
         }
+        else if (definition is ThrowableWeaponDefinition)
+        {
+            actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip" : "Equip", ToggleSelectedEquipment));
+        }
         else if (definition.Category == ItemCategory.Weapon)
         {
             actions.Add(new MenuActionEntry("Equip — unavailable", UseOrToggleSelectedAction, false));
@@ -1988,6 +2003,10 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
         else if (definition is MeleeWeaponDefinition)
         {
             description += "\n\nEquip on Q to strike with this weapon using Q or the right shoulder button. Unarmed fire uses your fists.";
+        }
+        else if (definition is ThrowableWeaponDefinition)
+        {
+            description += "\n\nFire to throw forward. Hold Focus Aim to preview the arc and aim your throw.";
         }
         else if (definition.Category == ItemCategory.Weapon && !(definition is WeaponDefinition))
         {
@@ -3029,6 +3048,9 @@ public sealed class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private string BuildItemStats(ItemInstance item)
     {
+        if (item.Definition is ThrowableWeaponDefinition grenade)
+            return $"Throwable ({(item.IsEquipped ? "Equipped" : "Carried")})\nDamage: {grenade.Damage:0.#}\nRadius: {grenade.EffectRadius:0.##} m\nFuse: {grenade.FuseDuration:0.##} s";
+
         if (item.Definition is MeleeWeaponDefinition meleeWeaponDefinition)
         {
             string storageStatus = meleeWeaponDefinition.CanBeStored ? "Available" : "Protected";

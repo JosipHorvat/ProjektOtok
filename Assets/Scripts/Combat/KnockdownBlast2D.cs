@@ -1,60 +1,70 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Reusable radial blast that launches every <see cref="IKnockdownReceiver2D"/> and optionally damages every <see cref="IDamageable2D"/> in range.</summary>
+/// <summary>Resolves the nearest exposed body contact once per character, before any ragdoll changes colliders.</summary>
 public static class KnockdownBlast2D
 {
-    private const float MinimumFalloffScale = 0.25f;
-    private const float MinimumDirectionSqrMagnitude = 0.0001f;
-
-    /// <summary>Launches and damages everything within the radius; strength fades linearly with distance.</summary>
-    /// <param name="center">World-space blast origin.</param>
-    /// <param name="radius">Blast radius in world units.</param>
-    /// <param name="maximumLaunchSpeed">Launch speed in units per second at the blast center.</param>
-    /// <param name="damage">Damage applied to every damageable in range at the blast center; zero skips damage.</param>
-    /// <returns>Number of receivers that were launched.</returns>
-    public static int Detonate(Vector2 center, float radius, float maximumLaunchSpeed, float damage = 0f)
+    private struct Contact
     {
-        if (radius <= 0f)
+        public Vector2 point;
+        public float distance;
+        public IDamageable2D health;
+        public IKnockdownReceiver2D receiver;
+    }
+
+    public static int Detonate(Vector2 center, float radius, float maximumLaunchSpeed, float damage = 0f, int cover = 0)
+    {
+        if (radius <= 0f) return 0;
+        var contacts = new Dictionary<Component, Contact>();
+        foreach (var hit in Physics2D.OverlapCircleAll(center, radius))
         {
-            return 0;
+            // Exclude detection ranges, interaction prompts and attack volumes.
+            if (hit.isTrigger && !hit.GetComponent<HitRegionMarker>()) continue;
+            var health = hit.GetComponentInParent<IDamageable2D>();
+            var receiver = hit.GetComponentInParent<IKnockdownReceiver2D>();
+            var actor = health as Component ?? receiver as Component;
+            if (!actor) continue;
+            Vector2 point = hit.ClosestPoint(center);
+            float distance = Vector2.Distance(point, center);
+            if (contacts.TryGetValue(actor, out var previous) && previous.distance <= distance) continue;
+            if (cover != 0 && distance > .001f && Physics2D.Linecast(center, point, cover)) continue;
+            contacts[actor] = new Contact { point = point, distance = distance, health = health, receiver = receiver };
         }
 
-        Collider2D[] colliders = Physics2D.OverlapCircleAll(center, radius);
-        HashSet<Transform> processedRoots = new HashSet<Transform>();
-        int launchedCount = 0;
-        for (int index = 0; index < colliders.Length; index++)
+        int launched = 0;
+        foreach (var pair in contacts)
         {
-            Collider2D candidate = colliders[index];
-            Transform root = candidate.attachedRigidbody != null ? candidate.attachedRigidbody.transform.root : candidate.transform.root;
-            if (!processedRoots.Add(root))
-            {
-                continue;
-            }
+            Component actor = pair.Key;
+            Contact hit = pair.Value;
+            if (!actor) continue;
+            var player = actor as PlayerHealth;
+            var enemy = actor as EnemyHealth;
+            if ((player && (player.IsInvulnerable || player.IsDead)) || (enemy && enemy.IsDead)) continue;
 
-            Vector2 closestPoint = candidate.ClosestPoint(center);
-            float distance = Vector2.Distance(center, closestPoint);
-            float strength = Mathf.Lerp(1f, MinimumFalloffScale, Mathf.Clamp01(distance / radius));
-            Vector2 direction = (Vector2)candidate.bounds.center - center;
-            if (direction.sqrMagnitude <= MinimumDirectionSqrMagnitude)
-            {
-                direction = Vector2.up;
-            }
+            var body = actor.GetComponent<Collider2D>();
+            Vector2 offset = (body ? (Vector2)body.bounds.center : (Vector2)actor.transform.position) - center;
+            var patrol = actor.GetComponent<EnemyPatrolMovement>();
+            float facing = patrol ? patrol.FacingDirection : Mathf.Sign(actor.transform.right.x);
+            float side = Mathf.Abs(offset.x) < .065f ? -facing : Mathf.Sign(offset.x);
+            bool fromBehind = side * facing > 0;
+            float proximity = 1f - Mathf.Clamp01(hit.distance / radius);
+            float elevation = offset.normalized.y;
+            float lift = Mathf.Lerp(.04f, .86f, Mathf.Clamp01(elevation)) + Mathf.Min(0, elevation) * .32f;
+            Vector2 direction = new Vector2(side * Mathf.Max(.35f, Mathf.Abs(offset.normalized.x)), lift).normalized;
+            float speed = maximumLaunchSpeed * Mathf.Lerp(.44f, 1f, proximity) * (fromBehind ? 1f : .89f);
+            float amount = damage * Mathf.Lerp(.5f, 1f, proximity);
 
-            direction.Normalize();
-            IDamageable2D damageable = candidate.GetComponentInParent<IDamageable2D>();
-            if (damage > 0f && damageable != null)
+            // PlayerHealth rejects damage once the knockdown has begun.
+            if (amount > 0f)
             {
-                damageable.ReceiveDamage(damage * strength, closestPoint, direction);
+                if (enemy) enemy.ReceiveDamage(amount, hit.point, direction, speed / 10f);
+                else if (player) player.ReceiveBlastDamage(amount, hit.point, direction, speed);
+                else hit.health?.ReceiveDamage(amount, hit.point, direction);
             }
-
-            IKnockdownReceiver2D receiver = candidate.GetComponentInParent<IKnockdownReceiver2D>();
-            if (receiver != null && !receiver.IsKnockedDown && receiver.TryKnockdown(closestPoint, direction, maximumLaunchSpeed * strength))
-            {
-                launchedCount++;
-            }
+            if ((player && player.IsDead) || (enemy && enemy.IsDead)) continue;
+            if (hit.receiver != null && !hit.receiver.IsKnockedDown &&
+                hit.receiver.TryKnockdown(hit.point, direction, speed)) launched++;
         }
-
-        return launchedCount;
+        return launched;
     }
 }

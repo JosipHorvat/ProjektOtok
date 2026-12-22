@@ -9,7 +9,7 @@ public enum EnemyLimbMovementMode2D
 }
 
 /// <summary>Applies horizontal patrol movement and probes the path ahead.</summary>
-public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
+public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D, IKnockdownReceiver2D
 {
     private const int ProbeHitCapacity = 16;
     private const float MinimumVisualScaleMagnitude = 0.0001f;
@@ -75,6 +75,10 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
     private bool isWalking;
     private bool isChasing;
     private bool isStaggered;
+    public bool IsKnockedDown { get; private set; }
+    private float fallAge, groundedAge, fallSide, downTime;
+    private Vector3 uprightPosition;
+    private Quaternion uprightRotation;
     private bool isAttackPaused;
     private bool isFacingLocked;
     private bool isAttackFacingLocked;
@@ -160,7 +164,45 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
 
     private void OnDisable()
     {
+        EndKnockdown();
         UnsubscribeFromLimbCondition();
+    }
+
+    public bool TryKnockdown(Vector2 hitPoint, Vector2 hitDirection, float impulse)
+    {
+        if (!isActiveAndEnabled || !body || !body.simulated || !groundCollider || !visualRoot ||
+            IsKnockedDown || impulse <= 0f) return false;
+        fallAge = groundedAge = 0f;
+        downTime = Mathf.Lerp(.42f, .8f, Mathf.InverseLerp(6,16,impulse));
+        fallSide = Mathf.Sign(hitDirection.x);
+        uprightPosition = visualRoot.localPosition;
+        uprightRotation = visualRoot.localRotation;
+        IsKnockedDown = true;
+        StopAttackLunge();
+        GetComponent<CharacterStagger>()?.ForceKnockdownStagger();
+        float lift = Mathf.Clamp(hitDirection.y + .32f,.16f,.85f);
+        body.linearVelocity = new Vector2(hitDirection.x * impulse, Mathf.Min(6f, lift * impulse));
+        return true;
+    }
+
+    private void LateUpdate()
+    {
+        if (!IsKnockedDown) return;
+        float fall = Mathf.SmoothStep(0f,1f,fallAge / .29f);
+        float rise = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(downTime,downTime + .42f,groundedAge));
+        float tilt = fall * (1f - rise);
+        visualRoot.SetLocalPositionAndRotation(uprightPosition,uprightRotation);
+        Bounds bounds = groundCollider.bounds;
+        visualRoot.RotateAround(bounds.center,Vector3.forward,-fallSide * tilt * 86f);
+        visualRoot.position += Vector3.down * ((bounds.extents.y - bounds.extents.x) * tilt * tilt);
+    }
+
+    private void EndKnockdown()
+    {
+        if (!IsKnockedDown) return;
+        IsKnockedDown = false;
+        if (visualRoot) visualRoot.SetLocalPositionAndRotation(uprightPosition,uprightRotation);
+        GetComponent<CharacterStagger>()?.EndKnockdownStagger();
     }
 
     private void OnDestroy()
@@ -219,6 +261,21 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
     {
         if (body == null)
         {
+            return;
+        }
+
+        if (IsKnockedDown)
+        {
+            fallAge += Time.fixedDeltaTime;
+            Vector2 speed = body.linearVelocity;
+            if (speed.y <= .1f && TryGetGroundHit(0f, out var floor) && IsGroundedAt(floor))
+            {
+                groundedAge += Time.fixedDeltaTime;
+                speed.x = Mathf.MoveTowards(speed.x,0f,32f * Time.fixedDeltaTime);
+            }
+            else speed.x = Mathf.MoveTowards(speed.x,0f,7f * Time.fixedDeltaTime);
+            body.linearVelocity = speed;
+            if (groundedAge >= downTime + .42f || fallAge > 4f) EndKnockdown();
             return;
         }
 
@@ -354,7 +411,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         isWalking = walking;
         isChasing = false;
         chaseTarget = null;
-        if (!walking && body != null)
+        if (!walking && body != null && !IsKnockedDown)
         {
             Vector2 velocity = body.linearVelocity;
             velocity.x = 0f;
@@ -379,7 +436,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
     /// <summary>Faces a target horizontally unless the current attack animation has locked the facing direction.</summary>
     public void FaceTarget(Transform target)
     {
-        if (target == null || isAttackFacingLocked || isFacingLocked)
+        if (target == null || isAttackFacingLocked || isFacingLocked || IsKnockedDown)
         {
             return;
         }
@@ -423,7 +480,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         wasAttackChargeGrounded = false;
         attackLungeRemainingTime = 0f;
         attackLungeSpeed = 0f;
-        if (body == null || (!paused && !wasAttackPaused))
+        if (IsKnockedDown || body == null || (!paused && !wasAttackPaused))
         {
             return;
         }
@@ -466,7 +523,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D
         attackLungeRemainingTime = 0f;
         attackLungeSpeed = 0f;
         isAttackChargeActive = false;
-        if (body == null || !isAttackPaused)
+        if (IsKnockedDown || body == null || !isAttackPaused)
         {
             return;
         }

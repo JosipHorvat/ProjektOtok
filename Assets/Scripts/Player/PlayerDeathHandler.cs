@@ -270,7 +270,7 @@ public sealed class PlayerDeathHandler : MonoBehaviour, IKnockdownReceiver2D
             player.enabled = false;
         }
 
-        if (ragdoll == null || !ragdoll.Activate(lastHitPoint, lastHitDirection, lethalMomentum))
+        if (ragdoll == null || !ragdoll.Activate(lastHitPoint, lastHitDirection, lethalMomentum, health.BlastLaunchSpeed))
         {
             if (animator != null)
             {

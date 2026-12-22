@@ -8156,6 +8156,7 @@ GameObject:
   - component: {fileID: 8287028134854834438}
   - component: {fileID: 3977171658028131965}
   - component: {fileID: 6201535875290872820}
+  - component: {fileID: 6201535875290872821}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -8567,6 +8568,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b87ac4d6337dda141bb8ae9c22eb7b4e, type: 2}
   - {fileID: 11400000, guid: d5ba1cd25ce3cce42ade1a36c4d369d4, type: 2}
   - {fileID: 11400000, guid: 0ed5873ae15d1784584987df438b6489, type: 2}
+  - {fileID: 11400000, guid: 33e04a3dac4a4ce6abf110aeab39bb42, type: 2}
+  - {fileID: 11400000, guid: 1c0beb5fc2db4c1097a871202b2e5fd8, type: 2}
+  - {fileID: 11400000, guid: 157dc1bd60d74cc8824d0de997fb22a5, type: 2}
+  - {fileID: 11400000, guid: 4017e343831e447f85a530dc4bc086b5, type: 2}
   weaponUpgradePurchaseOptions:
   - weaponStableItemId: weapon.pistol
     upgradeType: 2
@@ -12610,3 +12615,23 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+
+--- !u!114 &6201535875290872821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6498273555214964245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92fd10f3c20047a9b81e862e7ebecf29, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerGrenadeController
+  arms:
+  - {fileID: 3233632176845861276}
+  - {fileID: 2942891464570348518}
+  - {fileID: 6228062805713235623}
+  - {fileID: 2380346197128788474}
+  - {fileID: 4732168844515243099}
+  - {fileID: 5611598923282247734}

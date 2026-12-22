@@ -80,12 +80,10 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         new BoneDefinition("root/pelvis/hip", "root/pelvis", 0.30f, 0.24f, 0.02f, 0f, CapsuleDirection2D.Horizontal, 0.34f, -35f, 35f),
         new BoneDefinition("root/pelvis/hip/thigh_l", "root/pelvis/hip", 0.40f, 0.17f, 0.20f, 0f, CapsuleDirection2D.Horizontal, 0.34f, -45f, 45f),
         new BoneDefinition("root/pelvis/hip/thigh_l/calf_l", "root/pelvis/hip/thigh_l", 0.38f, 0.13f, 0.19f, 0f, CapsuleDirection2D.Horizontal, 0.24f, -60f, 60f),
-        new BoneDefinition("root/pelvis/hip/thigh_l/calf_l/foot_01_l", "root/pelvis/hip/thigh_l/calf_l", 0.22f, 0.12f, 0.08f, 0f, CapsuleDirection2D.Horizontal, 0.12f, -30f, 30f),
-        new BoneDefinition("root/pelvis/hip/thigh_l/calf_l/foot_01_l/foot_02_l", "root/pelvis/hip/thigh_l/calf_l/foot_01_l", 0.16f, 0.10f, 0.06f, 0f, CapsuleDirection2D.Horizontal, 0.07f, -20f, 20f),
+        new BoneDefinition("root/pelvis/hip/thigh_l/calf_l/foot_01_l", "root/pelvis/hip/thigh_l/calf_l", 0.255f, 0.128f, 0.075f, 0f, CapsuleDirection2D.Horizontal, 0.19f, -19f, 22f),
         new BoneDefinition("root/pelvis/hip/thigh_r", "root/pelvis/hip", 0.40f, 0.17f, 0.20f, 0f, CapsuleDirection2D.Horizontal, 0.34f, -45f, 45f),
         new BoneDefinition("root/pelvis/hip/thigh_r/calf_r", "root/pelvis/hip/thigh_r", 0.38f, 0.13f, 0.19f, 0f, CapsuleDirection2D.Horizontal, 0.24f, -60f, 60f),
-        new BoneDefinition("root/pelvis/hip/thigh_r/calf_r/foot_01_r", "root/pelvis/hip/thigh_r/calf_r", 0.22f, 0.12f, 0.08f, 0f, CapsuleDirection2D.Horizontal, 0.12f, -30f, 30f),
-        new BoneDefinition("root/pelvis/hip/thigh_r/calf_r/foot_01_r/foot_02_r", "root/pelvis/hip/thigh_r/calf_r/foot_01_r", 0.16f, 0.10f, 0.06f, 0f, CapsuleDirection2D.Horizontal, 0.07f, -20f, 20f)
+        new BoneDefinition("root/pelvis/hip/thigh_r/calf_r/foot_01_r", "root/pelvis/hip/thigh_r/calf_r", 0.255f, 0.128f, 0.075f, 0f, CapsuleDirection2D.Horizontal, 0.19f, -19f, 22f),
     };
 
     private readonly List<RagdollBone> ragdollBones = new List<RagdollBone>();
@@ -105,7 +103,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private bool armedRise;
     private Quaternion landedUpperArm;
     private Rigidbody2D chestBody;
-    private Collider2D rootMovementCollider;
     private bool isInitialized;
     private bool isActive;
     private bool isKnockdown;
@@ -138,6 +135,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private Vector3 knockdownPelvisOffset;
     private Vector3 knockdownRootPosition;
     private float knockdownRootColliderBottomOffset;
+    private float fallStrength;
 
     /// <summary>Whether a nonlethal bull-rush ragdoll currently owns player control.</summary>
     public bool IsKnockdownActive => (isActive && isKnockdown) || isGettingUp;
@@ -162,10 +160,10 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         knockdownMinimumDuration = Mathf.Max(0.1f, knockdownMinimumDuration);
         knockdownMaximumDuration = Mathf.Max(knockdownMinimumDuration, knockdownMaximumDuration);
         knockdownSettleDuration = Mathf.Max(0.05f, knockdownSettleDuration);
-        rootMovementCollider = GetComponent<Collider2D>();
-        knockdownRootColliderBottomOffset = rootMovementCollider != null
-            ? rootMovementCollider.bounds.min.y - transform.position.y
-            : 0f;
+        var capsule = GetComponent<CapsuleCollider2D>();
+        if (capsule)
+            knockdownRootColliderBottomOffset = transform.TransformVector(
+                capsule.offset - Vector2.up * (capsule.size.y * .5f)).y;
         animationController = GetComponentInChildren<PlayerAnimationController>(true);
         InitializeRagdoll();
     }
@@ -219,7 +217,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     }
 
     /// <summary>Enables the configured rig physics and applies a capped impulse from the lethal hit.</summary>
-    public bool Activate(Vector2 hitPoint, Vector2 hitDirection, Vector2 momentum = default)
+    public bool Activate(Vector2 hitPoint, Vector2 hitDirection, Vector2 momentum = default, float blastSpeed = 0f)
     {
         if (!isInitialized)
         {
@@ -256,7 +254,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         }
 
         Vector2 carry = new Vector2(Mathf.Clamp(momentum.x * .55f, -3.6f, 3.6f), Mathf.Clamp(momentum.y, -16f, 4f));
-        LaunchRagdoll(hitPoint, axis, impulse / mass, carry);
+        LaunchRagdoll(hitPoint, axis, blastSpeed > 0f ? blastSpeed : impulse / mass, carry);
         FatalFallStarted?.Invoke(pelvisTransform);
         return true;
     }
@@ -277,6 +275,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         DisableRigDrivers();
         EnableRagdollPhysics();
         float launchSpeed = launchSpeedOverride > 0f ? launchSpeedOverride : knockdownLaunchSpeed;
+        fallStrength = Mathf.InverseLerp(6f, 16f, launchSpeed);
         groundHold = Mathf.Lerp(0.30f, 0.46f, Mathf.InverseLerp(9f, 25f, launchSpeed));
         Vector2 carry = Vector2.ClampMagnitude(momentum * .22f, 2f);
         LaunchRagdoll(hitPoint, hitDirection, Mathf.Min(launchSpeed, maximumKnockdownLaunchSpeed), carry);
@@ -297,7 +296,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         Vector2 velocity = direction.normalized * launchSpeed + carry;
         if (isKnockdown)
         {
-            velocity.y = Mathf.Min(velocity.y, 5.2f);
+            velocity.y = Mathf.Min(velocity.y, Mathf.Lerp(4.5f, 6.4f, fallStrength));
             velocity = Vector2.ClampMagnitude(velocity, maximumKnockdownLaunchSpeed);
         }
         collapseDirection = Mathf.Abs(velocity.x) > .25f ? Mathf.Sign(velocity.x) :
@@ -382,8 +381,13 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             bone.Joint.connectedAnchor = connectedBody.transform.InverseTransformPoint(bone.Transform.position);
             float poseJointAngle = bone.Joint.jointAngle;
             float limitScale = isKnockdown ? knockdownJointLimitScale : .86f;
-            if (bone.Definition.Path.Contains("/foot_02_"))
-                limitScale *= 0.25f;
+            // The detective has a rigid sole. Keep the ankle near neutral even
+            // when the hit caught the foot at the extreme of a stride.
+            if (bone.Transform == frontBoot || bone.Transform == rearBoot)
+            {
+                limitScale = Mathf.Min(limitScale, 1f);
+                bone.Joint.connectedAnchor = bone.InitialLocalPosition;
+            }
             bone.Joint.limits = new JointAngleLimits2D
             {
                 min = Mathf.Clamp(poseJointAngle + bone.Definition.MinimumJointAngle * limitScale, -180f, 180f),
@@ -623,8 +627,14 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             // Brief asymmetric knee buckle and protective reach. Release before impact.
             float bend = fallFacing * (1f - Ramp(fallAge, .08f, .24f));
             float reach = fallFacing * Ramp(fallAge, .04f, .12f) * (1f - Ramp(fallAge, .16f, .31f));
-            Flex(leftShin, -.15f * bend);
-            Flex(rightShin, -.38f * bend);
+            // Chest takes the first impulse. Tuck the chin and trail the far leg
+            // before reaching out to brace, mirrored for a backwards fall.
+            float recoil = (1f - Ramp(fallAge, .045f, .145f)) * (.45f + .55f * fallStrength);
+            float tuck = Ramp(fallAge,.06f,.15f) * (1f - Ramp(fallAge,.19f,.31f));
+            Flex(spine, -collapseDirection * .92f * recoil + fallFacing * .34f * tuck);
+            Flex(neck, collapseDirection * .28f * recoil - fallFacing * .32f * tuck);
+            Flex(leftShin, (fallingForward ? -.35f : -.14f) * bend);
+            Flex(rightShin, (fallingForward ? -.16f : -.39f) * bend);
             bool armed = weaponHold && weaponHold.HasFallGrip;
             Flex(leftArm, reach * (armed ? .10f : fallingForward ? .48f : -.22f));
             Flex(rightArm, reach * (armed && fallingForward ? .48f : fallingForward ? .28f : .16f));
@@ -803,7 +813,8 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         recoveryFloor = recoveryRootY + knockdownRootColliderBottomOffset;
         foreach (var bone in ragdollBones)
         {
-            bone.LandedPosition = bone.Transform.localPosition;
+            bone.LandedPosition = bone.Transform == frontBoot || bone.Transform == rearBoot
+                ? bone.InitialLocalPosition : bone.Transform.localPosition;
             bone.LandedRotation = bone.Transform.localRotation;
             bone.LastRiseRotation = bone.Transform.rotation;
         }
@@ -1085,8 +1096,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
                 case "calf_r": angle = -102f; front = false; break;
                 case "foot_01_l": angle = 106f; front = true; break;
                 case "foot_01_r": angle = 102f; front = false; break;
-                case "foot_02_l": angle = 0f; front = true; break;
-                case "foot_02_r": angle = 0f; front = false; break;
                 default: continue;
             }
             float tuck = Mathf.SmoothStep(0f, 1f, (phase - (front ? 0.06f : 0.12f)) / 0.45f);
