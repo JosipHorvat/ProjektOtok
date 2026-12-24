@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c61cdb3c755c42e6b811723b45eb7620, type: 3}
+  m_Name: InventoryTheme
+  backgroundDesk: {fileID: 21300000, guid: 880b8a7e0df5f7a41a55cc4942b3ead3, type: 3}
+  caseBottom: {fileID: 21300000, guid: 4171d5ff7c63f9648afd06192a4d986b, type: 3}
+  caseRow: {fileID: 21300000, guid: 2b67a0d0182f5264bad138344f3094c2, type: 3}
+  caseTop: {fileID: 21300000, guid: d430159c736ceb94cbf5028b4a16b7f0, type: 3}
+  controlsActions: {fileID: 21300000, guid: 44462928715f2d546aa32ae65907d88b, type: 3}
+  controlsBar: {fileID: 21300000, guid: 6f23fd97acdb69c488552a33196f0c5c, type: 3}
+  controlsDisabled: {fileID: 21300000, guid: 2f3809406539f95459d948e7a296d14f, type: 3}
+  controlsFocus: {fileID: 21300000, guid: 0ef83408c97c6b54db8a8ee42dfb6a2c, type: 3}
+  controlsNormal: {fileID: 21300000, guid: 32701ab621ebb354084461a90f8a78c6, type: 3}
+  controlsPointer: {fileID: 21300000, guid: 2200dfb809e22da40b868e40533fa449, type: 3}
+  controlsPressed: {fileID: 21300000, guid: cbf2a93b28a94e646851c7ba14b86c71, type: 3}
+  controlsSelected: {fileID: 21300000, guid: 7f036426f744e9a4fb1e3f1ce9ea3e5c, type: 3}
+  bold: {fileID: 11400000, guid: c917b819118c32f4db3173156d39c36d, type: 2}
+  regular: {fileID: 11400000, guid: e2d2ca9da73d80743bb804c390bf86a6, type: 2}
+  gridCell: {fileID: 21300000, guid: e1947a14011ea33488add8215d0240e4, type: 3}
+  gridEquipped: {fileID: 21300000, guid: 50049a2ad0ba9e6428a8efc1e575e05d, type: 3}
+  gridFocus: {fileID: 21300000, guid: 5e7bb48ed573f4f419712ef5dd914098, type: 3}
+  gridInvalid: {fileID: 21300000, guid: 6ab6c9bb6e7410546a94739b77a4a797, type: 3}
+  gridSelected: {fileID: 21300000, guid: 310fe8ea1b755324c9c574a05986ba89, type: 3}
+  gridValid: {fileID: 21300000, guid: cfdbe60d8e9c56545af9e9af3c5de618, type: 3}
+  healthFill: {fileID: 21300000, guid: a6c33e1c227545e4096b2d92bec3d2f7, type: 3}
+  healthFrame: {fileID: 21300000, guid: 9d9fedf32b8295a45bb7b98a2775e933, type: 3}
+  healthHeart: {fileID: 21300000, guid: f80d65b9ca5614a4d8aae3a8cbb7f50f, type: 3}
+  healthPulse: {fileID: 21300000, guid: ec6144ecffa516645933edf340c1bb66, type: 3}
+  iconsFiles: {fileID: 21300000, guid: 904e20c027db00c45bf5fa6251e4730e, type: 3}
+  iconsItems: {fileID: 21300000, guid: 580c4d800e3d6d4468d151f39a8f5035, type: 3}
+  iconsKeyItems: {fileID: 21300000, guid: 59637d77738e5dc449f6ed932cf4cd08, type: 3}
+  iconsMap: {fileID: 21300000, guid: d9ee0164b702cc44b8d336a5499e6874, type: 3}
+  iconsOptions: {fileID: 21300000, guid: 6c69815fbecfeae44bfda6d9928ea929, type: 3}
+  inputDpad: {fileID: 21300000, guid: 2459e330f9bb8b74cad7f1f42e8daeef, type: 3}
+  inputKey: {fileID: 21300000, guid: 22115f15ccf22a94c86aae46e757cfc9, type: 3}
+  inputMouseLeft: {fileID: 21300000, guid: 75fff3e60bb085e49ba348a2c76896fa, type: 3}
+  inputMouseRight: {fileID: 21300000, guid: 28e9dd599f4c9f54da9acd956b2c0d96, type: 3}
+  inputPad: {fileID: 21300000, guid: 68e2aca880779d4449f2df15144c2608, type: 3}
+  notebookClip: {fileID: 21300000, guid: 3094c0c5c5ce7834c9bdfca734b9f37b, type: 3}
+  notebookJournal: {fileID: 21300000, guid: 6a7b195663edb0f4287d2154ecf3ea63, type: 3}
+  notebookRule: {fileID: 21300000, guid: 3f98cc948d6698340b933bd4685cc36e, type: 3}
+  notebookStamp: {fileID: 21300000, guid: 35b2953ff824b4e4bbdd7321df289466, type: 3}

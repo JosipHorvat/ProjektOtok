@@ -1,4 +1,0 @@
-Detective V3 — body only
-27 transparent PNG sprites at 4x drawing scale. Use the same pixels per unit for every sprite. Rig.csv uses the design canvas, 506 × 936, origin top left. x,y = image top left. ax,ay = joint position. Unity Custom Pivot = pivotX,pivotY from bottom left. For local placement relative to a parent pivot use 4*(ax-parent.ax, parent.ay-ay)/PPU. Order increases toward viewer.
-Near = camera side. Parent Shoulder to Upper at same pivot. Upper > Fore > Free or Grip. Hide Grip for idle. Both Grip sprites face right at zero world rotation. Set grip offsets for the specific weapon. Thigh > Shin > Boot. CoatCollar behind neck, ShirtCollar in front of neck. TieKnot on chest. Tie and both tails have independent pivots.
-SVG has editable paths and embedded PNG hands and boots. Source: supplied teal detective reference, new vector drawings, AI-assisted hands and boots. Three offline static tests. No Unity bones, physics or weapon offsets included.

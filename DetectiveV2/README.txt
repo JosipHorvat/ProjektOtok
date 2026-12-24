@@ -1,4 +1,0 @@
-Otok | V2 | 506 x 936
-PNG su izrezani. x,y su koordinate gornjeg lijevog ruba u izvornom crtežu. ax,ay su mjesta zglobova u istom sustavu. Unity Custom Pivot koristi pivotX,pivotY od donjeg lijevog kuta. Za sve dijelove isti PPU. Redoslijed od pozadine prema kameri je order.
-Front je bliža strana. CoatFar je udaljeni rever. TieKnot ostaje na prsima. Shoulder se okreće s UpperArm. HandGrip zamjenjuje HandFree pri nišanjenju udesno, iza manžete. Za svaki model oružja podesiti položaj prstiju i držača.
-Izvor je priložena slika detektiva. Dijelovi su maskirani i dopunjeni preko skrivenih rubova. Košulja je rekonstruirana. Cipele koriste isti generirani profil. Hvatovi su generirani prema referenci. Glava je u pregledu samo za orijentaciju. Dvije statične provjere izvan Unityja, bez ugrađenih kostiju ili fizike.
