@@ -15,7 +15,7 @@ MonoBehaviour:
   stableItemId: weapon.assault-rifle
   displayName: Assault Rifle
   description: "An automatic rifle using 5.45\xD739mm ammunition."
-  inventoryIcon: {fileID: 21300000, guid: b098b3583c2a046469b0e1c380686097, type: 3}
+  inventoryIcon: {fileID: 21300000, guid: dd0e108e7f188794a8cfc3e7053ac813, type: 3}
   tags:
   - weapon
   - firearm

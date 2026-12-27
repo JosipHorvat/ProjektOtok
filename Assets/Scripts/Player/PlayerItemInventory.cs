@@ -1083,7 +1083,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
                 return;
             }
 
-            WeaponHoldController resetWeaponHoldController = GetComponent<WeaponHoldController>();
+            WeaponHoldController resetWeaponHoldController = GetComponentInChildren<WeaponHoldController>(true);
             if (resetWeaponHoldController != null)
             {
                 resetWeaponHoldController.Unequip();
@@ -1184,6 +1184,11 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
             }
         }
 
+        // Release the old instance before switching containers, even when both share an ID.
+        WeaponHoldController weaponHoldController = GetComponentInChildren<WeaponHoldController>(true);
+        if (weaponHoldController != null && weaponHoldController.CurrentWeaponItem != null)
+            weaponHoldController.Unequip();
+
         equippedWeaponInstanceId = selectedWeapon != null
             ? selectedWeapon.InstanceId
             : requestedEquippedWeaponId;
@@ -1218,7 +1223,6 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         ValidateWeaponEquipmentSlots();
         EnsureDefaultWeaponSlots();
         changed?.Invoke(this);
-        WeaponHoldController weaponHoldController = GetComponent<WeaponHoldController>();
         if (weaponHoldController != null && weaponHoldController.isActiveAndEnabled)
         {
             weaponHoldController.RestoreSavedWeaponSelection();
@@ -1294,12 +1298,11 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         savedState.stashItems.AddRange(unresolvedStashItems);
         savedState.installedAttachmentItems.AddRange(unresolvedInstalledAttachmentItems);
 
-        WeaponHoldController weaponHoldController = GetComponent<WeaponHoldController>();
-        if (weaponHoldController != null)
+        WeaponHoldController weaponHoldController = GetComponentInChildren<WeaponHoldController>(true);
+        if (weaponHoldController != null && weaponHoldController.CurrentWeaponItem != null &&
+            inventory?.FindItem(weaponHoldController.CurrentWeaponItem.InstanceId) == weaponHoldController.CurrentWeaponItem)
         {
-            equippedWeaponInstanceId = weaponHoldController.CurrentWeaponItem != null
-                ? weaponHoldController.CurrentWeaponItem.InstanceId
-                : string.Empty;
+            equippedWeaponInstanceId = weaponHoldController.CurrentWeaponItem.InstanceId;
         }
         else if (inventory != null)
         {
@@ -1876,6 +1879,36 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
     private PlayerInputReader healingInput;
     private PlayerHealth health;
     private bool usingKit;
+
+#if UNITY_EDITOR
+    // Unity hot reload preserves private strings, but drops the nonserialized carry model.
+    private string reloadInventoryJson;
+
+    private void OnEnable()
+    {
+        if (!Application.isPlaying) return;
+        UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += CaptureBeforeReload;
+        if (string.IsNullOrEmpty(reloadInventoryJson)) return;
+
+        var snapshot = JsonUtility.FromJson<InventorySaveData>(reloadInventoryJson);
+        reloadInventoryJson = null;
+        if (snapshot != null && snapshot.hasInventoryPayload)
+            LoadData(new GameData { inventoryState = snapshot });
+    }
+
+    private void OnDisable()
+    {
+        UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= CaptureBeforeReload;
+    }
+
+    private void CaptureBeforeReload()
+    {
+        if (!hasInitialized || inventory == null || unsupportedFutureInventoryVersion) return;
+        var data = new GameData();
+        SaveData(ref data);
+        reloadInventoryJson = JsonUtility.ToJson(data.inventoryState);
+    }
+#endif
 
     private void Awake()
     {

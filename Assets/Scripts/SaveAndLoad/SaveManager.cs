@@ -113,7 +113,7 @@ public sealed class SaveManager : MonoBehaviour
             return;
         }
 
-        if (gameData == null) InitialiseRuntime();
+        if (gameData == null) InitializeSaveSnapshot();
         if (dataHandler == null) dataHandler = CreateHandler(ActiveSlot);
         saveManagers = FindAllSaveManagers();
         foreach (ISaveManager saveManager in saveManagers) saveManager.SaveData(ref gameData);
@@ -170,7 +170,7 @@ public sealed class SaveManager : MonoBehaviour
     /// <summary>Saves the active checkpoint and all registered state.</summary>
     public void SaveCheckpoint(string checkpointId, string sceneName, Vector3 position)
     {
-        if (gameData == null) InitialiseRuntime();
+        if (gameData == null) InitializeSaveSnapshot();
         gameData.hasCheckpoint = true;
         gameData.checkpointId = checkpointId;
         gameData.checkpointSceneName = sceneName;
@@ -249,11 +249,11 @@ public sealed class SaveManager : MonoBehaviour
         }
     }
 
-    private void InitialiseRuntime()
+    private void InitializeSaveSnapshot()
     {
         dataHandler = CreateHandler(ActiveSlot);
+        // Direct scene starts have no snapshot yet. Capture live state without loading defaults.
         gameData = new GameData { slotNumber = ActiveSlot + 1 };
-        ApplyDataToRuntime();
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode loadMode)

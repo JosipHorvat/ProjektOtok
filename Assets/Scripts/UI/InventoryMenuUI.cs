@@ -28,7 +28,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     };
 
     private static readonly Color CellColor = Color.white;
-    private static readonly Color ItemTileColor = new Color(0.025f, 0.03f, 0.04f, 0.5f);
+    private static readonly Color ItemTileColor = new Color32(2, 8, 13, 252);
     private static readonly Color SelectedColor = new Color32(246, 190, 92, 255);
     private static readonly Color TextColor = new Color32(255, 237, 199, 255);
 
@@ -192,7 +192,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         selectedStashItemInstanceId = null;
         selectedKeyItemInstanceId = null;
         statusMessage = string.Empty;
-        menuRoot.SetActive(true);
+        BeginReveal();
         menuRoot.transform.SetAsLastSibling();
         FitWindow();
         playerHealth = activePlayerInventory.GetComponent<PlayerHealth>();
@@ -228,7 +228,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         focusedItemInstanceId = null;
         selectedStashItemInstanceId = null;
         selectedKeyItemInstanceId = null;
-        if (menuRoot) menuRoot.SetActive(false);
+        BeginDismissal();
         if (EventSystem.current != null && previouslySelectedObject != null && previouslySelectedObject.activeInHierarchy)
         {
             EventSystem.current.SetSelectedGameObject(previouslySelectedObject);
@@ -240,6 +240,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     /// <summary>Hides the inventory panel while another already-paused modal panel is displayed.</summary>
     public void HideForOtherModal()
     {
+        if (menuRoot) HideImmediately();
         if (!isOpen)
         {
             return;
@@ -259,7 +260,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         isStashMode = false;
         isActionPopupOpen = false;
         selectedStashItemInstanceId = null;
-        if (menuRoot) menuRoot.SetActive(false);
+
     }
 
     /// <summary>Changes to an adjacent menu tab, wrapping across the five authored tab choices.</summary>
@@ -550,12 +551,14 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private void Update()
     {
+        if (transitionActive) AdvanceTransition(Time.unscaledDeltaTime);
         if (!isOpen)
         {
             return;
         }
 
         FitWindow();
+        AnimateItemFeedback();
         if (activeTabIndex == 1) UpdateVitals();
         UpdateLastUsedControlScheme();
 
@@ -756,22 +759,23 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             focusedInstanceId = selectedItemInstanceId;
         }
 
-        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
-        for (int index = 0; index < itemTiles.Count; index++)
-        {
-            GameObject tile = itemTiles[index];
-            if (tile == null)
-            {
-                continue;
-            }
+        var tile = !isMoveMode ? GetItemTileObject(focusedInstanceId) : null;
+        selectionFrame.enabled = tile != null;
+        if (!tile) return;
 
-            Image frame = tile.GetComponent<Image>();
-            bool focused = !isMoveMode && itemTileInstanceIds.TryGetValue(tile, out string instanceId) &&
-                instanceId == focusedInstanceId;
-            if (tile == movingItemTile) continue;
-            frame.sprite = focused ? theme.gridSelected : null;
-            frame.color = focused ? new Color(1, 1, 1, .72f + pulse * .28f) : ItemTileColor;
+        var target = (RectTransform)tile.transform;
+        var frame = selectionFrame.rectTransform;
+        if (target != highlightedTile)
+        {
+            highlightedTile = target;
+            focusTime = Time.unscaledTime;
+            frame.SetAsLastSibling();
         }
+        float elapsed = Time.unscaledTime - focusTime;
+        float inset = 5f * SpringOffset(elapsed / .19f);
+        frame.anchoredPosition = target.anchoredPosition + new Vector2(inset, -inset);
+        frame.sizeDelta = target.sizeDelta - Vector2.one * (2 * inset);
+        selectionFrame.color = new Color(1, 1, 1, .9f + .1f * Mathf.Cos(elapsed * 4f));
     }
 
     // Keep storage and saves in their original coordinates. Swapping axes is its own inverse.
@@ -944,6 +948,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         tabButtons.AddRange(view.tabs);
         tabPanels.AddRange(view.panels);
         menuRoot = view.menuRoot;
+        menuGroup = menuRoot.GetComponent<CanvasGroup>();
+        contentHost = (RectTransform)view.panels[0].transform.parent;
+        restingPosition = contentHost.anchoredPosition;
         comparisonText = view.comparisonText;
         selectedItemNameText = view.selectedItemNameText;
         selectedItemCategoryText = view.selectedItemCategoryText;
@@ -964,6 +971,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         musicVolumeSlider = view.musicVolumeSlider;
         sfxVolumeSlider = view.sfxVolumeSlider;
         gridContentTransform = view.gridContentTransform;
+        selectionFrame = Art("Selection", gridContentTransform, theme.gridSelected, 0, 1, 0, 1);
+        selectionFrame.enabled = false;
         gridScrollRootTransform = view.gridScrollRootTransform;
         comparisonPanel = view.comparisonPanel;
         comparisonContentTransform = view.comparisonContentTransform;
@@ -1020,6 +1029,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
 
         isActionPopupOpen = true;
+        popupBeat = Time.unscaledTime;
+        AnimateItemFeedback();
         actionPopupRoot.SetActive(true);
         RefreshActionPopup();
         PositionItemActionPopup();
@@ -1588,7 +1599,10 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             Image tileBackground = tile.GetComponent<Image>();
             tileBackground.color = ItemTileColor;
             tileBackground.raycastTarget = true;
-            tileBackground.type = Image.Type.Sliced;
+            var rim = tile.AddComponent<Outline>();
+            rim.effectDistance = new Vector2(1, -1);
+            rim.effectColor = new Color32(93, 143, 143, 125);
+            rim.useGraphicAlpha = true;
             Button tileButton = tile.GetComponent<Button>();
             tileButton.targetGraphic = tileBackground;
             tileButton.transition = Selectable.Transition.None;
@@ -1673,6 +1687,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
 
         ItemDefinition definition = item.Definition;
+        if (!journalIcon.enabled || journalIcon.sprite != definition.InventoryIcon)
+            itemBeat = Time.unscaledTime;
         journalIcon.sprite = definition.InventoryIcon;
         journalIcon.enabled = journalIcon.sprite != null;
         stamp.enabled = true;
@@ -2230,6 +2246,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         movingItemTile.transform.localScale = Vector3.one;
         movingItemTile.transform.SetAsLastSibling();
         movingItemTile.SetActive(true);
+        selectionFrame.enabled = false;
 
         Image movingItemImage = movingItemTile.GetComponent<Image>();
         if (movingItemImage != null)
@@ -2652,7 +2669,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             bool isCarriedItem = occupant != null && isMoveMode && occupant.InstanceId == movingItemInstanceId;
             gridCellImages[index].sprite = theme.gridCell;
             gridCellImages[index].color = occupant != null && !isCarriedItem
-                ? new Color(.85f, .95f, .96f)
+                ? new Color(.62f, .72f, .78f)
                 : CellColor;
         }
 

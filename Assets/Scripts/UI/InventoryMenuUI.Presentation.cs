@@ -102,6 +102,95 @@ public sealed partial class InventoryMenuUI
         return image;
     }
 
+    [Header("Inventory motion")]
+    [SerializeField, Range(.05f, .5f)] private float openingDuration = .32f;
+    [SerializeField, Range(.05f, .5f)] private float closingDuration = .17f;
+    [SerializeField, Range(0, 120)] private float liftDistance = 48f;
+
+    private CanvasGroup menuGroup;
+    private RectTransform contentHost, highlightedTile;
+    private Image selectionFrame;
+    private Vector2 restingPosition;
+    private float focusTime, progress;
+    private bool transitionActive;
+    private float itemBeat = -1, popupBeat = -1;
+
+    // Cross zero once, then settle exactly at rest.
+    private static float SpringOffset(float phase)
+    {
+        float t = Mathf.Clamp01(phase);
+        return (1 - t) * (1 - t) * (1 - 4.5f * t);
+    }
+
+    private static void PosePanel(RectTransform panel, float offset, float angle)
+    {
+        panel.localScale = Vector3.one * (1 - .13f * offset);
+        panel.localRotation = Quaternion.Euler(0, 0, angle * offset);
+    }
+
+    private void AnimateItemFeedback()
+    {
+        float now = Time.unscaledTime;
+        if (itemBeat >= 0)
+        {
+            float age = now - itemBeat;
+            journalIcon.rectTransform.localScale = Vector3.one * (1 - .25f * SpringOffset(age / .23f));
+            stamp.rectTransform.localScale = Vector3.one * (1 + .21f * SpringOffset((age - .055f) / .16f));
+            if (age >= .23f) itemBeat = -1;
+        }
+        if (popupBeat >= 0)
+        {
+            float age = now - popupBeat;
+            actionPopupRect.localScale = Vector3.one * (1 - .18f * SpringOffset(age / .17f));
+            if (age >= .17f) popupBeat = -1;
+        }
+    }
+
+    private void BeginReveal()
+    {
+        menuRoot.SetActive(true);
+        menuGroup.interactable = menuGroup.blocksRaycasts = true;
+        transitionActive = true;
+        AdvanceTransition(0);
+    }
+
+    private void BeginDismissal()
+    {
+        menuGroup.interactable = menuGroup.blocksRaycasts = false;
+        transitionActive = true;
+        if (!isActiveAndEnabled || progress <= 0) HideImmediately();
+    }
+
+    private void HideImmediately()
+    {
+        transitionActive = false;
+        progress = 0;
+        menuGroup.alpha = 0;
+        contentHost.anchoredPosition = restingPosition;
+        menuRoot.SetActive(false);
+    }
+
+    private void OnDisable()
+    {
+        if (!isOpen && transitionActive && menuRoot) HideImmediately();
+    }
+
+    private void AdvanceTransition(float delta)
+    {
+        // A single reversible track keeps rapid Tab presses continuous while paused.
+        float duration = isOpen ? openingDuration : closingDuration;
+        progress = Mathf.MoveTowards(progress, isOpen ? 1 : 0, delta / Mathf.Max(.01f, duration));
+        menuGroup.alpha = Mathf.SmoothStep(0, 1, progress * 1.35f);
+        float remaining = 1 - progress;
+        float lift = remaining * remaining * (1.25f - 2.25f * remaining);
+        contentHost.anchoredPosition = restingPosition + Vector2.up * (liftDistance * lift);
+        PosePanel(carryGridPanel, SpringOffset(progress / .85f), -3f);
+        PosePanel(selectedItemPanel, SpringOffset((progress - .15f) / .85f), 4f);
+        if (isActionPopupOpen) PositionItemActionPopup();
+        if (!isOpen && progress <= 0) HideImmediately();
+        else if (isOpen && progress >= 1) transitionActive = false;
+    }
+
     private void FitWindow()
     {
         Vector2 size = ((RectTransform)menuRoot.transform).rect.size;
@@ -156,12 +245,6 @@ public sealed partial class InventoryMenuUI
             healthValue.text = $"{shownHealth} / {shownMaximum}";
         }
 
-        if (current > 0)
-            beat = Mathf.Repeat(beat + Time.unscaledDeltaTime * Mathf.Lerp(1.05f, .68f, fraction), 2f);
-        float phase = Mathf.Repeat(beat, 1f);
-        float thump = Mathf.Max(0, 1 - Mathf.Abs(phase - .16f) * 5);
-        heart.localScale = Vector3.one * (current > 0 ? 1 + .085f * thump : 1);
-        trace.anchoredPosition = new Vector2(-.5f * beat * trace.rect.width, 0);
-        trace.localScale = new Vector3(1, current > 0 ? 1 : .05f, 1);
+        PlayerHealthPulse.Advance(heart, trace, ref beat, fraction, Time.unscaledDeltaTime);
     }
 }

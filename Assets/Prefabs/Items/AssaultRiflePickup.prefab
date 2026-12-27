@@ -27,7 +27,7 @@ PrefabInstance:
     - target: {fileID: 7198939017832948963, guid: 266bc74c72be1d04690171d9cf9059c4, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: b098b3583c2a046469b0e1c380686097, type: 3}
+      objectReference: {fileID: 21300000, guid: dd0e108e7f188794a8cfc3e7053ac813, type: 3}
     - target: {fileID: 7198939017832948963, guid: 266bc74c72be1d04690171d9cf9059c4, type: 3}
       propertyPath: m_SortingLayer
       value: 5

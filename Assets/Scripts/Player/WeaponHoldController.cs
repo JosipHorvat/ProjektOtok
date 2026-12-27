@@ -355,7 +355,7 @@ public sealed class WeaponHoldController : MonoBehaviour
     {
         if (playerItemInventory == null)
         {
-            playerItemInventory = GetComponent<PlayerItemInventory>();
+            playerItemInventory = GetComponentInParent<PlayerItemInventory>();
         }
 
         if (playerItemInventory == null || playerItemInventory.Inventory == null)

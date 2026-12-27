@@ -15,7 +15,7 @@ MonoBehaviour:
   stableItemId: ammo.pistol.9x19
   displayName: "9\xD719mm Ammunition"
   description: Ammunition compatible with the Pistol.
-  inventoryIcon: {fileID: 21300000, guid: 81eaf108fb352ec4287838553c5e974a, type: 3}
+  inventoryIcon: {fileID: 21300000, guid: e79587f9c9a2da44497fde1015483770, type: 3}
   tags:
   - ammo
   - pistol

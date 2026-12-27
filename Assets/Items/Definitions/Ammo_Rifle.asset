@@ -15,7 +15,7 @@ MonoBehaviour:
   stableItemId: ammo.rifle.545x39
   displayName: "5.45\xD739mm Ammunition"
   description: Ammunition compatible with the Assault Rifle.
-  inventoryIcon: {fileID: 21300000, guid: 6099c5a807d60cb4693a818136f00d17, type: 3}
+  inventoryIcon: {fileID: 21300000, guid: 857780f009e08d741af4ad83bc319bab, type: 3}
   tags:
   - ammo
   - rifle
