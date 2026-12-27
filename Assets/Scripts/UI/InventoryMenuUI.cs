@@ -10,13 +10,10 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 {
-    private float gridCellSize = 56f;
-    private const float GridCellSpacing = 0f;
-    private const float GridPadding = 0f;
+    private float cellWidth, cellHeight;
     private const float ActionPopupWidth = 224f;
     private const float ActionPopupHeaderHeight = 44f;
     private const float ActionPopupRowHeight = 38f;
-    private const string InventoryTabName = "Items";
 
     private static readonly WeaponUpgradeType[] WeaponUpgradeOrder =
     {
@@ -30,12 +27,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         WeaponUpgradeType.Pierce,
     };
 
-    private static readonly Color PanelColor = new Color(0.075f, 0.085f, 0.105f, 0.98f);
     private static readonly Color CellColor = Color.white;
     private static readonly Color ItemTileColor = new Color(0.025f, 0.03f, 0.04f, 0.5f);
     private static readonly Color SelectedColor = new Color32(246, 190, 92, 255);
-    private static readonly Color ValidPlacementColor = new Color(0.16f, 0.72f, 0.4f, 0.88f);
-    private static readonly Color InvalidPlacementColor = new Color(0.82f, 0.2f, 0.2f, 0.9f);
     private static readonly Color TextColor = new Color32(255, 237, 199, 255);
 
     private sealed class MenuActionEntry
@@ -68,7 +62,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     private Text selectedItemNameText;
     private Text selectedItemCategoryText;
     private Text selectedItemDescriptionText;
-    private Text selectedItemStatsText;
+    private RectTransform table;
+    private Text[] values, labels;
+    private Image placement;
     private Text inventoryStatusText;
     private Text keyItemsHeadingText;
     private Text keyItemDetailText;
@@ -105,7 +101,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     private string statusMessage = "Select an item to inspect it.";
     private int activeTabIndex;
     private bool isMergeTargetSelectionActive;
-    private bool isStashMode;
+    private bool isStashMode, stashLayout;
     private bool isActionPopupOpen;
     private bool isMoveMode;
     private Vector2Int movePreviewPosition;
@@ -131,13 +127,16 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     /// <summary>Gets whether the inventory menu currently owns the modal UI state.</summary>
     public bool IsOpen => isOpen;
 
+    private void Awake()
+    {
+        var panel = GetComponentInChildren<InventoryView>(true);
+        if (panel) panel.gameObject.SetActive(false);
+    }
+
     private void OnDestroy()
     {
         UnsubscribeFromInventory();
-        if (Application.isPlaying && menuRoot != null)
-        {
-            Destroy(menuRoot);
-        }
+
     }
 
     /// <summary>Opens the menu and binds it to the active player's current inventory.</summary>
@@ -161,7 +160,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         if (menuRoot == null)
         {
             theme = Resources.Load<InventoryTheme>("InventoryTheme");
-            BuildMenu();
+            LoadView();
         }
 
         if (isOpen && activePlayerInventory != playerInventory)
@@ -194,6 +193,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         selectedKeyItemInstanceId = null;
         statusMessage = string.Empty;
         menuRoot.SetActive(true);
+        menuRoot.transform.SetAsLastSibling();
         FitWindow();
         playerHealth = activePlayerInventory.GetComponent<PlayerHealth>();
         UpdateVitals();
@@ -768,8 +768,25 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
     }
 
+    // Keep storage and saves in their original coordinates. Swapping axes is its own inverse.
+    private bool WideCase => activeInventory != null && activeInventory.GridHeight > activeInventory.GridWidth;
+    private Vector2Int DisplayCell(Vector2Int cell) => WideCase ? new Vector2Int(cell.y, cell.x) : cell;
+
+    private Vector2 GridOffset(Vector2Int cell)
+    {
+        Vector2Int pos = DisplayCell(cell);
+        return new Vector2(pos.x * cellWidth, -pos.y * cellHeight);
+    }
+
+    private Vector2 GridSize(int width, int height)
+    {
+        Vector2Int size = DisplayCell(new Vector2Int(width, height));
+        return new Vector2(size.x * cellWidth, size.y * cellHeight);
+    }
+
     private void MoveGridFocus(Vector2Int direction)
     {
+        direction = DisplayCell(direction);
         if (activeTabIndex != 1 || activeInventory == null || direction == Vector2Int.zero)
         {
             return;
@@ -909,73 +926,83 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         RefreshDetailPanel();
     }
 
-    private void BuildMenu()
+    private void LoadView()
     {
-        GameObject rootObject = new GameObject("Inventory Menu", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
-        rootObject.transform.SetParent(transform, false);
-        menuRoot = rootObject;
-        RectTransform rootRect = rootObject.GetComponent<RectTransform>();
-        SetStretch(rootRect, Vector2.zero, Vector2.one, Vector2.zero);
-        Image backdrop = rootObject.GetComponent<Image>();
-        Paint(backdrop, theme.backgroundDesk);
-        backdrop.raycastTarget = true;
-        window = CreateRect("Window", rootRect, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, new Vector2(1600, 960));
-        RectTransform tabBar = CreatePanel("Tab Bar", window, Color.clear, new Vector2(0, .91f), Vector2.one);
-        Paint(tabBar.GetComponent<Image>(), theme.controlsBar);
-        previousHint = Shortcut(tabBar, .015f);
-        nextHint = Shortcut(tabBar, .93f);
-        Sprite[] icons = { theme.iconsMap, theme.iconsItems, theme.iconsKeyItems, theme.iconsFiles, theme.iconsOptions };
-        string[] tabNames = { "Map", InventoryTabName, "Key Items", "Files", "Options" };
-        for (int index = 0; index < tabNames.Length; index++)
+        var view = GetComponentInChildren<InventoryView>(true);
+        view.preview.SetActive(false);
+        foreach (Transform group in view.legend)
         {
-            int capturedIndex = index;
-            float tabMin = 0.1f + (float)index / tabNames.Length * 0.8f;
-            float tabMax = 0.1f + (float)(index + 1) / tabNames.Length * 0.8f;
-            Button button = CreateButton(
-                tabNames[index],
-                tabBar,
-                new Vector2(tabMin, 0.08f),
-                new Vector2(tabMax, 0.92f),
-                22,
-                () => OnTabSelected(capturedIndex));
-            tabButtons.Add(button);
-            var label = button.GetComponentInChildren<Text>();
-            label.text = tabNames[index].ToUpperInvariant();
-            SetStretch(label.rectTransform, new Vector2(.23f, .08f), new Vector2(.96f, .92f), Vector2.zero);
-            Art("Symbol", button.transform, icons[index], .065f, .24f, .225f, .76f).preserveAspect = true;
+            var badge = group.Find("Input").GetComponent<Image>();
+            hintViews.Add((badge, badge.GetComponentInChildren<Text>(true), group.Find("Action").GetComponent<Text>()));
         }
-
-        RectTransform contentHost = CreatePanel("Tab Content", window, Color.clear, new Vector2(0.025f, 0.075f), new Vector2(0.975f, 0.90f));
-        contentHost.GetComponent<Image>().raycastTarget = false;
-        BuildPlaceholderTab(contentHost, "Map Content", "MAP", "No map available.");
-        BuildInventoryTab(contentHost);
-        BuildKeyItemsTab(contentHost);
-        BuildPlaceholderTab(contentHost, "Files Content", "FILES", "No files collected.");
-        BuildOptionsTab(contentHost);
-
-        RectTransform footer = CreatePanel("Footer", window, Color.clear, new Vector2(0.025f, 0.005f), new Vector2(0.975f, 0.07f));
-        Paint(footer.GetComponent<Image>(), theme.controlsBar);
-        inventoryStatusText = CreateLabel("Status", footer, "", 16, TextAnchor.MiddleLeft,
-            new Vector2(.022f, .09f), new Vector2(.29f, .91f));
-        legend = CreateRect("Controls", footer, new Vector2(.30f, .08f), new Vector2(.985f, .92f), Vector2.zero, Vector2.zero);
-        CreateItemActionPopup(window);
-    }
-
-    private void CreateItemActionPopup(RectTransform rootRect)
-    {
-        actionPopupRect = CreatePanel("Item Action Popup", rootRect, PanelColor, new Vector2(0f, 1f), new Vector2(0f, 1f));
-        actionPopupRect.pivot = new Vector2(0f, 1f);
-        actionPopupRect.sizeDelta = new Vector2(ActionPopupWidth, 180f);
-        actionPopupRoot = actionPopupRect.gameObject;
-        Image popupImage = actionPopupRoot.GetComponent<Image>();
-        Paint(popupImage, theme.controlsActions);
-        popupImage.raycastTarget = true;
-        actionPopupHeadingText = CreateLabel("Popup Heading", actionPopupRect, "ITEM ACTIONS", 14, TextAnchor.MiddleLeft, new Vector2(.06f, 1), new Vector2(.94f, 1));
-        actionPopupHeadingText.rectTransform.sizeDelta = new Vector2(0, 26);
-        actionPopupHeadingText.rectTransform.anchoredPosition = new Vector2(0, -24);
-        actionPopupListTransform = CreateRect("Popup Actions", actionPopupRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -ActionPopupHeaderHeight), new Vector2(ActionPopupWidth - 16f, 120f));
-        actionPopupListTransform.pivot = new Vector2(0, 1);
-        actionPopupRoot.SetActive(false);
+        tabButtons.AddRange(view.tabs);
+        tabPanels.AddRange(view.panels);
+        menuRoot = view.menuRoot;
+        comparisonText = view.comparisonText;
+        selectedItemNameText = view.selectedItemNameText;
+        selectedItemCategoryText = view.selectedItemCategoryText;
+        selectedItemDescriptionText = view.selectedItemDescriptionText;
+        table = view.table;
+        values = view.values;
+        labels = view.labels;
+        placement = view.placement;
+        inventoryStatusText = view.inventoryStatusText;
+        keyItemsHeadingText = view.keyItemsHeadingText;
+        keyItemDetailText = view.keyItemDetailText;
+        legend = view.legend;
+        actionPopupHeadingText = view.actionPopupHeadingText;
+        masterVolumeValueText = view.masterVolumeValueText;
+        musicVolumeValueText = view.musicVolumeValueText;
+        sfxVolumeValueText = view.sfxVolumeValueText;
+        masterVolumeSlider = view.masterVolumeSlider;
+        musicVolumeSlider = view.musicVolumeSlider;
+        sfxVolumeSlider = view.sfxVolumeSlider;
+        gridContentTransform = view.gridContentTransform;
+        gridScrollRootTransform = view.gridScrollRootTransform;
+        comparisonPanel = view.comparisonPanel;
+        comparisonContentTransform = view.comparisonContentTransform;
+        carryGridPanel = view.carryGridPanel;
+        selectedItemPanel = view.selectedItemPanel;
+        stashPanel = view.stashPanel;
+        stashContentTransform = view.stashContentTransform;
+        gridScrollRect = view.gridScrollRect;
+        stashScrollRect = view.stashScrollRect;
+        comparisonScrollRect = view.comparisonScrollRect;
+        actionPopupRoot = view.actionPopupRoot;
+        actionPopupRect = view.actionPopupRect;
+        actionPopupListTransform = view.actionPopupListTransform;
+        window = view.window;
+        caseTop = view.caseTop;
+        caseBottom = view.caseBottom;
+        vitals = view.vitals;
+        heart = view.heart;
+        trace = view.trace;
+        caseBody = view.caseBody;
+        journalIcon = view.journalIcon;
+        stamp = view.stamp;
+        healthFill = view.healthFill;
+        previousHint = view.previousHint;
+        nextHint = view.nextHint;
+        healthValue = view.healthValue;
+        for (int i = 0; i < tabButtons.Count; i++)
+        {
+            int index = i;
+            tabButtons[i].onClick.AddListener(() => SelectTab(index));
+            AddPointerEvent(tabButtons[i].GetComponent<EventTrigger>(), EventTriggerType.Cancel, () => OnCancel(null));
+        }
+        void Bind(Slider slider, Text label, UnityEngine.Events.UnityAction<float> apply)
+        {
+            slider.onValueChanged.AddListener(apply);
+            slider.onValueChanged.AddListener(value => UpdateVolumeLabel(label, value));
+            var events = slider.GetComponent<EventTrigger>();
+            var outline = slider.transform.parent.GetComponent<Outline>();
+            AddPointerEvent(events, EventTriggerType.Select, () => outline.enabled = true);
+            AddPointerEvent(events, EventTriggerType.Deselect, () => outline.enabled = false);
+            AddPointerEvent(events, EventTriggerType.Cancel, () => OnCancel(null));
+        }
+        Bind(masterVolumeSlider, masterVolumeValueText, value => AudioManager.Instance?.SetMasterVolume(value));
+        Bind(musicVolumeSlider, musicVolumeValueText, value => AudioManager.Instance?.SetMusicVolume(value));
+        Bind(sfxVolumeSlider, sfxVolumeValueText, value => AudioManager.Instance?.SetSFXVolume(value));
     }
 
     private void OpenItemActionPopup()
@@ -1316,202 +1343,6 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         ShowHints(hints, usingController);
     }
 
-    private void BuildInventoryTab(RectTransform contentHost)
-    {
-        GameObject panel = CreatePanel("Inventory Content", contentHost, Color.clear, Vector2.zero, Vector2.one).gameObject;
-        panel.GetComponent<Image>().raycastTarget = false;
-        tabPanels.Add(panel);
-
-        carryGridPanel = CreatePanel("Carry Grid Panel", panel.transform, PanelColor, new Vector2(0.01f, 0.015f), new Vector2(0.54f, 0.985f));
-
-        carryGridPanel.GetComponent<Image>().color = Color.clear;
-        caseTop = Art("Case Top", carryGridPanel, theme.caseTop, 0, 0, 1, 1).rectTransform;
-        caseBody = Art("Case Rows", carryGridPanel, theme.caseRow, 0, 0, 1, 1);
-        caseBody.type = Image.Type.Tiled;
-        caseBottom = Art("Case Bottom", carryGridPanel, theme.caseBottom, 0, 0, 1, 1).rectTransform;
-        RectTransform scrollRoot = CreatePanel("Grid Scroll", carryGridPanel, new Color(0.035f, 0.04f, 0.05f, 1f), new Vector2(0.035f, 0.02f), new Vector2(0.965f, 0.98f));
-        gridScrollRootTransform = scrollRoot;
-        RectTransform viewport = CreateRect("Viewport", scrollRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        Image viewportImage = viewport.gameObject.AddComponent<Image>();
-        viewportImage.color = Color.white;
-        viewportImage.raycastTarget = true;
-        Mask viewportMask = viewport.gameObject.AddComponent<Mask>();
-        viewportMask.showMaskGraphic = false;
-
-
-        gridContentTransform = CreateRect("Content", viewport, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
-        gridContentTransform.pivot = new Vector2(0f, 1f);
-        gridScrollRect = scrollRoot.gameObject.AddComponent<ScrollRect>();
-        gridScrollRect.viewport = viewport;
-        gridScrollRect.content = gridContentTransform;
-        gridScrollRect.horizontal = true;
-        gridScrollRect.vertical = true;
-        gridScrollRect.movementType = ScrollRect.MovementType.Clamped;
-        gridScrollRect.scrollSensitivity = 35f;
-
-        stashPanel = CreatePanel("Safe Room Stash Panel", panel.transform, PanelColor, new Vector2(0.44f, 0.015f), new Vector2(0.62f, 0.985f));
-        stashPanel.gameObject.SetActive(false);
-        CreateLabel("Stash Heading", stashPanel, "STASH", 22, TextAnchor.MiddleLeft, new Vector2(0.06f, 0.91f), new Vector2(0.94f, 0.99f));
-        CreateLabel("Stash Hint", stashPanel, "Select a stored item to withdraw.", 14, TextAnchor.UpperLeft, new Vector2(0.06f, 0.82f), new Vector2(0.94f, 0.91f));
-        RectTransform stashViewport = CreateRect("Stash Viewport", stashPanel, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.8f), Vector2.zero, Vector2.zero);
-        Image stashViewportImage = stashViewport.gameObject.AddComponent<Image>();
-        stashViewportImage.color = Color.white;
-        stashViewportImage.raycastTarget = true;
-        Mask stashMask = stashViewport.gameObject.AddComponent<Mask>();
-        stashMask.showMaskGraphic = false;
-        stashContentTransform = CreateRect("Stash Items", stashViewport, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
-        stashContentTransform.pivot = new Vector2(0.5f, 1f);
-        stashScrollRect = stashPanel.gameObject.AddComponent<ScrollRect>();
-        stashScrollRect.viewport = stashViewport;
-        stashScrollRect.content = stashContentTransform;
-        stashScrollRect.horizontal = false;
-        stashScrollRect.vertical = true;
-        stashScrollRect.movementType = ScrollRect.MovementType.Clamped;
-        stashScrollRect.scrollSensitivity = 35f;
-
-        selectedItemPanel = CreatePanel("Selected Item Panel", panel.transform, PanelColor, new Vector2(0.54f, 0.0f), new Vector2(0.99f, 0.89f));
-        BuildJournal(panel.transform);
-        comparisonPanel = CreatePanel("Weapon Comparison", selectedItemPanel, new Color(.09f, .17f, .18f), new Vector2(.145f, .106f), new Vector2(.88f, .26f));
-        CreateLabel("Comparison Heading", comparisonPanel, "SELECTED vs ACTIVE WEAPON", 14, TextAnchor.MiddleLeft, new Vector2(.04f, .78f), new Vector2(.96f, .98f));
-        RectTransform comparisonViewport = CreateRect("Comparison Viewport", comparisonPanel, new Vector2(0.025f, 0.04f), new Vector2(0.975f, 0.76f), Vector2.zero, Vector2.zero);
-        Image comparisonViewportImage = comparisonViewport.gameObject.AddComponent<Image>();
-        comparisonViewportImage.color = Color.white;
-        comparisonViewportImage.raycastTarget = true;
-        Mask comparisonMask = comparisonViewport.gameObject.AddComponent<Mask>();
-        comparisonMask.showMaskGraphic = false;
-        comparisonContentTransform = CreateRect("Comparison Content", comparisonViewport, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
-        comparisonContentTransform.pivot = new Vector2(0.5f, 1f);
-        RectTransform comparisonTextRect = CreateRect("Comparison Text", comparisonContentTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        comparisonText = comparisonTextRect.gameObject.AddComponent<Text>();
-        comparisonText.font = theme.regular;
-        comparisonText.fontSize = 13;
-        comparisonText.color = TextColor;
-        comparisonText.alignment = TMPro.TextAlignmentOptions.TopLeft;
-        comparisonText.raycastTarget = false;
-        comparisonScrollRect = comparisonPanel.gameObject.AddComponent<ScrollRect>();
-        comparisonScrollRect.viewport = comparisonViewport;
-        comparisonScrollRect.content = comparisonContentTransform;
-        comparisonScrollRect.horizontal = false;
-        comparisonScrollRect.vertical = true;
-        comparisonScrollRect.movementType = ScrollRect.MovementType.Clamped;
-        comparisonScrollRect.scrollSensitivity = 24f;
-        comparisonPanel.gameObject.SetActive(false);
-
-        // Item actions are presented in the contextual popup.
-    }
-
-    private void BuildKeyItemsTab(RectTransform contentHost)
-    {
-        RectTransform panel = CreatePanel("Key Items Content", contentHost, PanelColor, Vector2.zero, Vector2.one);
-        tabPanels.Add(panel.gameObject);
-        keyItemsHeadingText = CreateLabel("Key Items Heading", panel, "KEY ITEMS", 25, TextAnchor.MiddleLeft, new Vector2(0.035f, 0.89f), new Vector2(0.965f, 0.98f));
-        CreateLabel("Key Items Hint", panel, "Protected key and quest items are stored separately from the carry grid.", 17, TextAnchor.MiddleLeft, new Vector2(0.035f, 0.82f), new Vector2(0.965f, 0.89f));
-        CreatePanel("Key Item List", panel, new Color(0.035f, 0.04f, 0.05f, 1f), new Vector2(0.035f, 0.06f), new Vector2(0.48f, 0.8f));
-        RectTransform detail = CreatePanel("Key Item Details", panel, new Color(0.055f, 0.065f, 0.08f, 1f), new Vector2(0.52f, 0.06f), new Vector2(0.965f, 0.8f));
-        keyItemDetailText = CreateLabel("Key Item Detail", detail, "Select a key item to inspect it. These items cannot be sold or discarded.", 20, TextAnchor.UpperLeft, new Vector2(0.06f, 0.09f), new Vector2(0.94f, 0.94f));
-    }
-
-    private void BuildPlaceholderTab(RectTransform contentHost, string objectName, string title, string message)
-    {
-        RectTransform panel = CreatePanel(objectName, contentHost, PanelColor, Vector2.zero, Vector2.one);
-        tabPanels.Add(panel.gameObject);
-        CreateLabel("Placeholder Title", panel, title, 32, TextAnchor.MiddleCenter, new Vector2(0.08f, 0.57f), new Vector2(0.92f, 0.75f));
-        Art("Tab Illustration", panel, title == "MAP" ? theme.iconsMap : theme.iconsFiles, .45f, .68f, .55f, .85f).preserveAspect = true;
-        CreateLabel("Placeholder Message", panel, message, 20, TextAnchor.MiddleCenter, new Vector2(0.12f, 0.36f), new Vector2(0.88f, 0.58f));
-    }
-
-    private void BuildOptionsTab(RectTransform contentHost)
-    {
-        RectTransform panel = CreatePanel("Options Content", contentHost, PanelColor, Vector2.zero, Vector2.one);
-        tabPanels.Add(panel.gameObject);
-        CreateLabel("Options Heading", panel, "OPTIONS", 30, TextAnchor.MiddleLeft,
-            new Vector2(0.06f, 0.86f), new Vector2(0.94f, 0.98f));
-        CreateLabel("Options Hint", panel, "AUDIO SETTINGS", 16, TextAnchor.MiddleLeft,
-            new Vector2(0.06f, 0.79f), new Vector2(0.94f, 0.86f));
-
-        masterVolumeSlider = CreateVolumeSlider(panel, "Master Volume", 0.62f, 0.77f, out masterVolumeValueText);
-        musicVolumeSlider = CreateVolumeSlider(panel, "Music Volume", 0.40f, 0.55f, out musicVolumeValueText);
-        sfxVolumeSlider = CreateVolumeSlider(panel, "SFX Volume", 0.18f, 0.33f, out sfxVolumeValueText);
-        masterVolumeSlider.onValueChanged.AddListener(value => AudioManager.Instance?.SetMasterVolume(value));
-        musicVolumeSlider.onValueChanged.AddListener(value => AudioManager.Instance?.SetMusicVolume(value));
-        sfxVolumeSlider.onValueChanged.AddListener(value => AudioManager.Instance?.SetSFXVolume(value));
-        ConfigureOptionsSliderNavigation();
-        SyncAudioSettingsToSliders();
-    }
-
-    private Slider CreateVolumeSlider(RectTransform panel, string rowName, float minimumY, float maximumY, out Text valueText)
-    {
-        RectTransform row = CreatePanel(rowName, panel, new Color(0.035f, 0.04f, 0.05f, 1f),
-            new Vector2(0.06f, minimumY), new Vector2(0.94f, maximumY));
-        Outline rowOutline = row.gameObject.AddComponent<Outline>();
-        Paint(row.GetComponent<Image>(), theme.controlsNormal);
-        rowOutline.effectColor = SelectedColor;
-        rowOutline.effectDistance = new Vector2(3f, -3f);
-        rowOutline.useGraphicAlpha = false;
-        rowOutline.enabled = false;
-
-        string displayName = rowName.Replace(" Volume", string.Empty).ToUpperInvariant();
-        CreateLabel("Setting Name", row, displayName, 19, TextAnchor.MiddleLeft,
-            new Vector2(0.035f, 0.12f), new Vector2(0.27f, 0.88f));
-        valueText = CreateLabel("Setting Value", row, "100%", 16, TextAnchor.MiddleRight,
-            new Vector2(0.89f, 0.12f), new Vector2(0.97f, 0.88f));
-
-        RectTransform sliderRect = CreateRect("Volume Slider", row, new Vector2(0.31f, 0.32f),
-            new Vector2(0.87f, 0.68f), Vector2.zero, Vector2.zero);
-        Image trackImage = sliderRect.gameObject.AddComponent<Image>();
-        trackImage.color = new Color(0.12f, 0.14f, 0.17f, 1f);
-        trackImage.raycastTarget = true;
-
-        RectTransform fillRect = CreateRect("Fill", sliderRect, new Vector2(0f, 0.1f),
-            new Vector2(1f, 0.9f), Vector2.zero, Vector2.zero);
-        Image fillImage = fillRect.gameObject.AddComponent<Image>();
-        fillImage.color = SelectedColor;
-        fillImage.raycastTarget = false;
-
-        RectTransform handleRect = CreateRect("Handle", sliderRect, new Vector2(0f, 0.5f),
-            new Vector2(0f, 0.5f), Vector2.zero, new Vector2(18f, 26f));
-        Image handleImage = handleRect.gameObject.AddComponent<Image>();
-        handleImage.color = TextColor;
-        handleImage.raycastTarget = true;
-
-        Slider slider = sliderRect.gameObject.AddComponent<Slider>();
-        slider.direction = Slider.Direction.LeftToRight;
-        slider.minValue = 0f;
-        slider.maxValue = 1f;
-        slider.wholeNumbers = false;
-        slider.fillRect = fillRect;
-        slider.handleRect = handleRect;
-        slider.targetGraphic = handleImage;
-        slider.value = 1f;
-        Text sliderValueLabel = valueText;
-        slider.onValueChanged.AddListener(value => sliderValueLabel.text = $"{Mathf.RoundToInt(value * 100f)}%");
-
-        EventTrigger focusEvents = sliderRect.gameObject.AddComponent<EventTrigger>();
-        AddPointerEvent(focusEvents, EventTriggerType.Select, () => rowOutline.enabled = true);
-        AddPointerEvent(focusEvents, EventTriggerType.Deselect, () => rowOutline.enabled = false);
-        AddPointerEvent(focusEvents, EventTriggerType.Cancel, () => OnCancel(null));
-        return slider;
-    }
-
-    private void ConfigureOptionsSliderNavigation()
-    {
-        Slider[] sliders = { masterVolumeSlider, musicVolumeSlider, sfxVolumeSlider };
-        for (int index = 0; index < sliders.Length; index++)
-        {
-            Selectable previous = index > 0 ? sliders[index - 1] : null;
-            Selectable next = index + 1 < sliders.Length ? sliders[index + 1] : null;
-            sliders[index].navigation = new Navigation
-            {
-                mode = Navigation.Mode.Explicit,
-                wrapAround = false,
-                selectOnUp = previous,
-                selectOnDown = next,
-                selectOnLeft = null,
-                selectOnRight = null
-            };
-        }
-    }
-
     private void SyncAudioSettingsToSliders()
     {
         float master = AudioManager.Instance != null ? AudioManager.Instance.MasterVolume : 1f;
@@ -1531,11 +1362,6 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         {
             label.text = $"{Mathf.RoundToInt(value * 100f)}%";
         }
-    }
-
-    private void OnTabSelected(int index)
-    {
-        SelectTab(index);
     }
 
     private void SelectTab(int index)
@@ -1576,6 +1402,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         {
             var tab = tabButtons[tabIndex];
             bool current = tabIndex == activeTabIndex;
+            tab.transform.Find("Current").gameObject.SetActive(current);
             tab.transition = current ? Selectable.Transition.None : Selectable.Transition.SpriteSwap;
             tab.image.overrideSprite = null;
             Paint(tab.image, current ? theme.controlsSelected : theme.controlsNormal);
@@ -1684,8 +1511,10 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         gridCellImages.Clear();
         int gridWidth = activeInventory.GridWidth;
         int gridHeight = activeInventory.GridHeight;
-        LayoutCase(gridWidth, gridHeight);
+        var dimensions = DisplayCell(new Vector2Int(gridWidth, gridHeight));
+        LayoutCase(dimensions.x, dimensions.y);
         gridContentTransform.sizeDelta = gridScrollRootTransform.sizeDelta;
+        gridScrollRect.StopMovement();
         gridContentTransform.anchoredPosition = Vector2.zero;
 
         for (int y = 0; y < gridHeight; y++)
@@ -1699,8 +1528,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
                 cellRect.anchorMin = new Vector2(0f, 1f);
                 cellRect.anchorMax = new Vector2(0f, 1f);
                 cellRect.pivot = new Vector2(0f, 1f);
-                cellRect.sizeDelta = new Vector2(gridCellSize, gridCellSize);
-                cellRect.anchoredPosition = new Vector2(GridPadding + x * (gridCellSize + GridCellSpacing), -GridPadding - y * (gridCellSize + GridCellSpacing));
+                cellRect.sizeDelta = new Vector2(cellWidth, cellHeight);
+                cellRect.anchoredPosition = GridOffset(cell);
 
                 Image cellImage = cellObject.GetComponent<Image>();
                 Paint(cellImage, theme.gridCell);
@@ -1741,18 +1570,14 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             ItemDefinition definition = item.Definition;
             int footprintWidth = item.IsRotated ? definition.InventoryHeight : definition.InventoryWidth;
             int footprintHeight = item.IsRotated ? definition.InventoryWidth : definition.InventoryHeight;
-            float tileWidth = footprintWidth * gridCellSize + Mathf.Max(0, footprintWidth - 1) * GridCellSpacing - 6f;
-            float tileHeight = footprintHeight * gridCellSize + Mathf.Max(0, footprintHeight - 1) * GridCellSpacing - 6f;
             GameObject tile = new GameObject($"Item {definition.DisplayName}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(EventTrigger));
             tile.transform.SetParent(gridContentTransform, false);
             RectTransform tileRect = tile.GetComponent<RectTransform>();
             tileRect.anchorMin = new Vector2(0f, 1f);
             tileRect.anchorMax = new Vector2(0f, 1f);
             tileRect.pivot = new Vector2(0f, 1f);
-            tileRect.sizeDelta = new Vector2(tileWidth, tileHeight);
-            tileRect.anchoredPosition = new Vector2(
-                GridPadding + item.GridPosition.x * (gridCellSize + GridCellSpacing) + 3f,
-                -GridPadding - item.GridPosition.y * (gridCellSize + GridCellSpacing) - 3f);
+            tileRect.sizeDelta = GridSize(footprintWidth, footprintHeight) - Vector2.one * 6f;
+            tileRect.anchoredPosition = GridOffset(item.GridPosition) + new Vector2(3, -3);
 
             Image tileBackground = tile.GetComponent<Image>();
             tileBackground.color = ItemTileColor;
@@ -1830,7 +1655,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             selectedItemDescriptionText.text = isStashMode
                 ? "Select a carry or stash item to inspect it. Store and withdraw actions move ownership without creating duplicates."
                 : "Choose an item to view its description and relevant stats.";
-            selectedItemStatsText.text = string.Empty;
+            table.gameObject.SetActive(false);
             comparisonPanel.gameObject.SetActive(false);
             if (isActionPopupOpen)
             {
@@ -1845,7 +1670,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         journalIcon.sprite = definition.InventoryIcon;
         journalIcon.enabled = journalIcon.sprite != null;
         stamp.enabled = true;
-        selectedItemNameText.text = definition.DisplayName + (selectedFromStash ? "  [STASH]" : string.Empty);
+        selectedItemNameText.text = definition.DisplayName.ToUpperInvariant() + (selectedFromStash ? "  [STASH]" : string.Empty);
         bool medical = definition is HealingItemDefinition;
         selectedItemCategoryText.text = medical ? "MEDICAL" : definition.Category.ToString().ToUpperInvariant();
         selectedItemCategoryText.color = medical ? new Color32(24, 96, 65, 255) : new Color32(143, 33, 28, 255);
@@ -1897,7 +1722,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
 
         selectedItemDescriptionText.text = description;
-        selectedItemStatsText.text = BuildItemStats(item);
+        FillTable(item);
         RefreshWeaponComparison(item, selectedFromStash);
         if (isActionPopupOpen)
         {
@@ -1972,7 +1797,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
-        SetStretch(vitals, new Vector2(isStashMode ? .65f : .56f, .897f), new Vector2(.975f, .99f), Vector2.zero);
+        if (isStashMode == stashLayout) return;
+        stashLayout = isStashMode;
+        SetStretch(vitals, new Vector2(isStashMode ? .65f : .605f, .89f), new Vector2(.99f, .985f), Vector2.zero);
         if (isStashMode)
         {
             SetStretch(carryGridPanel, new Vector2(0.01f, 0.015f), new Vector2(0.43f, 0.985f), Vector2.zero);
@@ -1982,9 +1809,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
         else
         {
-            SetStretch(carryGridPanel, new Vector2(0.01f, 0.015f), new Vector2(0.54f, 0.985f), Vector2.zero);
+            SetStretch(carryGridPanel, Vector2.zero, new Vector2(.58f, 1), Vector2.zero);
             SetStretch(stashPanel, new Vector2(0.43f, 0.015f), new Vector2(0.62f, 0.985f), Vector2.zero);
-            SetStretch(selectedItemPanel, new Vector2(0.54f, 0.0f), new Vector2(0.99f, 0.89f), Vector2.zero);
+            SetStretch(selectedItemPanel, new Vector2(.59f,.015f), new Vector2(1,.875f), Vector2.zero);
             stashPanel.gameObject.SetActive(false);
         }
     }
@@ -2181,7 +2008,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         IReadOnlyList<ItemInstance> keyItems = activePlayerInventory.KeyItems;
         keyItemsHeadingText.text = $"KEY ITEMS   {keyItems.Count}";
-        RectTransform listRoot = transform.Find("Inventory Menu/Window/Tab Content/Key Items Content/Key Item List") as RectTransform;
+        RectTransform listRoot = tabPanels[2].transform.Find("Key Item List") as RectTransform;
         if (listRoot == null)
         {
             return;
@@ -2481,12 +2308,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             RectTransform tileRect = movingItemTile.GetComponent<RectTransform>();
             if (tileRect != null)
             {
-                tileRect.sizeDelta = new Vector2(
-                    footprintWidth * gridCellSize + Mathf.Max(0, footprintWidth - 1) * GridCellSpacing - 6f,
-                    footprintHeight * gridCellSize + Mathf.Max(0, footprintHeight - 1) * GridCellSpacing - 6f);
-                tileRect.anchoredPosition = new Vector2(
-                    GridPadding + cell.x * (gridCellSize + GridCellSpacing) + 3f,
-                    -GridPadding - cell.y * (gridCellSize + GridCellSpacing) - 3f);
+                tileRect.sizeDelta = GridSize(footprintWidth, footprintHeight) - Vector2.one * 6f;
+                tileRect.anchoredPosition = GridOffset(cell) + new Vector2(3, -3);
             }
 
             Transform iconTransform = movingItemTile.transform.Find("Icon");
@@ -2612,14 +2435,14 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     {
         ItemInstance activeWeaponItem = selectedItem?.Definition is WeaponDefinition ? GetActiveWeaponItem() : null;
         comparisonPanel.gameObject.SetActive(false);
-        selectedItemStatsText.rectTransform.anchorMin = new Vector2(.145f, .115f);
+        table.anchorMin = new Vector2(.145f, .115f);
         if (selectedFromStash || !(selectedItem?.Definition is WeaponDefinition selectedWeapon) ||
             !(activeWeaponItem?.Definition is WeaponDefinition activeWeapon) ||
             activeWeaponItem.InstanceId == selectedItem.InstanceId)
             return;
 
         comparisonPanel.gameObject.SetActive(true);
-        selectedItemStatsText.rectTransform.anchorMin = new Vector2(.145f, .27f);
+        table.anchorMin = new Vector2(.145f, .27f);
         int selectedReserve = activePlayerInventory.GetReserveRounds(selectedWeapon.AmmoType);
         int activeReserve = activePlayerInventory.GetReserveRounds(activeWeapon.AmmoType);
         IReadOnlyList<ItemInstance> selectedAttachments = activePlayerInventory.GetInstalledAttachmentsForWeapon(selectedItem.InstanceId);
@@ -2638,8 +2461,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             $"Aimed spread (base → current): {selectedWeapon.AimedSpread:0.##}° → {selectedRuntimeStats.AimedSpread:0.##}°  |  {activeWeapon.AimedSpread:0.##}° → {activeRuntimeStats.AimedSpread:0.##}°\n" +
             $"Pierce: {selectedWeapon.Pierce}  |  {activeWeapon.Pierce}\n" +
             $"Shot power: {selectedWeapon.ShotPower:0.##}  |  {activeWeapon.ShotPower:0.##}\n" +
-            $"Footprint / cell: {GetFootprintLabel(selectedItem)} at ({selectedItem.GridPosition.x}, {selectedItem.GridPosition.y})  |  " +
-            $"{GetFootprintLabel(activeWeaponItem)} at ({activeWeaponItem.GridPosition.x}, {activeWeaponItem.GridPosition.y}); grid {activeInventory.GridWidth} × {activeInventory.GridHeight}\n" +
+            $"Footprint / cell: {GetFootprintLabel(selectedItem)} at ({DisplayCell(selectedItem.GridPosition).x}, {DisplayCell(selectedItem.GridPosition).y})  |  " +
+            $"{GetFootprintLabel(activeWeaponItem)} at ({DisplayCell(activeWeaponItem.GridPosition).x}, {DisplayCell(activeWeaponItem.GridPosition).y}); grid {DisplayCell(new Vector2Int(activeInventory.GridWidth, activeInventory.GridHeight))}\n" +
             "Upgrade levels (selected | active):";
 
         for (int index = 0; index < WeaponUpgradeOrder.Length; index++)
@@ -2815,6 +2638,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
+        placement.enabled = false;
         for (int index = 0; index < gridCellImages.Count; index++)
         {
             Vector2Int cell = new Vector2Int(index % activeInventory.GridWidth, index / activeInventory.GridWidth);
@@ -2853,25 +2677,11 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
                 out _);
         }
 
-        Color previewColor = failure == InventoryOperationFailure.None ? ValidPlacementColor : InvalidPlacementColor;
-        for (int y = 0; y < footprintHeight; y++)
-        {
-            for (int x = 0; x < footprintWidth; x++)
-            {
-                Vector2Int cell = new Vector2Int(movePreviewPosition.x + x, movePreviewPosition.y + y);
-                if (cell.x < 0 || cell.x >= activeInventory.GridWidth || cell.y < 0 || cell.y >= activeInventory.GridHeight)
-                {
-                    continue;
-                }
-
-                int cellIndex = cell.y * activeInventory.GridWidth + cell.x;
-                if (cellIndex >= 0 && cellIndex < gridCellImages.Count)
-                {
-                    gridCellImages[cellIndex].sprite = failure == InventoryOperationFailure.None ? theme.gridValid : theme.gridInvalid;
-                    gridCellImages[cellIndex].color = previewColor;
-                }
-            }
-        }
+        placement.rectTransform.sizeDelta = GridSize(footprintWidth, footprintHeight);
+        placement.rectTransform.anchoredPosition = GridOffset(movePreviewPosition);
+        Paint(placement, failure == InventoryOperationFailure.None ? theme.gridValid : theme.gridInvalid);
+        placement.enabled = true;
+        placement.transform.SetAsLastSibling();
     }
 
     private void RefreshItemTileColors()
@@ -2880,13 +2690,31 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         ResetCellPreview();
     }
 
+    private void FillTable(ItemInstance item)
+    {
+        table.gameObject.SetActive(true);
+        string[] lines = BuildItemStats(item).Split('\n', labels.Length);
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var row = (RectTransform)labels[i].transform.parent.parent;
+            row.gameObject.SetActive(i < lines.Length);
+            if (i >= lines.Length) continue;
+            float height = 1f / Mathf.Max(4, lines.Length);
+            SetStretch(row, new Vector2(0,1-(i+1)*height), new Vector2(1,1-i*height), Vector2.zero);
+            int split = lines[i].IndexOf(':');
+            labels[i].text = split < 0 ? (i == 0 ? "Type" : "Use") : lines[i].Substring(0, split);
+            values[i].text = split < 0 ? lines[i] : lines[i].Substring(split + 1).Trim();
+        }
+        table.GetComponent<Image>().color = Color.clear;
+    }
+
     private string BuildItemStats(ItemInstance item)
     {
         if (item.Definition is HealingItemDefinition kit)
         {
             string restore = kit.RestoreAll ? "All missing HP" : $"+{kit.HealthRestored} HP";
-            string bonus = kit.MaximumHealthBonus > 0 ? $"\nMaximum health   +{kit.MaximumHealthBonus} HP" : "";
-            return $"Recovery   {restore}{bonus}\nQuantity   {item.Quantity}\nSpace   {GetFootprintLabel(item)}";
+            string bonus = kit.MaximumHealthBonus > 0 ? $"\nMaximum health: +{kit.MaximumHealthBonus} HP" : "";
+            return $"Recovery: {restore}{bonus}\nQuantity: {item.Quantity}\nSpace: {GetFootprintLabel(item)}";
         }
 
         if (item.Definition is DeployableDefinition deployable)
@@ -2908,7 +2736,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             int reserveRounds = activePlayerInventory.GetReserveRounds(weaponDefinition.AmmoType);
             string equipmentSlot = activePlayerInventory.GetEquipmentSlotLabel(item.InstanceId);
             string slotLabel = string.IsNullOrWhiteSpace(equipmentSlot) ? "Unassigned" : equipmentSlot;
-            return $"Equipment slot: {slotLabel}\nMagazine: {item.LoadedRounds} / {weaponDefinition.MagazineCapacity}\nReserve: {reserveRounds} rounds ({weaponDefinition.AmmoType})\nDamage: {weaponDefinition.Damage:0.##}   Fire rate: {weaponDefinition.ShotsPerSecond:0.##}/s";
+            return $"Equipment slot: {slotLabel}\nMagazine: {item.LoadedRounds} / {weaponDefinition.MagazineCapacity}\nReserve: {reserveRounds} rounds ({weaponDefinition.AmmoType})\nDamage: {weaponDefinition.Damage:0.##}\nFire rate: {weaponDefinition.ShotsPerSecond:0.##}/s";
         }
 
         if (item.Definition is AmmoDefinition ammoDefinition)
@@ -2923,7 +2751,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     {
         int width = item.RotationQuarterTurns % 2 != 0 ? item.Definition.InventoryHeight : item.Definition.InventoryWidth;
         int height = item.RotationQuarterTurns % 2 != 0 ? item.Definition.InventoryWidth : item.Definition.InventoryHeight;
-        return $"{width} × {height}";
+        return WideCase ? $"{height} × {width}" : $"{width} × {height}";
     }
 
     private ItemInstance GetFocusedCarryItem()
@@ -2988,19 +2816,6 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     }
 
 
-
-    private RectTransform CreatePanel(string objectName, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax)
-    {
-        GameObject panelObject = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        panelObject.transform.SetParent(parent, false);
-        RectTransform panelRect = panelObject.GetComponent<RectTransform>();
-        SetStretch(panelRect, anchorMin, anchorMax, Vector2.zero);
-        Image image = panelObject.GetComponent<Image>();
-        image.color = color;
-        if (color == PanelColor) Paint(image, theme.controlsActions);
-        image.raycastTarget = color.a > 0f;
-        return panelRect;
-    }
 
     private RectTransform CreateRect(string objectName, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPosition, Vector2 sizeDelta)
     {
@@ -3126,14 +2941,14 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         rect.sizeDelta = Vector2.zero;
     }
 
-    private static void SetItemIconRotation(RectTransform iconRect, RectTransform tileRect, int quarterTurns)
+    private void SetItemIconRotation(RectTransform iconRect, RectTransform tileRect, int quarterTurns)
     {
         if (iconRect == null || tileRect == null)
         {
             return;
         }
 
-        int normalizedTurns = ((quarterTurns % 4) + 4) % 4;
+        int normalizedTurns = (quarterTurns + (WideCase ? 1 : 0) + 4) % 4;
         Vector2 tileSize = tileRect.sizeDelta;
         Vector2 iconSize = normalizedTurns % 2 == 0
             ? tileSize * 0.92f
