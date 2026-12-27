@@ -237,11 +237,11 @@ internal static class ItemInventoryModelValidationMenu
 
     private static void ValidateStarterLoadoutFactory()
     {
-        WeaponDefinition pistolDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/Pistol.asset");
-        WeaponDefinition rifleDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/AssaultRifle.asset");
-        AmmoDefinition pistolAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Pistol.asset");
-        AmmoDefinition rifleAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Rifle.asset");
-        MeleeWeaponDefinition combatKnifeDefinition = AssetDatabase.LoadAssetAtPath<MeleeWeaponDefinition>("Assets/Items/Definitions/CombatKnife.asset");
+        WeaponDefinition pistolDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/Pistol.asset");
+        WeaponDefinition rifleDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/AssaultRifle.asset");
+        AmmoDefinition pistolAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Pistol.asset");
+        AmmoDefinition rifleAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Rifle.asset");
+        MeleeWeaponDefinition combatKnifeDefinition = AssetDatabase.LoadAssetAtPath<MeleeWeaponDefinition>("Assets/Items/Definitions/Weapons/CombatKnife.asset");
         Require(combatKnifeDefinition != null, "The protected Combat Knife definition should be available to starter-loadout validation.");
 
         Require(ItemInventory.TryCreateStartingLoadout(
@@ -312,10 +312,10 @@ internal static class ItemInventoryModelValidationMenu
     }
     private static void ValidateReloadAmmoBridge()
     {
-        WeaponDefinition pistolDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/Pistol.asset");
-        WeaponDefinition rifleDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/AssaultRifle.asset");
-        AmmoDefinition pistolAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Pistol.asset");
-        AmmoDefinition rifleAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Rifle.asset");
+        WeaponDefinition pistolDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/Pistol.asset");
+        WeaponDefinition rifleDefinition = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/AssaultRifle.asset");
+        AmmoDefinition pistolAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Pistol.asset");
+        AmmoDefinition rifleAmmoDefinition = AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Rifle.asset");
 
         Require(ItemInventory.TryCreateStartingLoadout(
                 pistolDefinition,
@@ -372,13 +372,13 @@ internal static class ItemInventoryModelValidationMenu
             PlayerItemInventory playerItemInventory = temporaryPlayer.AddComponent<PlayerItemInventory>();
             SerializedObject serializedInventory = new SerializedObject(playerItemInventory);
             serializedInventory.FindProperty("startingPistolDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/Pistol.asset");
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/Pistol.asset");
             serializedInventory.FindProperty("startingAssaultRifleDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/AssaultRifle.asset");
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/AssaultRifle.asset");
             serializedInventory.FindProperty("pistolAmmoDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Pistol.asset");
+                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Pistol.asset");
             serializedInventory.FindProperty("rifleAmmoDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Rifle.asset");
+                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Rifle.asset");
             serializedInventory.FindProperty("startingPistolReserveRounds").intValue = ItemInventory.DefaultPistolReserveRounds;
             serializedInventory.FindProperty("startingRifleReserveRounds").intValue = ItemInventory.DefaultRifleReserveRounds;
             serializedInventory.ApplyModifiedPropertiesWithoutUndo();
@@ -415,29 +415,34 @@ internal static class ItemInventoryModelValidationMenu
             PlayerItemInventory playerItemInventory = temporaryPlayer.AddComponent<PlayerItemInventory>();
             SerializedObject serializedInventory = new SerializedObject(playerItemInventory);
             serializedInventory.FindProperty("startingPistolDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/Pistol.asset");
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/Pistol.asset");
             serializedInventory.FindProperty("startingAssaultRifleDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Weapons/Definitions/AssaultRifle.asset");
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Items/Definitions/Weapons/AssaultRifle.asset");
             serializedInventory.FindProperty("pistolAmmoDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Pistol.asset");
+                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Pistol.asset");
             serializedInventory.FindProperty("rifleAmmoDefinition").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Rifle.asset");
+                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Rifle.asset");
             serializedInventory.FindProperty("startingPistolReserveRounds").intValue = ItemInventory.DefaultPistolReserveRounds;
             serializedInventory.FindProperty("startingRifleReserveRounds").intValue = ItemInventory.DefaultRifleReserveRounds;
             serializedInventory.ApplyModifiedPropertiesWithoutUndo();
             temporaryPlayer.SetActive(true);
 
             InventoryOperationResult partialAmmoPickup = playerItemInventory.TryAddPickupQuantity(
-                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Pistol.asset"),
+                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Pistol.asset"),
                 10000);
             Require(partialAmmoPickup.AcceptedQuantity > 0 && partialAmmoPickup.RemainingQuantity > 0,
                 "A full 8×6 starter loadout should accept only the amount that fits and leave the remainder on the pickup.");
 
             InventoryOperationResult fullPickup = playerItemInventory.TryAddPickupQuantity(
-                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo_Pistol.asset"),
+                AssetDatabase.LoadAssetAtPath<AmmoDefinition>("Assets/Items/Definitions/Ammo/Ammo_Pistol.asset"),
                 1);
             Require(!fullPickup.Succeeded && fullPickup.AcceptedQuantity == 0 && fullPickup.Failure == InventoryOperationFailure.NoSpace,
                 "A full carry grid should reject a pickup without changing its item quantity.");
+
+            // The previous check filled the grid. A pouch occupies a cell until Use.
+            Require(playerItemInventory.Inventory.TryConsumeAmmo(
+                    WeaponDefinition.AmmunitionType.Pistol, partialAmmoPickup.AcceptedQuantity),
+                "The pickup test must free space for the pouch.");
 
             capacityUpgradeDefinition = ScriptableObject.CreateInstance<InventoryCapacityUpgradeDefinition>();
             SerializedObject serializedCapacityDefinition = new SerializedObject(capacityUpgradeDefinition);

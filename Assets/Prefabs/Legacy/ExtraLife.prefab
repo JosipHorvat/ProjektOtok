@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 7900426542761002720}
   - component: {fileID: 1609549693902014363}
   m_Layer: 0
-  m_Name: Extra life
+  m_Name: ExtraLife
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
