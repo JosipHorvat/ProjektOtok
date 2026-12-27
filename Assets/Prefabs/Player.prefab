@@ -8559,8 +8559,11 @@ MonoBehaviour:
   rifleAmmoDefinition: {fileID: 11400000, guid: c09c4f2ae65d2e64b945682bf184729e, type: 2}
   startingPistolReserveRounds: 160
   startingRifleReserveRounds: 240
-  useMaximumCaseSizeForLayoutTesting: 1
+  useMaximumCaseSizeForLayoutTesting: 0
   definitionCatalog:
+  - {fileID: 11400000, guid: efc90c8b3f424e5291343463c2c5b42e, type: 2}
+  - {fileID: 11400000, guid: c287801308974325850b34a5f863edfb, type: 2}
+  - {fileID: 11400000, guid: ff73956c97a6470ba72f7102f444c81d, type: 2}
   - {fileID: 11400000, guid: 5d68de45123042b98cf1159f252ef95c, type: 2}
   - {fileID: 11400000, guid: 874878c1b3c742d1936c29b6c7299cf9, type: 2}
   - {fileID: 11400000, guid: 5950729652564d518241eb318a33504e, type: 2}

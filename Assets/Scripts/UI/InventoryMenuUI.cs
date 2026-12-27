@@ -471,6 +471,12 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     public void UseOrToggleSelectedAction()
     {
         ItemInstance item = GetSelectedCarryItem();
+        if (item?.Definition is InventoryCapacityUpgradeDefinition)
+        {
+            CloseItemActionPopup();
+            ApplySelectedCapacityUpgrade();
+            return;
+        }
         if (item != null && item.Definition is HealingItemDefinition)
         {
             CloseItemActionPopup();
@@ -1277,7 +1283,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         if (ItemInventory.TryGetNextCaseDimensions(activeInventory.GridWidth, activeInventory.GridHeight, out _, out _) &&
             definition is InventoryCapacityUpgradeDefinition)
         {
-            actions.Add(new MenuActionEntry("Apply Upgrade", ApplySelectedCapacityUpgrade));
+            actions.Add(new MenuActionEntry("Use", UseOrToggleSelectedAction));
         }
 
 
@@ -1672,7 +1678,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         stamp.enabled = true;
         selectedItemNameText.text = definition.DisplayName.ToUpperInvariant() + (selectedFromStash ? "  [STASH]" : string.Empty);
         bool medical = definition is HealingItemDefinition;
-        selectedItemCategoryText.text = medical ? "MEDICAL" : definition.Category.ToString().ToUpperInvariant();
+        selectedItemCategoryText.text = medical ? "MEDICAL" : definition is InventoryCapacityUpgradeDefinition ? "UPGRADE" : definition.Category.ToString().ToUpperInvariant();
         selectedItemCategoryText.color = medical ? new Color32(24, 96, 65, 255) : new Color32(143, 33, 28, 255);
         string description = string.IsNullOrWhiteSpace(definition.Description)
             ? "No additional item description."
@@ -2710,6 +2716,13 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private string BuildItemStats(ItemInstance item)
     {
+        if (item.Definition is InventoryCapacityUpgradeDefinition &&
+            ItemInventory.TryGetNextCaseDimensions(activeInventory.GridWidth, activeInventory.GridHeight, out int width, out int height))
+        {
+            int current = activeInventory.GridWidth * activeInventory.GridHeight;
+            return $"Extra slots: +{width * height - current}\nNew capacity: {width * height} slots\nDuration: Permanent";
+        }
+
         if (item.Definition is HealingItemDefinition kit)
         {
             string restore = kit.RestoreAll ? "All missing HP" : $"+{kit.HealthRestored} HP";

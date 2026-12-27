@@ -141,7 +141,13 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
                 return InventoryOperationResult.Rejected(InventoryOperationFailure.InvalidQuantity, requestedQuantity);
             }
 
-            return TryApplyCapacityPickup();
+            if (inventory == null || inventory.GridHeight >= ItemInventory.MaximumCaseHeight)
+                return InventoryOperationResult.Rejected(InventoryOperationFailure.MaximumCapacity, 1);
+            if (usedPouchIds.Contains(definition.StableItemId))
+                return InventoryOperationResult.Rejected(InventoryOperationFailure.DuplicateInstance, 1);
+            foreach (var owned in inventory.Items)
+                if (owned.Definition.StableItemId == definition.StableItemId)
+                    return InventoryOperationResult.Rejected(InventoryOperationFailure.DuplicateInstance, 1);
         }
 
         if (definition.Category != ItemCategory.KeyItem && definition.Category != ItemCategory.QuestItem)
@@ -189,20 +195,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         return InventoryOperationResult.Accepted(requestedQuantity, requestedQuantity);
     }
 
-    /// <summary>Advances the carry case by exactly one supported stage without creating an inventory item.</summary>
-    public InventoryOperationResult TryApplyCapacityPickup()
-    {
-        EnsureInitialized();
-        if (inventory == null)
-        {
-            return InventoryOperationResult.Rejected(InventoryOperationFailure.InvalidDefinition, 1);
-        }
-
-        InventoryOperationResult stageResult = inventory.TryAdvanceCaseStage();
-        return stageResult.Succeeded
-            ? InventoryOperationResult.Accepted(1, 1)
-            : InventoryOperationResult.Rejected(stageResult.Failure, 1);
-    }
+    private readonly HashSet<string> usedPouchIds = new HashSet<string>();
 
     /// <summary>Finds a separate protected key or quest item instance by its unique instance identifier.</summary>
     public ItemInstance FindKeyItem(string instanceId)
@@ -794,7 +787,12 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
             return InventoryOperationResult.Rejected(InventoryOperationFailure.InvalidUpgrade);
         }
 
-        return inventory.TryApplyCapacityUpgrade(instanceId);
+        string id = item.Definition.StableItemId;
+        if (!usedPouchIds.Add(id))
+            return InventoryOperationResult.Rejected(InventoryOperationFailure.DuplicateInstance, 1);
+        var result = inventory.TryApplyCapacityUpgrade(instanceId);
+        if (!result.Succeeded) usedPouchIds.Remove(id);
+        return result;
     }
 
     /// <summary>Discards a carried non-weapon item only when its definition allows it and it is not equipped.</summary>
@@ -1092,6 +1090,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
             }
 
             unsupportedFutureInventoryVersion = false;
+            usedPouchIds.Clear();
             ReplaceInventory(starterInventory);
             keyItems = new List<ItemInstance>();
             stashItems = new List<ItemInstance>();
@@ -1195,6 +1194,8 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
             Debug.LogWarning($"Player item inventory on '{name}' could not expand to the maximum layout-test case size: {layoutTestFailure}.", this);
         }
 
+        usedPouchIds.Clear();
+        if (savedState.usedPouchIds != null) usedPouchIds.UnionWith(savedState.usedPouchIds);
         ReplaceInventory(restoredInventory);
         keyItems = restoredKeyItems;
         stashItems = restoredStashItems;
@@ -1244,6 +1245,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         }
 
         InventorySaveData savedState = data.inventoryState;
+        savedState.usedPouchIds = new List<string>(usedPouchIds);
         savedState.hasInventoryPayload = true;
         savedState.hasMeleeSelection = true;
         savedState.schemaVersion = InventorySaveData.CurrentSchemaVersion;

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d36204f5146238049aea750f105eabf9, type: 3}
+  m_Name: CanvasPouch
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryCapacityUpgradeDefinition
+  stableItemId: upgrade.pouch.canvas
+  displayName: Canvas Pouch
+  description: Use to permanently expand your case by one stage.
+  inventoryIcon: {fileID: 21300000, guid: e88de3d49f0c4a2493b16b26e2343f0a, type: 3}
+  tags: []
+  inventoryWidth: 1
+  inventoryHeight: 1
+  canRotate: 0
+  maximumStackSize: 1
+  canBeStored: 0
+  canBeDiscarded: 0
+  canBeSold: 0
+  canBePurchased: 0
+  protectedFromSale: 1
+  protectedFromDiscard: 1
+  buyPrice: 0
+  sellPrice: 0
+  widthIncrease: 0
+  heightIncrease: 1

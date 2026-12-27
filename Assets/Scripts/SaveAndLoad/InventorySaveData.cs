@@ -9,6 +9,7 @@ public sealed class InventorySaveData
     public const int DirectCaseDimensionsSchemaVersion = 5;
     public const int InstalledAttachmentCollectionSchemaVersion = 4;
 
+    public List<string> usedPouchIds = new List<string>();
     public bool hasInventoryPayload;
     // Older slots used the first carried knife automatically. Preserve an explicit empty Q slot.
     public bool hasMeleeSelection;

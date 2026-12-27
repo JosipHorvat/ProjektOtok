@@ -448,12 +448,21 @@ internal static class ItemInventoryModelValidationMenu
             int[] expectedCaseHeights = { ItemInventory.CaseStage2Height, ItemInventory.CaseStage3Height, ItemInventory.CaseStage4Height };
             for (int index = 0; index < expectedCaseHeights.Length; index++)
             {
+                serializedCapacityDefinition.FindProperty("stableItemId").stringValue = $"test.pouch.{index}";
+                serializedCapacityDefinition.ApplyModifiedPropertiesWithoutUndo();
+                int before = playerItemInventory.Inventory.GridHeight;
                 InventoryOperationResult capacityPickup = playerItemInventory.TryAddPickupQuantity(capacityUpgradeDefinition, 1);
-                Require(capacityPickup.Completed && playerItemInventory.Inventory.GridWidth == ItemInventory.CaseGridWidth &&
+                Require(capacityPickup.Completed && playerItemInventory.Inventory.GridHeight == before,
+                    "Pickup must wait for Use.");
+                ItemInstance pouch = null;
+                foreach (var owned in playerItemInventory.Inventory.Items)
+                    if (owned.Definition == capacityUpgradeDefinition) pouch = owned;
+                Require(pouch != null && playerItemInventory.TryApplyCapacityUpgrade(pouch.InstanceId).Succeeded &&
+                        playerItemInventory.Inventory.GridWidth == ItemInventory.CaseGridWidth &&
                         playerItemInventory.Inventory.GridHeight == expectedCaseHeights[index],
                     "A capacity pickup should advance exactly one supported case stage.");
                 Require(playerItemInventory.Inventory.Count == itemCountBeforeCapacityPickups,
-                    "A capacity pickup should apply immediately without creating an inventory item.");
+                    "Use should consume the pouch.");
             }
 
             InventoryOperationResult maximumCapacityPickup = playerItemInventory.TryAddPickupQuantity(capacityUpgradeDefinition, 1);
