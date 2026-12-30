@@ -181,7 +181,7 @@ public sealed class WeaponHoldController : MonoBehaviour
     private HeldWeapon fallingWeapon;
     private Transform fallingHand;
     private Vector3 palmOffset;
-    private Quaternion palmRotation;
+    private Quaternion palmRotation, landedGripRotation;
     private float gripReturn;
     public bool HasFallGrip => fallingWeapon && fallingWeapon == currentWeapon && !stowedWeapon;
 
@@ -199,9 +199,18 @@ public sealed class WeaponHoldController : MonoBehaviour
         fallingHand = hand;
         palmOffset = hand.InverseTransformPoint(wrist.position);
         palmRotation = Quaternion.Inverse(hand.rotation) * currentWeapon.MainGrip.rotation;
+        landedGripRotation = palmRotation;
         gripReturn = 0f;
         ResetAimForStow();
         aimMotionBlend = 0f;
+    }
+
+    // Aim can leave a large offset between the muzzle and wrist. Unwind it
+    // around the grip as the elbow comes in, keeping the weapon in the palm.
+    internal void AlignRecoveryGrip(float weight)
+    {
+        if (HasFallGrip)
+            palmRotation = Quaternion.Slerp(landedGripRotation, Quaternion.identity, weight);
     }
 
     internal void FollowFallGrip(bool recovering)

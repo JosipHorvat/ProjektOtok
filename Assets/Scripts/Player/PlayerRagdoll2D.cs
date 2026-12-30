@@ -95,13 +95,13 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private Quaternion initialRigPoseRootLocalRotation;
     private Transform pelvisTransform;
     private Rigidbody2D pelvisBody;
-    private Transform hip;
     private WeaponHoldController weaponHold;
     private Transform leftHand, rightHand, frontBoot, rearBoot;
     private Transform braceHand => armedRise ? rightHand : leftHand;
     private Transform freeHand => armedRise ? leftHand : rightHand;
     private bool armedRise;
-    private Quaternion landedUpperArm;
+    private Quaternion landedUpperArm, landedForearm, landedWrist;
+    private Vector3 standingPelvis;
     private Rigidbody2D chestBody;
     private bool isInitialized;
     private bool isActive;
@@ -128,9 +128,15 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private float groundHold;
     private Vector3 landedPelvis;
     private Vector2 landedFrontBoot, landedRearBoot;
+    private Quaternion frontThighStart, rearThighStart, frontShinStart, rearShinStart;
+    private Quaternion frontSoleStart, rearSoleStart;
+    private Vector2 standingFrontBoot, standingRearBoot;
     private Quaternion landedPelvisRotation;
     private float recoveryFloor;
     private bool recoveryPoseApplied;
+    private const float RiseExitDuration = .16f;
+    private bool hasRiseSample, blendingRiseExit;
+    private float riseExitTime;
     private float previousRisePhase;
     private Vector3 knockdownPelvisOffset;
     private Vector3 knockdownRootPosition;
@@ -182,11 +188,19 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
     private void Update()
     {
-        if (isGettingUp)
+        // Capture the rendered pose, including the final shoe adjustments,
+        // before restoring the animator's inputs for the next evaluation.
+        if (isGettingUp && recoveryPoseApplied)
         {
-            RestoreClipPose();
-            UpdateGetUpCompletion();
+            foreach (var bone in ragdollBones)
+            {
+                bone.ExitPosition = bone.Transform.localPosition;
+                bone.ExitRotation = bone.Transform.localRotation;
+            }
+            hasRiseSample = true;
         }
+        RestoreClipPose();
+        if (isGettingUp) UpdateGetUpCompletion();
     }
 
     private void FixedUpdate()
@@ -351,6 +365,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
 
     private void EnableRagdollPhysics()
     {
+        blendingRiseExit = hasRiseSample = recoveryPoseApplied = false;
         if (weaponHold) weaponHold.BeginFallGrip(leftHand);
         fallAge = supportedTime = 0f;
         torsoLanded = falling = false;
@@ -448,7 +463,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             BoneDefinition definition = BoneDefinitions[index];
             Transform boneTransform = boneTransforms[index];
             boneTransform.gameObject.layer = playerLayer;
-            if (definition.Path == "root/pelvis/hip") hip = boneTransform;
             switch (boneTransform.name)
             {
                 case "hand_l": leftHand = boneTransform; break;
@@ -807,14 +821,20 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         landedPelvis = pelvisTransform.position;
         landedFrontBoot = frontBoot.position;
         landedRearBoot = rearBoot.position;
+        frontThighStart = frontBoot.parent.parent.rotation;
+        rearThighStart = rearBoot.parent.parent.rotation;
+        frontShinStart = frontBoot.parent.rotation;
+        rearShinStart = rearBoot.parent.rotation;
+        frontSoleStart = frontBoot.rotation;
+        rearSoleStart = rearBoot.rotation;
         armedRise = weaponHold && weaponHold.HasFallGrip;
         landedUpperArm = freeHand.parent.parent.rotation;
+        landedForearm = freeHand.parent.rotation;
+        landedWrist = freeHand.rotation;
         landedPelvisRotation = pelvisTransform.rotation;
         recoveryFloor = recoveryRootY + knockdownRootColliderBottomOffset;
         foreach (var bone in ragdollBones)
         {
-            bone.LandedPosition = bone.Transform == frontBoot || bone.Transform == rearBoot
-                ? bone.InitialLocalPosition : bone.Transform.localPosition;
             bone.LandedRotation = bone.Transform.localRotation;
             bone.LastRiseRotation = bone.Transform.rotation;
         }
@@ -860,6 +880,9 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         // Clear physics offsets on unkeyed joints. LateUpdate restores the landed
         // silhouette over the first evaluated clip frame, before sprite skinning.
         ResetRigToInitialPose();
+        standingPelvis = pelvisTransform.position;
+        standingFrontBoot = frontBoot.position;
+        standingRearBoot = rearBoot.position;
         GetUpAnimationRequested.Invoke(landedFaceUp);
         if (isGettingUp) RiseStarted?.Invoke();
     }
@@ -867,8 +890,33 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     private void LateUpdate()
     {
         if (isGettingUp && rigAnimator && rigAnimator.isActiveAndEnabled) ApplyRisePose();
+        else if (blendingRiseExit) BlendRiseExit(Time.deltaTime);
         // Runs after the arm solver and get-up pose, before the hand sprites and skinning.
         if (weaponHold) weaponHold.FollowFallGrip(!isActive && !isGettingUp && !IsFatalFall);
+    }
+
+    // Blend after IK into the actual moving target. Keep the root free so
+    // movement resumes immediately, and never feed the blend back into IK.
+    private void BlendRiseExit(float delta)
+    {
+        if (riseExitTime >= RiseExitDuration)
+        {
+            blendingRiseExit = false;
+            return;
+        }
+
+        float t = Ramp(riseExitTime, 0f, RiseExitDuration);
+        foreach (var bone in ragdollBones)
+        {
+            Transform joint = bone.Transform;
+            bone.ClipPosition = joint.localPosition;
+            bone.ClipRotation = joint.localRotation;
+            joint.SetLocalPositionAndRotation(
+                Vector3.Lerp(bone.ExitPosition, bone.ClipPosition, t),
+                Quaternion.Slerp(bone.ExitRotation, bone.ClipRotation, t));
+        }
+        recoveryPoseApplied = true;
+        riseExitTime += delta;
     }
 
     private void ApplyRisePose()
@@ -878,47 +926,71 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             state.fullPathHash != PlayerAnimatorIds.GetUpFaceDown) return;
 
         float phase = Mathf.Clamp01(state.normalizedTime);
-        float blend = Ramp(phase, 0.04f, 0.46f);
-        float support = Mathf.SmoothStep(1f, 0f, (phase - 0.72f) / 0.28f);
-        // Keep ownership through the final frame. Both clips end in a weapon pose.
-        // The chest starts the rise. Stay folded over the planted legs briefly
-        // before opening the shoulders at the end of the push.
-        float effort = Ramp(phase, 0.06f, 0.37f) * (1f - Ramp(phase, 0.50f, 0.76f));
-        float lead = state.fullPathHash == PlayerAnimatorIds.GetUpFaceUp ? 1f : -1f;
-        float drive = Ramp(phase, 0.35f, 0.60f) * (1f - Ramp(phase, 0.60f, 0.89f));
-        float settle = Ramp(phase, 0.78f, 0.89f) * (1f - Ramp(phase, 0.89f, 1f));
+        bool rollsFromBack = state.fullPathHash == PlayerAnimatorIds.GetUpFaceDown;
+        float blend = Ramp(phase, .025f, .37f);
+        float support = 1f - Ramp(phase, .76f, .98f);
+        float brace = Ramp(phase, .01f, .145f);
+        float gather = Ramp(phase, .12f, .48f);
+        float drive = Ramp(phase, .58f, .94f);
+        float settle = Ramp(phase, .82f, .91f) * (1f - Ramp(phase, .91f, 1f));
+        float lean = Ramp(phase, .21f, .54f) * (1f - Ramp(phase, .68f, .97f));
 
         foreach (var bone in ragdollBones)
         {
             Transform joint = bone.Transform;
-            bone.ClipPosition = joint.localPosition;
+            // Only the pelvis translates during recovery. In particular the get-up
+            // clips leave chest translation unkeyed. Never feed an additive hurt
+            // offset back into the next frame or the torso can fold inside out.
+            bone.ClipPosition = joint == pelvisTransform ? joint.localPosition : bone.InitialLocalPosition;
             bone.ClipRotation = joint.localRotation;
             if (joint == pelvisTransform) continue;
-            joint.localPosition = Vector3.Lerp(bone.LandedPosition, bone.ClipPosition, blend);
-            joint.localRotation = Quaternion.Slerp(bone.LandedRotation, bone.ClipRotation, blend);
-            if (bone.Body == chestBody)
-                joint.localRotation *= Quaternion.Euler(0f, 0f, lead * 16f * effort - 15f * drive + 4f * settle);
-            if (bone.BoneName == "neck_1")
-                joint.localRotation *= Quaternion.Euler(0f, 0f, lead * 12f * effort + 8f * drive - 4f * settle);
+            joint.localPosition = bone.InitialLocalPosition;
+
+            // Look up before pushing off, then let the chest follow the hips.
+            // Pose the spine from its neutral angles so recoil cannot compound it.
+            float bend;
+            switch (bone.BoneName)
+            {
+                case "abdomen": bend = -5f * lean; break;
+                case "chest": bend = -7f * lean + 3f * settle; break;
+                case "neck_1":
+                    bend = (rollsFromBack ? -15f : 12f) * brace * (1f - gather) + 8f * lean;
+                    break;
+                case "head_1":
+                    bend = (rollsFromBack ? -8f : 6f) * brace * (1f - gather) + 5f * lean - 4f * settle;
+                    break;
+                default:
+                    joint.localRotation = Quaternion.Slerp(bone.LandedRotation, bone.ClipRotation, blend);
+                    continue;
+            }
+            float follow = bone.BoneName == "head_1" || bone.BoneName == "neck_1" ? brace : blend;
+            Quaternion target = bone.InitialLocalRotation * Quaternion.Euler(0f, 0f, bend);
+            joint.localRotation = Quaternion.Slerp(bone.LandedRotation, target, follow);
         }
         recoveryPoseApplied = true;
-        // The clip pivots around its authored root. Keep the hips over the landing
-        // point instead of sweeping sideways as the spine turns upright.
-        // The hand takes the initial load. Shift over the lead boot, compress
-        // briefly, then extend the legs before the shoulders finish settling.
         float facing = Mathf.Sign(skeletonRoot.TransformVector(Vector3.right).x);
         float scale = skeletonRoot.TransformVector(Vector3.up).magnitude;
-        float tuck = Ramp(phase, 0.075f, 0.44f);
-        float push = Ramp(phase, 0.46f, 0.93f);
-        float compression = Ramp(phase, .32f, .46f) * (1f - Ramp(phase, .46f, .61f));
-        Vector3 hips = pelvisTransform.position;
-        float crouchY = Mathf.Lerp(landedPelvis.y, recoveryFloor + 0.60f * scale, tuck);
-        hips.y = Mathf.Lerp(crouchY, hips.y, push) + scale * (.024f * settle - .045f * compression);
-        hips.x = Mathf.Lerp(landedPelvis.x + facing * scale * (0.09f * drive - lead * 0.04f * effort),
-            hips.x, Ramp(phase, 0.56f, 0.96f));
+
+        // Roll onto the hip or press off the palm. Keep the pelvis low until the
+        // first sole has planted, then shift forward before extending the knees.
+        float seat = Ramp(phase, .055f, rollsFromBack ? .31f : .335f);
+        float load = Ramp(phase, .265f, .49f);
+        float compression = Ramp(phase, .45f, .565f) * (1f - Ramp(phase, .565f, .7f));
+        float height = Mathf.Lerp(landedPelvis.y, recoveryFloor + (rollsFromBack ? .22f : .51f) * scale, seat);
+        height = Mathf.Lerp(height, recoveryFloor + .49f * scale, load);
+        Vector3 hips = landedPelvis;
+        hips.y = Mathf.Lerp(height, standingPelvis.y, drive) + (.014f * settle - .042f * compression) * scale;
+        float shift = (rollsFromBack ? -.09f : -.12f) * seat + .16f * Ramp(phase, .36f, .64f);
+        hips.x = Mathf.Lerp(landedPelvis.x + facing * scale * shift, standingPelvis.x, drive);
+        // Keep the chest low while the palm bears weight. On the back, roll
+        // through a seated position before moving the shoulders over the knee.
+        float pitch = rollsFromBack
+            ? Mathf.Lerp(149f, 55f, Ramp(phase, .22f, .54f))
+            : Mathf.Lerp(21f, 53f, Ramp(phase, .29f, .56f));
+        Quaternion folded = skeletonRoot.rotation * Quaternion.Euler(0, 0, pitch - 5f * compression);
+        Quaternion upright = Quaternion.Slerp(folded, pelvisTransform.rotation, Ramp(phase, .64f, .97f));
         pelvisTransform.SetPositionAndRotation(hips,
-            Quaternion.Slerp(landedPelvisRotation, pelvisTransform.rotation, blend));
-        ShapeGetUpLegs(phase);
+            Quaternion.Slerp(landedPelvisRotation, upright, Ramp(phase, .02f, .24f)));
         // Resolve trunk penetration before planting limbs. A passing wrist or
         // toe must never lift the entire character off the floor.
         float bottom = float.PositiveInfinity;
@@ -935,47 +1007,62 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         }
         pelvisTransform.position += Vector3.up * (Mathf.Max(0f, recoveryFloor - bottom) * support);
         Vector2 anchor = new Vector2(landedPelvis.x, recoveryFloor);
-        float plant = Ramp(phase, 0.05f, 0.44f);
-        float trail = Ramp(phase, 0.12f, 0.53f);
-        Vector2 front = Vector2.Lerp(landedFrontBoot, anchor + new Vector2(0.20f * facing, 0.079f) * scale, plant);
-        Vector2 rear = Vector2.Lerp(landedRearBoot, anchor + new Vector2(-0.25f * facing, 0.13f) * scale, trail);
-        front.y += scale * 0.08f * Mathf.Sin(Mathf.PI * plant);
-        rear.y += scale * 0.06f * Mathf.Sin(Mathf.PI * trail);
-        Reach(frontBoot, front, facing, Ramp(phase, 0.04f, 0.24f) * (1f - Ramp(phase, 0.77f, 0.99f)), 0f);
-        Reach(rearBoot, rear, facing, Ramp(phase, 0.09f, 0.30f) * (1f - Ramp(phase, 0.72f, 0.98f)), -21f);
+        PlaceRecoveryLeg(frontBoot, true, rollsFromBack, phase, facing, scale, anchor);
+        PlaceRecoveryLeg(rearBoot, false, rollsFromBack, phase, facing, scale, anchor);
 
-        float brace = Ramp(phase, 0.01f, 0.16f);
-        Vector2 palm = anchor + new Vector2(lead * 0.30f * facing, 0.065f) * scale;
-        float peel = Ramp(phase, 0.42f, 0.78f);
-        Vector2 ready = (Vector2)chestBody.transform.position + new Vector2(-0.09f * facing, -0.30f) * scale;
-        // The elbow starts on the open side of the torso. Straighten through
-        // the push before bringing the forearm back into guard.
-        float elbowSide = Mathf.Lerp(-lead, -1f, Ramp(phase, 0.31f, 0.45f));
-        Reach(braceHand, Vector2.Lerp(palm, ready, peel), elbowSide * facing, brace, -64f * peel);
-        ShapeFreeArm(phase);
+        ShapeSupportArm(phase, rollsFromBack, facing, scale, anchor, brace);
+        ShapeFreeArm(phase, lean, rollsFromBack);
+        if (armedRise && weaponHold) weaponHold.AlignRecoveryGrip(Ramp(phase, .04f, .34f));
 
+        SmoothRiseArms(phase);
+        // The limited arc can still pass through the floor between two valid targets.
         KeepLimbAboveGround(frontBoot, scale);
         KeepLimbAboveGround(rearBoot, scale);
         KeepLimbAboveGround(braceHand, scale);
         KeepLimbAboveGround(freeHand, scale);
-        SmoothRiseLimbs(phase);
         SupportWrist(braceHand, scale);
         SupportWrist(freeHand, scale);
+        foreach (var bone in ragdollBones)
+            if (bone.IsArm) bone.LastRiseRotation = bone.Transform.rotation;
     }
 
-    private void ShapeFreeArm(float phase)
+    private void ShapeSupportArm(float phase, bool back, float facing, float scale, Vector2 anchor, float brace)
     {
-        // Draw the elbow beside the ribs, letting the wrist follow the forearm.
+        Transform hand = braceHand;
+        Transform elbow = hand.parent;
+        Vector2 shoulder = elbow.parent.position;
+        // Hold one contact until the shoulder lifts. Let the elbow fold before
+        // the hand swings forward for balance, then drop it as the legs drive.
+        float contact = back ? -.34f : Mathf.Lerp(.07f, .34f, Ramp(phase, .055f, .235f));
+        Vector2 palm = anchor + new Vector2(contact * facing, .075f) * scale;
+        float lift = Ramp(phase, back ? .15f : .225f, back ? .35f : .46f);
+        float swing = Ramp(phase, back ? .39f : .33f, .61f);
+        float drop = Ramp(phase, .58f, .84f);
+        float length = Vector2.Distance(shoulder, elbow.position) + Vector2.Distance(elbow.position, hand.position);
+        float forward = Mathf.Lerp(back ? -.12f : .10f, .65f, swing) - .31f * drop;
+        float down = .86f - .42f * swing + .39f * drop;
+        Vector2 carry = shoulder + new Vector2(facing * forward, -down) * length;
+        Vector2 target = Vector2.Lerp(palm, carry, lift);
+        float pitch = -28f * lift + 32f * swing - 43f * drop;
+        Reach(hand, target, -facing, brace, pitch);
+    }
+
+    private void ShapeFreeArm(float phase, float lean, bool back)
+    {
         Transform elbow = freeHand.parent;
-        Transform shoulder = elbow.parent;
-        float draw = Ramp(phase, 0.05f, 0.53f);
-        float curl = Ramp(phase, 0.19f, 0.52f) * (1f - Ramp(phase, 0.58f, 0.95f));
-        Quaternion down = skeletonRoot.rotation * Quaternion.Euler(0f, 0f, -86f - 19f * curl);
-        shoulder.rotation = Quaternion.Slerp(landedUpperArm, down, draw);
-        elbow.localRotation = Quaternion.Slerp(elbow.localRotation,
-            Quaternion.Euler(0f, 0f, 14f + 48f * curl), draw);
-        freeHand.localRotation = Quaternion.Slerp(freeHand.localRotation,
-            Quaternion.Euler(0f, 0f, -6f), Ramp(phase, 0.10f, 0.48f));
+        // Stagger the elbow, forearm and wrist. The near arm stays tucked
+        // during the push, then opens as the player comes out of the crouch.
+        float draw = Ramp(phase, .015f, back ? .38f : .32f);
+        float fold = Ramp(phase, back ? .08f : .055f, back ? .36f : .37f);
+        float tuck = Ramp(phase, .19f, .48f) * (1f - Ramp(phase, .53f, .79f));
+        float extend = Ramp(phase, .54f, .79f);
+        Quaternion basis = skeletonRoot.rotation;
+        float upper = -81f - 18f * lean - 9f * tuck + 19f * extend;
+        float lower = armedRise ? -19f + 32f * tuck - 5f * extend : -52f + 43f * tuck;
+        float wrist = armedRise ? -26f + 17f * tuck : lower - 6f;
+        elbow.parent.rotation = Quaternion.Slerp(landedUpperArm, basis * Quaternion.Euler(0, 0, upper), draw);
+        elbow.rotation = Quaternion.Slerp(landedForearm, basis * Quaternion.Euler(0, 0, lower), fold);
+        freeHand.rotation = Quaternion.Slerp(landedWrist, basis * Quaternion.Euler(0, 0, wrist), fold);
     }
 
     private Quaternion RestingArmRotation(RagdollBone bone)
@@ -1005,7 +1092,7 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         elbow.rotation = orientation;
     }
 
-    private void SmoothRiseLimbs(float phase)
+    private void SmoothRiseArms(float phase)
     {
         // A ground-constrained elbow or knee can switch IK branches when a
         // target passes underneath it. Limit travel in world space, parent first.
@@ -1014,20 +1101,19 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         previousRisePhase = phase;
         float release = Ramp(phase, 0.73f, 1f);
         foreach (var bone in ragdollBones)
+            if (bone.IsArm) bone.SolvedArmRotation = bone.Transform.rotation;
+        foreach (var bone in ragdollBones)
         {
-            if (!bone.IsLimb) continue;
+            if (!bone.IsArm) continue;
             Transform joint = bone.Transform;
-            if (bone.IsArm)
-            {
-                // Interpolate to a stable endpoint instead of fading the solve
-                // against an animated arm crossing the +/-180 degree seam.
-                float relax = Ramp(phase, bone.BoneName.EndsWith("_l") ? 0.71f : 0.63f, 1f);
-                joint.localRotation = Quaternion.Slerp(joint.localRotation, RestingArmRotation(bone), relax);
-            }
+            float relax = Ramp(phase, bone.BoneName.EndsWith("_l") ? .765f : .72f, 1f);
+            // Preserve each solved world angle while limiting its parent. Otherwise
+            // the same lag is applied again at the elbow and again at the wrist.
+            joint.rotation = bone.SolvedArmRotation;
+            joint.localRotation = Quaternion.Slerp(joint.localRotation, RestingArmRotation(bone), relax);
             Quaternion desired = joint.rotation;
-            Quaternion limited = Quaternion.RotateTowards(bone.LastRiseRotation, desired, 405f * step);
+            Quaternion limited = Quaternion.RotateTowards(bone.LastRiseRotation, desired, (joint == freeHand ? 1020f : 820f) * step);
             joint.rotation = Quaternion.Slerp(limited, desired, release);
-            bone.LastRiseRotation = joint.rotation;
         }
     }
 
@@ -1078,45 +1164,36 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         tip.Rotate(Vector3.forward, Vector2.SignedAngle(tip.TransformVector(Vector3.right), desired) * weight, Space.World);
     }
 
-    private void ShapeGetUpLegs(float phase)
+    // Start from the actual fallen angles. Blending from the clip here used
+    // to send a boot through the air when the hip rolled across 180 degrees.
+    private void PlaceRecoveryLeg(Transform boot, bool front, bool onBack, float phase,
+        float facing, float scale, Vector2 anchor)
     {
-        // The two clips rotate the hip in opposite directions. Define the crouch
-        // in character space so both knees fold forward regardless of facing.
-        Vector3 axis = skeletonRoot.InverseTransformVector(hip.TransformVector(Vector3.right));
-        float hipAngle = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
-        foreach (var bone in ragdollBones)
+        Transform shin = boot.parent;
+        Transform thigh = shin.parent;
+        float kneel = Ramp(phase, .095f, .37f);
+        Quaternion basis = skeletonRoot.rotation;
+        Quaternion start = front ? frontThighStart : rearThighStart;
+        thigh.rotation = Quaternion.Slerp(start, basis * Quaternion.Euler(0, 0, -93f), onBack ? 0f : kneel);
+        shin.rotation = Quaternion.Slerp(front ? frontShinStart : rearShinStart,
+            basis * Quaternion.Euler(0, 0, -175f), onBack ? 0f : kneel);
+        boot.rotation = front ? frontSoleStart : rearSoleStart;
+
+        float gather = front ? Ramp(phase, .06f, .40f) : Ramp(phase, .17f, .57f);
+        float plant = front ? Ramp(phase, .315f, .56f) : Ramp(phase, .39f, .59f);
+        Vector2 goal = anchor + new Vector2((front ? .265f : -.39f) * facing, front ? .115f : .17f) * scale;
+        float footRoll = Ramp(phase, .6f, .82f);
+        if (!front) goal += new Vector2(.18f * facing, -.055f) * (scale * footRoll);
+        if (onBack)
         {
-            float angle;
-            bool front;
-            switch (bone.BoneName)
-            {
-                case "thigh_l": angle = -25f - hipAngle; front = true; break;
-                case "thigh_r": angle = -48f - hipAngle; front = false; break;
-                case "calf_l": angle = -91f; front = true; break;
-                case "calf_r": angle = -102f; front = false; break;
-                case "foot_01_l": angle = 106f; front = true; break;
-                case "foot_01_r": angle = 102f; front = false; break;
-                default: continue;
-            }
-            float tuck = Mathf.SmoothStep(0f, 1f, (phase - (front ? 0.06f : 0.12f)) / 0.45f);
-            bool knee = bone.BoneName == "calf_l" || bone.BoneName == "calf_r";
-            if (knee)
-            {
-                // Fold before the thigh swings under the body. Otherwise a straight
-                // leg sweeps through the floor and pushes the hips up too early.
-                tuck = Mathf.SmoothStep(0f, 1f, (phase - 0.04f) / 0.31f);
-                angle -= 15f * Mathf.SmoothStep(1f, 0f, (phase - 0.34f) / 0.20f);
-            }
-            float stand = Mathf.SmoothStep(0f, 1f, (phase - (front ? 0.51f : 0.55f)) / (front ? 0.49f : 0.45f));
-            Quaternion crouch = Quaternion.Slerp(bone.LandedRotation, Quaternion.Euler(0f, 0f, angle), tuck);
-            Quaternion target = bone.ClipRotation;
-            if (knee)
-            {
-                float bend = Mathf.DeltaAngle(0f, target.eulerAngles.z);
-                target = Quaternion.Euler(0f, 0f, Mathf.Min(0f, bend));
-            }
-            bone.Transform.localRotation = Quaternion.Slerp(crouch, target, stand);
+            goal = Vector2.Lerp(front ? landedFrontBoot : landedRearBoot, goal, gather);
+            goal.y += (front ? .04f : .095f) * scale * Mathf.Sin(Mathf.PI * gather);
+            plant = Ramp(phase, .025f, .19f);
         }
+        // Keep the lead sole fixed until the rear toe comes under the hips.
+        Vector2 rest = front ? standingFrontBoot : standingRearBoot;
+        goal = Vector2.Lerp(goal, rest, Ramp(phase, front ? .81f : .76f, .98f));
+        Reach(boot, goal, facing, plant, front ? 0f : -28f * (1f - footRoll));
     }
 
     private void RestoreClipPose()
@@ -1159,6 +1236,9 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
         isGettingUp = false;
         isActive = false;
         isKnockdown = false;
+        blendingRiseExit = hasRiseSample && rigAnimator && rigAnimator.isActiveAndEnabled;
+        riseExitTime = 0f;
+        hasRiseSample = false;
         FinishRecovery();
     }
 
@@ -1287,15 +1367,16 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
     {
         public readonly BoneDefinition Definition;
         public readonly string BoneName;
-        public readonly bool IsArm, IsLimb;
-        public Quaternion LastRiseRotation;
+        public readonly bool IsArm;
+        public Quaternion LastRiseRotation, SolvedArmRotation;
         public readonly Transform Transform;
         public readonly Rigidbody2D Body;
         public readonly CapsuleCollider2D Collider;
         public readonly HingeJoint2D Joint;
         public readonly Vector3 InitialLocalPosition;
         public readonly Quaternion InitialLocalRotation;
-        public Vector3 LandedPosition, ClipPosition;
+        public Vector3 ClipPosition, ExitPosition;
+        public Quaternion ExitRotation;
         public float HitWeight;
         public Quaternion LandedRotation, ClipRotation;
 
@@ -1309,7 +1390,6 @@ public sealed class PlayerRagdoll2D : MonoBehaviour
             Definition = definition;
             BoneName = transform.name;
             IsArm = definition.Path.Contains("/arm_");
-            IsLimb = IsArm || definition.Path.Contains("/thigh_");
             Transform = transform;
             Body = body;
             Collider = collider;
