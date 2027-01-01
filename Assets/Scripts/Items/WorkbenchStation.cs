@@ -38,8 +38,6 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
                 workbenchVisual.transform.localPosition = visualOffset;
             }
         }
-        if (workbenchVisual && TryGetComponent<SpriteRenderer>(out var placeholder))
-            placeholder.enabled = false;
         if (interactionPrompt == null)
         {
             interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);

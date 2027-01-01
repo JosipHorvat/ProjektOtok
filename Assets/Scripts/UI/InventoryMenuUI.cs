@@ -1688,9 +1688,16 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
                 SetItemIconRotation(iconRect, tileRect, item.RotationQuarterTurns);
             }
 
-            string quantityBadge = item.Quantity > 1 || definition is AmmoDefinition ? $"×{item.Quantity}" : string.Empty;
+            bool partialBox = definition is AmmoDefinition && item.Quantity < definition.MaximumStackSize;
+            string quantityBadge = definition switch
+            {
+                WeaponDefinition gun => $"{item.LoadedRounds}/{gun.MagazineCapacity}",
+                AmmoDefinition when partialBox => $"{item.Quantity}/{definition.MaximumStackSize}",
+                _ => item.Quantity > 1 || definition is AmmoDefinition ? $"×{item.Quantity}" : string.Empty
+            };
             Text quantityText = CreateLabel("Quantity Badge", tile.transform, quantityBadge, 20, TextAnchor.LowerRight, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.48f));
             quantityText.font = theme.bold;
+            if (partialBox) quantityText.color = SelectedColor;
 
 
             if (item.IsEquipped)
@@ -2993,7 +3000,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         if (item.Definition is AmmoDefinition ammoDefinition)
         {
-            return $"Ammo type: {ammoDefinition.AmmunitionType}\nRounds: {item.Quantity}\nBox capacity: {item.Definition.MaximumStackSize}\nFootprint: {GetFootprintLabel(item)}";
+            int reserve = activePlayerInventory.GetReserveRounds(ammoDefinition.AmmunitionType);
+            return $"Ammo type: {ammoDefinition.AmmunitionType}\nIn this box: {item.Quantity} / {ammoDefinition.MaximumStackSize}\nTotal reserve: {reserve} rounds\nFootprint: {GetFootprintLabel(item)}";
         }
 
         return $"Footprint: {GetFootprintLabel(item)}\nMaximum stack: {item.Definition.MaximumStackSize}\nState: {(item.IsEquipped ? "Equipped" : "Carried")}";

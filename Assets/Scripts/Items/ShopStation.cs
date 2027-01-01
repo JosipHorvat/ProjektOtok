@@ -61,7 +61,6 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         }
         if (shopVisual)
         {
-            if (TryGetComponent<SpriteRenderer>(out var placeholder)) placeholder.enabled = false;
             var icon = interactionPrompt ? interactionPrompt.GetComponentInChildren<SpriteRenderer>(true) : null;
             if (icon)
             {

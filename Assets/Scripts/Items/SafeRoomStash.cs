@@ -11,7 +11,8 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
-    [SerializeField] private GameObject chestPrefab;
+    [UnityEngine.Serialization.FormerlySerializedAs("chestPrefab")]
+    [SerializeField] private GameObject chestVisual;
     [SerializeField] private Vector2 chestOffset = new Vector2(.48f, -.3f);
     [SerializeField, Min(.1f)] private float openingTime = .32f;
     private Transform lid;
@@ -31,13 +32,15 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
             interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
         }
 
-        var prefab = chestPrefab ? chestPrefab : Resources.Load<GameObject>("StashChest");
-        if (!prefab) return;
-        var chest = Instantiate(prefab, transform);
-        chest.transform.localPosition = chestOffset;
-        lid = chest.transform.Find("Lid");
-        if (TryGetComponent<SpriteRenderer>(out var placeholder)) placeholder.enabled = false;
-        accessCollider.offset = chestOffset + Vector2.up * .35f;
+        if (!chestVisual || !chestVisual.scene.IsValid())
+        {
+            var prefab = chestVisual ? chestVisual : Resources.Load<GameObject>("StashChest");
+            if (!prefab) return;
+            chestVisual = Instantiate(prefab, transform);
+            chestVisual.transform.localPosition = chestOffset;
+        }
+        lid = chestVisual.transform.Find("Lid");
+        accessCollider.offset = (Vector2)transform.InverseTransformPoint(chestVisual.transform.position) + Vector2.up * .35f;
         accessCollider.radius = .9f;
         if (interactionPrompt)
         {
@@ -45,7 +48,7 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
             var icon = interactionPrompt.GetComponentInChildren<SpriteRenderer>(true);
             if (icon)
             {
-                icon.transform.position = chest.transform.position + Vector3.up * 1.45f;
+                icon.transform.position = chestVisual.transform.position + Vector3.up * 1.45f;
                 icon.sortingLayerName = "ForeGround";
                 icon.sortingOrder = 100;
             }
