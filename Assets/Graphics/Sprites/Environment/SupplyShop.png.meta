@@ -1,0 +1,650 @@
+fileFormatVersion: 2
+guid: fb6b3086013978e48b3471886335e20f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6265086964971454607
+    second: SupplyShop_0
+  - first:
+      213: -2422789236828144879
+    second: SupplyShop_1
+  - first:
+      213: -7894618906166947762
+    second: SupplyShop_2
+  - first:
+      213: -8199277847339117810
+    second: SupplyShop_3
+  - first:
+      213: -7064065526314313930
+    second: SupplyShop_4
+  - first:
+      213: -6967733095327474773
+    second: SupplyShop_5
+  - first:
+      213: -9054703374486679189
+    second: SupplyShop_6
+  - first:
+      213: 7373633736293683888
+    second: SupplyShop_7
+  - first:
+      213: 9171467426622318189
+    second: SupplyShop_8
+  - first:
+      213: -8292594413865049193
+    second: SupplyShop_9
+  - first:
+      213: 3800046222486505155
+    second: SupplyShop_10
+  - first:
+      213: -3608888882666482387
+    second: SupplyShop_11
+  - first:
+      213: -3337196040234319145
+    second: SupplyShop_12
+  - first:
+      213: 668917914598484181
+    second: SupplyShop_13
+  - first:
+      213: -6331712632160236907
+    second: SupplyShop_14
+  - first:
+      213: -1017869425981836488
+    second: SupplyShop_15
+  - first:
+      213: 4131443417728877072
+    second: SupplyShop_16
+  - first:
+      213: -8309675909352450355
+    second: SupplyShop_17
+  - first:
+      213: -609640827275754845
+    second: SupplyShop_18
+  - first:
+      213: 6875120326125390659
+    second: SupplyShop_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.011}
+  spritePixelsToUnits: 710
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SupplyShop_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1013
+        height: 1528
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17f32f56990fd09a0800000000000000
+      internalID: -6265086964971454607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_1
+      rect:
+        serializedVersion: 2
+        x: 970
+        y: 1299
+        width: 54
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11bf73d8606806ed0800000000000000
+      internalID: -2422789236828144879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_2
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 1247
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4016dcaeeda07290800000000000000
+      internalID: -7894618906166947762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_3
+      rect:
+        serializedVersion: 2
+        x: 1012
+        y: 1127
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e035f9e4d30563e80800000000000000
+      internalID: -8199277847339117810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1054
+        width: 5
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 637d3f1b4d567fd90800000000000000
+      internalID: -7064065526314313930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_5
+      rect:
+        serializedVersion: 2
+        x: 928
+        y: 1029
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: babd54b9aa3ad4f90800000000000000
+      internalID: -6967733095327474773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_6
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 977
+        width: 5
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b61d039314b375280800000000000000
+      internalID: -9054703374486679189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_7
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 911
+        width: 15
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b21f93e0d8645660800000000000000
+      internalID: 7373633736293683888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_8
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 913
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d66a3e03809974f70800000000000000
+      internalID: 9171467426622318189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_9
+      rect:
+        serializedVersion: 2
+        x: 990
+        y: 779
+        width: 34
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7936f2f0159caec80800000000000000
+      internalID: -8292594413865049193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_10
+      rect:
+        serializedVersion: 2
+        x: 994
+        y: 767
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c68f55e7e97cb430800000000000000
+      internalID: 3800046222486505155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_11
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 739
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d25dec29ea6aaedc0800000000000000
+      internalID: -3608888882666482387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_12
+      rect:
+        serializedVersion: 2
+        x: 990
+        y: 613
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d24ef3f1e5efa1d0800000000000000
+      internalID: -3337196040234319145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_13
+      rect:
+        serializedVersion: 2
+        x: 990
+        y: 562
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d8a98b9c49784900800000000000000
+      internalID: 668917914598484181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_14
+      rect:
+        serializedVersion: 2
+        x: 944
+        y: 529
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59a4c3c68ec3128a0800000000000000
+      internalID: -6331712632160236907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_15
+      rect:
+        serializedVersion: 2
+        x: 967
+        y: 533
+        width: 40
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8333f94662dcfd1f0800000000000000
+      internalID: -1017869425981836488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 257
+        width: 5
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0120b5b26e5d55930800000000000000
+      internalID: 4131443417728877072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_17
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 287
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc61d6879c91eac80800000000000000
+      internalID: -8309675909352450355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_18
+      rect:
+        serializedVersion: 2
+        x: 992
+        y: 255
+        width: 15
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a247a9c5ee1a87f0800000000000000
+      internalID: -609640827275754845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SupplyShop_19
+      rect:
+        serializedVersion: 2
+        x: 1012
+        y: 269
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34b85cab285596f50800000000000000
+      internalID: 6875120326125390659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SupplyShop_0: -6265086964971454607
+      SupplyShop_1: -2422789236828144879
+      SupplyShop_10: 3800046222486505155
+      SupplyShop_11: -3608888882666482387
+      SupplyShop_12: -3337196040234319145
+      SupplyShop_13: 668917914598484181
+      SupplyShop_14: -6331712632160236907
+      SupplyShop_15: -1017869425981836488
+      SupplyShop_16: 4131443417728877072
+      SupplyShop_17: -8309675909352450355
+      SupplyShop_18: -609640827275754845
+      SupplyShop_19: 6875120326125390659
+      SupplyShop_2: -7894618906166947762
+      SupplyShop_3: -8199277847339117810
+      SupplyShop_4: -7064065526314313930
+      SupplyShop_5: -6967733095327474773
+      SupplyShop_6: -9054703374486679189
+      SupplyShop_7: 7373633736293683888
+      SupplyShop_8: 9171467426622318189
+      SupplyShop_9: -8292594413865049193
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

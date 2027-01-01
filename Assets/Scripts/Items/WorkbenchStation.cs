@@ -11,6 +11,10 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
     [Tooltip("Optional device-aware prompt displayed while the player is in range.")]
     [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
 
+    [Header("World art")]
+    [SerializeField] private GameObject workbenchVisual;
+    [SerializeField] private Vector2 visualOffset = new Vector2(0f, -.3f);
+
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
     private CircleCollider2D interactionCollider;
@@ -25,9 +29,31 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
     {
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
+        if (!workbenchVisual)
+        {
+            var prefab = Resources.Load<GameObject>("Workbench");
+            if (prefab)
+            {
+                workbenchVisual = Instantiate(prefab, transform);
+                workbenchVisual.transform.localPosition = visualOffset;
+            }
+        }
+        if (workbenchVisual && TryGetComponent<SpriteRenderer>(out var placeholder))
+            placeholder.enabled = false;
         if (interactionPrompt == null)
         {
             interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
+        }
+
+        if (workbenchVisual && interactionPrompt)
+        {
+            var icon = interactionPrompt.GetComponentInChildren<SpriteRenderer>(true);
+            if (icon)
+            {
+                icon.transform.position = workbenchVisual.transform.position + Vector3.up * 2f;
+                icon.sortingLayerName = "ForeGround";
+                icon.sortingOrder = 100;
+            }
         }
 
         if (recipes == null)

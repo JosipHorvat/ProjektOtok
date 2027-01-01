@@ -11,28 +11,76 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
-    private CircleCollider2D accessCollider;
+    [SerializeField] private GameObject chestPrefab;
+    [SerializeField] private Vector2 chestOffset = new Vector2(.48f, -.3f);
+    [SerializeField, Min(.1f)] private float openingTime = .32f;
+    private Transform lid;
+    private float openness;
+    private bool opening, browsing;
+    private InventoryMenuUI menu;
 
     /// <summary>Gets the player currently in interaction range, if any.</summary>
     public Player PlayerInRange => playerInRange;
 
     private void Awake()
     {
-        accessCollider = GetComponent<CircleCollider2D>();
+        var accessCollider = GetComponent<CircleCollider2D>();
         accessCollider.isTrigger = true;
         if (interactionPrompt == null)
         {
             interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
         }
+
+        var prefab = chestPrefab ? chestPrefab : Resources.Load<GameObject>("StashChest");
+        if (!prefab) return;
+        var chest = Instantiate(prefab, transform);
+        chest.transform.localPosition = chestOffset;
+        lid = chest.transform.Find("Lid");
+        if (TryGetComponent<SpriteRenderer>(out var placeholder)) placeholder.enabled = false;
+        accessCollider.offset = chestOffset + Vector2.up * .35f;
+        accessCollider.radius = .9f;
+        if (interactionPrompt)
+        {
+            if (interactionPrompt.TryGetComponent<Collider2D>(out var trigger)) trigger.enabled = false;
+            var icon = interactionPrompt.GetComponentInChildren<SpriteRenderer>(true);
+            if (icon)
+            {
+                icon.transform.position = chest.transform.position + Vector3.up * 1.45f;
+                icon.sortingLayerName = "ForeGround";
+                icon.sortingOrder = 100;
+            }
+        }
     }
 
     private void Update()
     {
-        if (playerInRange != null && playerInRange.InputReader != null &&
-            playerInRange.InputReader.InteractPressedThisFrame)
+        if (browsing && (!menu || !menu.IsOpen)) browsing = false;
+        if (opening && (!playerInRange || !IngameUIManager.Instance || Time.timeScale <= 0 ||
+            (GameManager.Instance && GameManager.Instance.IsGameplayInputLocked))) opening = false;
+        bool raised = opening || browsing;
+        openness = Mathf.MoveTowards(openness, raised ? 1f : 0f, Time.unscaledDeltaTime / Mathf.Max(.1f, openingTime));
+        if (lid) lid.localRotation = Quaternion.Euler(Mathf.SmoothStep(78f, -6f, openness),0,0);
+        if (opening && openness >= 1f)
         {
-            Interact();
+            opening = false;
+            menu = IngameUIManager.Instance.GetComponent<InventoryMenuUI>();
+            IngameUIManager.Instance.OpenStashMenu(this);
+            browsing = menu && menu.IsOpen;
         }
+        if (raised || !playerInRange || openness > 0) return;
+        if (interactionPrompt && !interactionPrompt.IsVisible) interactionPrompt.Show();
+        if (playerInRange.InputReader != null && playerInRange.InputReader.InteractPressedThisFrame)
+            Interact();
+    }
+
+    private void OnDisable()
+    {
+        playerCollidersInRange.Clear();
+        playerInRange = null;
+        opening = browsing = false;
+        openness = 0;
+        if (lid) lid.localRotation = Quaternion.Euler(78,0,0);
+        if (interactionPrompt) interactionPrompt.Hide();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -64,7 +112,7 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
     /// <summary>Opens the stash menu while a player is inside the safe-room access trigger.</summary>
     public void Interact()
     {
-        if (!isActiveAndEnabled || playerInRange == null ||
+        if (!isActiveAndEnabled || opening || browsing || Time.timeScale <= 0 || playerInRange == null ||
             playerInRange.GetComponent<PlayerItemInventory>() == null)
         {
             return;
@@ -76,7 +124,8 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
             return;
         }
 
-        IngameUIManager.Instance.OpenStashMenu(this);
+        opening = true;
+        interactionPrompt?.Hide();
     }
 
     private void RegisterPlayerCollider(Collider2D other)

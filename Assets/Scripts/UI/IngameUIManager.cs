@@ -61,8 +61,6 @@ public sealed class IngameUIManager : MonoBehaviour
         if (!pauseCard) BuildPauseMenu();
         pauseMenuPanel.transform.SetAsLastSibling();
         pauseMenuPanel.SetActive(true);
-        pauseCard.SetActive(true);
-        exitDialog.SetActive(false);
         pauseLocation.text = SceneManager.GetActiveScene().name.ToUpperInvariant();
         optionsMenuPanel?.SetActive(false);
         SelectSelectable(firstSelectedButton != null ? firstSelectedButton : resumeButton);
@@ -77,37 +75,17 @@ public sealed class IngameUIManager : MonoBehaviour
         RestoreCursorState();
     }
 
-    private GameObject pauseCard, exitDialog;
-    private Button cancelExit, confirmExit;
-    private TextMeshProUGUI pauseLocation, exitTitle, exitAction;
-    private bool exitApplication;
+    private GameObject pauseCard;
+    private TextMeshProUGUI pauseLocation;
 
-    public void LoadMainMenu() => AskToLeave(false);
-    public void QuitGame() => AskToLeave(true);
+    public void LoadMainMenu() => LeaveGame(false);
+    public void QuitGame() => LeaveGame(true);
 
-    private void AskToLeave(bool quit)
+    private void LeaveGame(bool quit)
     {
-        if (!gameplaySceneActive || !pauseCard || !pauseCard.activeInHierarchy) return;
-        exitApplication = quit;
-        exitTitle.text = quit ? "Quit the game?" : "Return to the main menu?";
-        exitAction.text = quit ? "Quit Game" : "Main Menu";
-        pauseCard.SetActive(false);
-        exitDialog.SetActive(true);
-        SelectSelectable(cancelExit);
-    }
-
-    private void CancelExit()
-    {
-        exitDialog.SetActive(false);
-        pauseCard.SetActive(true);
-        SelectSelectable(exitApplication ? quitButton : mainMenuButton);
-    }
-
-    private void ConfirmExit()
-    {
-        if (!exitDialog.activeInHierarchy || !SceneManagement.Instance || SceneManagement.Instance.IsLoading) return;
+        if (!gameplaySceneActive || !SceneManagement.Instance || SceneManagement.Instance.IsLoading) return;
         ResumeGame();
-        if (exitApplication) SceneManagement.Instance.QuitGame();
+        if (quit) SceneManagement.Instance.QuitGame();
         else SceneManagement.Instance.LoadMainMenu();
     }
 
@@ -157,7 +135,7 @@ public sealed class IngameUIManager : MonoBehaviour
             return card.gameObject;
         }
 
-        TextMeshProUGUI Style(Button button, Transform parent, string label, float x, float y, float width, Color color)
+        void Style(Button button, Transform parent, string label, float x, float y, float width, Color color)
         {
             var rect = (RectTransform)button.transform;
             rect.SetParent(parent,false);
@@ -175,11 +153,14 @@ public sealed class IngameUIManager : MonoBehaviour
                 button.spriteState = new SpriteState { selectedSprite = theme.controlsFocus,
                     highlightedSprite = theme.controlsFocus, pressedSprite = theme.controlsPressed };
             }
-            return Caption(rect,label,0,width-32,29,color);
+            Caption(rect,label,0,width-32,29,color);
         }
 
-        pauseCard = Card("Pause",600,642,gold);
+        pauseCard = Card("Pause",600,608,gold);
         var menu = pauseCard.transform;
+        var shadow = Box(root,"Pause shadow",7,-9,616,624);
+        shadow.gameObject.AddComponent<Image>().color = new Color(0,0,0,.42f);
+        shadow.SetAsFirstSibling();
         pauseLocation = Caption(menu,"Area",262,520,24,gold);
         Caption(menu,"GAME PAUSED",196,540,48,paper);
         Box(menu,"Rule",0,139,450,2).gameObject.AddComponent<Image>().color = gold;
@@ -187,24 +168,6 @@ public sealed class IngameUIManager : MonoBehaviour
         Style(optionsButton,menu,"Options",0,-21,450,paper);
         Style(mainMenuButton,menu,"Main Menu",0,-111,450,paper);
         Style(quitButton,menu,"Quit Game",0,-201,450,warning);
-
-        exitDialog = Card("Confirm exit",830,370,warning);
-        var dialog = exitDialog.transform;
-        Caption(dialog,"UNSAVED PROGRESS",127,740,23,warning);
-        exitTitle = Caption(dialog,"Exit",64,780,42,paper);
-        Caption(dialog,"All progress since your last save will be lost.",-2,780,27,paper);
-        var cancelImage = Box(dialog,"Cancel",0,0,0,0).gameObject.AddComponent<Image>();
-        cancelExit = cancelImage.gameObject.AddComponent<Button>();
-        cancelExit.targetGraphic = cancelImage;
-        confirmExit = Instantiate(cancelExit,dialog);
-        confirmExit.name = "Confirm";
-        Style(cancelExit,dialog,"Cancel",-178,-99,332,paper);
-        exitAction = Style(confirmExit,dialog,"Leave",178,-99,332,warning);
-        cancelExit.navigation = new Navigation {mode=Navigation.Mode.Explicit, selectOnRight=confirmExit};
-        confirmExit.navigation = new Navigation {mode=Navigation.Mode.Explicit, selectOnLeft=cancelExit};
-        cancelExit.onClick.AddListener(CancelExit);
-        confirmExit.onClick.AddListener(ConfirmExit);
-        exitDialog.SetActive(false);
     }
 
     #endregion
@@ -657,28 +620,19 @@ public sealed class IngameUIManager : MonoBehaviour
                 Gamepad.current?.buttonEast.wasPressedThisFrame == true ||
                 Mouse.current?.rightButton.wasPressedThisFrame == true)
             {
-                if (exitDialog && exitDialog.activeSelf) CancelExit();
-                else ResumeGame();
+                ResumeGame();
                 return;
             }
-            if (exitDialog && exitDialog.activeSelf) return;
         }
 
-        if ((shopMenuUI != null && shopMenuUI.IsOpen) ||
-            (workbenchMenuUI != null && workbenchMenuUI.IsOpen))
+        // A station handles Back itself so it can dismiss its confirmation first.
+        if ((workbenchMenuUI && workbenchMenuUI.ClosedThisFrame) ||
+            (shopMenuUI && shopMenuUI.ClosedThisFrame)) return;
+        StationMenuUI station = workbenchMenuUI && workbenchMenuUI.IsOpen ? workbenchMenuUI : shopMenuUI;
+        if (station && station.IsOpen)
         {
-            if (inputActions.Player.Pause.WasPressedThisFrame())
-            {
-                ResumeGame();
-                return;
-            }
-
-            if (inputActions.Player.OpenInventory.WasPressedThisFrame())
-            {
-                ResumeGame();
+            if (station.CanSwitchToInventory && inputActions.Player.OpenInventory.WasPressedThisFrame())
                 OpenInventoryMenu();
-            }
-
             return;
         }
 

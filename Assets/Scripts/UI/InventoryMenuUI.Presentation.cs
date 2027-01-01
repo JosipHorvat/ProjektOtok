@@ -128,9 +128,25 @@ public sealed partial class InventoryMenuUI
         panel.localRotation = Quaternion.Euler(0, 0, angle * offset);
     }
 
+    private Transform transferIcon;
+    private float transferTime;
+
+    private void PulseTransfer(GameObject target)
+    {
+        if (transferIcon) transferIcon.localScale = Vector3.one;
+        transferIcon = target ? target.transform.Find("Icon") : null;
+        transferTime = Time.unscaledTime;
+    }
+
     private void AnimateItemFeedback()
     {
         float now = Time.unscaledTime;
+        if (transferIcon)
+        {
+            float phase = (now - transferTime) / .25f;
+            transferIcon.localScale = Vector3.one * (1f - .32f * SpringOffset(phase));
+            if (phase >= 1) transferIcon = null;
+        }
         if (itemBeat >= 0)
         {
             float age = now - itemBeat;
@@ -185,7 +201,13 @@ public sealed partial class InventoryMenuUI
         float lift = remaining * remaining * (1.25f - 2.25f * remaining);
         contentHost.anchoredPosition = restingPosition + Vector2.up * (liftDistance * lift);
         PosePanel(carryGridPanel, SpringOffset(progress / .85f), -3f);
-        PosePanel(selectedItemPanel, SpringOffset((progress - .15f) / .85f), 4f);
+        if (stashLayout && stashDetails)
+        {
+            PosePanel(stashPanel, SpringOffset(progress / .82f), 1.5f);
+            PosePanel(stashDetails.rectTransform, SpringOffset((progress - .18f) / .82f), 1f);
+            stashHint.alpha = Mathf.SmoothStep(0, 1, (progress - .18f) / .62f);
+        }
+        else PosePanel(selectedItemPanel, SpringOffset((progress - .15f) / .85f), 4f);
         if (isActionPopupOpen) PositionItemActionPopup();
         if (!isOpen && progress <= 0) HideImmediately();
         else if (isOpen && progress >= 1) transitionActive = false;
@@ -232,8 +254,8 @@ public sealed partial class InventoryMenuUI
 
     private void UpdateVitals()
     {
-        vitals.gameObject.SetActive(playerHealth != null);
-        if (!playerHealth) return;
+        vitals.gameObject.SetActive(!isStashMode && playerHealth != null);
+        if (isStashMode || !playerHealth) return;
         float current = playerHealth.CurrentHealth;
         float maximum = playerHealth.MaximumHealth;
         float fraction = Mathf.Clamp01(current / Mathf.Max(1, maximum));

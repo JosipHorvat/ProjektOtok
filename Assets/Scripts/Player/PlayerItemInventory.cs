@@ -673,7 +673,7 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
     }
 
     /// <summary>Moves a stashed item into the first legal carry-grid placement without losing it on failure.</summary>
-    public InventoryOperationResult TryWithdrawStashItem(string instanceId)
+    public InventoryOperationResult TryWithdrawStashItem(string instanceId, Vector2Int? destination = null)
     {
         EnsureInitialized();
         ItemInstance item = FindStashItem(instanceId);
@@ -687,15 +687,17 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
             return InventoryOperationResult.Rejected(InventoryOperationFailure.NotStorable);
         }
 
-        if (!inventory.TryFindFirstFit(item.Definition, out Vector2Int position, out bool rotated))
-        {
-            return InventoryOperationResult.Rejected(InventoryOperationFailure.NoSpace);
-        }
+        Vector2Int position;
+        int rotation = item.RotationQuarterTurns;
+        if (destination.HasValue) position = destination.Value;
+        else if (inventory.TryFindFirstFit(item.Definition, out position, out bool rotated))
+            rotation = rotated ? 1 : 0;
+        else return InventoryOperationResult.Rejected(InventoryOperationFailure.NoSpace);
 
         int stashIndex = stashItems.IndexOf(item);
         stashItems.RemoveAt(stashIndex);
         item.SetOwningPlayerContainer(null);
-        InventoryOperationResult addResult = inventory.TryAddItem(item, position, rotated);
+        InventoryOperationResult addResult = inventory.TryAddItem(item, position, rotation);
         if (!addResult.Succeeded)
         {
             item.SetOwningPlayerContainer(this);
@@ -1138,9 +1140,53 @@ public sealed class PlayerItemInventory : MonoBehaviour, ISaveManager
         List<ItemInstance> restoredStashItems = new List<ItemInstance>();
         List<ItemInstance> restoredInstalledAttachmentItems = new List<ItemInstance>();
         HashSet<string> restoredInstanceIds = new HashSet<string>(StringComparer.Ordinal);
-        RestoreItemRecords(savedState.carryItems, false, restoredInventory, restoredKeyItems, restoredInstanceIds, savedState.schemaVersion < InventorySaveData.DirectCaseDimensionsSchemaVersion);
+        // Old upright ammo boxes may overlap neighbours after changing to 2 x 1.
+        // Reserve non-ammo positions first, then repack boxes and keep overflow in storage.
+        var carry = savedState.carryItems;
+        var stored = savedState.stashItems;
+        bool legacyAmmo = savedState.schemaVersion < InventorySaveData.HorizontalAmmoSchemaVersion;
+        bool IsBox(ItemInstanceSaveData row) => row != null && row.quantity > 0 && row.quantity <= 120 &&
+            !string.IsNullOrEmpty(row.instanceId) && ResolveDefinition(row.stableItemId) is AmmoDefinition;
+
+        RestoreItemRecords(legacyAmmo ? carry?.FindAll(row => !IsBox(row)) : carry, false, restoredInventory, restoredKeyItems, restoredInstanceIds, savedState.schemaVersion < InventorySaveData.DirectCaseDimensionsSchemaVersion);
         RestoreItemRecords(savedState.keyItems, true, restoredInventory, restoredKeyItems, restoredInstanceIds, false);
-        RestoreStashItemRecords(savedState.stashItems, restoredStashItems, restoredInstanceIds);
+        RestoreStashItemRecords(legacyAmmo ? stored?.FindAll(row => !IsBox(row)) : stored, restoredStashItems, restoredInstanceIds);
+        if (legacyAmmo)
+        {
+            void Repack(List<ItemInstanceSaveData> rows, bool inCase)
+            {
+                if (rows == null) return;
+                foreach (var row in rows)
+                {
+                    if (!IsBox(row) || !restoredInstanceIds.Add(row.instanceId)) continue;
+                    var def = ResolveDefinition(row.stableItemId);
+                    int remaining = row.quantity;
+                    while (remaining > 0)
+                    {
+                        var box = new ItemInstanceSaveData
+                        {
+                            stableItemId = row.stableItemId,
+                            instanceId = remaining == row.quantity ? row.instanceId : Guid.NewGuid().ToString("N"),
+                            quantity = Mathf.Min(remaining, def.MaximumStackSize)
+                        };
+                        if (!ItemInstance.TryRestoreFromSave(def, box, out var item, out var reason))
+                        {
+                            Debug.LogWarning(reason, this);
+                            unresolvedStashItems.Add(box);
+                        }
+                        else if (!inCase || !restoredInventory.TryFindFirstFit(def, out var pos, out bool rotated) ||
+                                 !restoredInventory.TryAddItem(item, pos, rotated).Succeeded)
+                        {
+                            item.SetOwningPlayerContainer(this);
+                            restoredStashItems.Add(item);
+                        }
+                        remaining -= box.quantity;
+                    }
+                }
+            }
+            Repack(carry, true);
+            Repack(stored, false);
+        }
         RestoreInstalledAttachmentRecords(savedState.installedAttachmentItems, restoredInstalledAttachmentItems, restoredInstanceIds);
         if (savedState.schemaVersion < InventorySaveData.InstalledAttachmentCollectionSchemaVersion)
         {

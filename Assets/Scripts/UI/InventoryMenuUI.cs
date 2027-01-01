@@ -180,6 +180,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         activePlayerInventory = playerInventory;
         activeInventory = inventory;
         isStashMode = stashMode;
+        tabButtons[0].transform.parent.gameObject.SetActive(!stashMode);
+        lastLegend = default;
         isActionPopupOpen = false;
         isMoveMode = false;
         movingItemTile = null;
@@ -205,6 +207,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     /// <summary>Closes the menu and returns focus to the UI selection active before it opened.</summary>
     public void Close()
     {
+        ClearTransfer();
         if (!isOpen)
         {
             return;
@@ -266,7 +269,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     /// <summary>Changes to an adjacent menu tab, wrapping across the five authored tab choices.</summary>
     public void ChangeTab(int direction)
     {
-        if (!isOpen || direction == 0)
+        if (!isOpen || isStashMode || direction == 0)
         {
             return;
         }
@@ -558,6 +561,12 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
 
         FitWindow();
+        if (transferGhost)
+        {
+            if (Mouse.current == null || !Mouse.current.leftButton.isPressed && !Mouse.current.leftButton.wasReleasedThisFrame)
+                ClearTransfer();
+            return;
+        }
         AnimateItemFeedback();
         if (activeTabIndex == 1) UpdateVitals();
         UpdateLastUsedControlScheme();
@@ -569,6 +578,14 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         if (activeTabIndex == 1 && !isActionPopupOpen)
         {
+            if (isStashMode && !isMoveMode &&
+                (Keyboard.current?.fKey.wasPressedThisFrame == true || Gamepad.current?.buttonNorth.wasPressedThisFrame == true))
+            {
+                if (selectedStashItemInstanceId != null) MoveGridFocus(Vector2Int.right);
+                else if (activePlayerInventory.StashItems.Count > 0) FocusStashRow(0);
+                else SetStatus("Stash is empty. Select an item and choose Store.");
+                return;
+            }
             if (Keyboard.current != null)
             {
                 if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame)
@@ -615,6 +632,12 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             HandleKeyboardSubmit();
         }
 
+        if (isStashMode)
+        {
+            UpdateSelectionPulse();
+            RefreshControlsLegend();
+            return;
+        }
         if (activeTabIndex == 1 && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
         {
             StartMoveMode();
@@ -753,6 +776,11 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private void UpdateSelectionPulse()
     {
+        if (selectedStashItemInstanceId != null)
+        {
+            selectionFrame.enabled = false;
+            return;
+        }
         string focusedInstanceId = isActionPopupOpen ? selectedItemInstanceId : focusedItemInstanceId;
         if (string.IsNullOrWhiteSpace(focusedInstanceId))
         {
@@ -796,6 +824,20 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private void MoveGridFocus(Vector2Int direction)
     {
+        if (isStashMode && !isMoveMode && selectedStashItemInstanceId != null)
+        {
+            if (direction == Vector2Int.right)
+            {
+                selectedStashItemInstanceId = null;
+                RefreshStashRowColors();
+                FocusInitialGridItem();
+                RefreshDetailPanel();
+            }
+            else if (direction.y != 0)
+                FocusStashRow(stashRows.IndexOf(GetSelectedItemObject()) + direction.y);
+            return;
+        }
+        bool towardsStash = isStashMode && direction == Vector2Int.left;
         direction = DisplayCell(direction);
         if (activeTabIndex != 1 || activeInventory == null || direction == Vector2Int.zero)
         {
@@ -823,9 +865,10 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             currentItem = GetFocusedCarryItem();
         }
 
-        ItemInstance nextItem = FindDirectionalItem(currentItem, direction);
+        ItemInstance nextItem = currentItem == null ? null : FindDirectionalItem(currentItem, direction);
         if (nextItem == null)
         {
+            if (towardsStash) FocusStashRow(0);
             return;
         }
 
@@ -932,6 +975,11 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
+        if (selectedStashItemInstanceId != null)
+        {
+            selectedStashItemInstanceId = null;
+            RefreshStashRowColors();
+        }
         focusedItemInstanceId = item.InstanceId;
         RefreshDetailPanel();
     }
@@ -1083,7 +1131,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         if (!itemRect) return;
 
         var bounds = activeTabIndex == 2 ? keyItemDetailText.transform.parent as RectTransform : selectedItemPanel;
-        float limit = window.InverseTransformPoint(bounds.TransformPoint(bounds.rect.min)).x - window.rect.xMin - 8;
+        float limit = isStashMode ? window.rect.width - 12 :
+            window.InverseTransformPoint(bounds.TransformPoint(bounds.rect.min)).x - window.rect.xMin - 8;
         Vector2 top = (Vector2)window.InverseTransformPoint(itemRect.TransformPoint(itemRect.rect.max)) - new Vector2(window.rect.xMin, window.rect.yMax);
         float width = actionPopupRect.rect.width;
         float right = top.x + 8;
@@ -1230,12 +1279,14 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
     {
         List<MenuActionEntry> actions = new List<MenuActionEntry>();
         ItemDefinition definition = item.Definition;
-        if (selectedFromStash)
+        if (isStashMode)
         {
-            if (definition.CanBeStored)
-            {
-                actions.Add(new MenuActionEntry("Withdraw", WithdrawSelectedStashItem));
-            }
+            if (selectedFromStash)
+                actions.Add(new MenuActionEntry("Withdraw", WithdrawSelectedStashItem, definition.CanBeStored));
+            else if (item.IsEquipped || !definition.CanBeStored)
+                actions.Add(new MenuActionEntry(item.IsEquipped ? "Unequip first" : "Cannot store", null, false));
+            else
+                actions.Add(new MenuActionEntry("Store", StoreSelectedCarryItem));
 
             actions.Add(new MenuActionEntry("Back / Cancel", CloseItemActionPopup));
             return actions;
@@ -1304,11 +1355,6 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             actions.Add(new MenuActionEntry("Discard", DiscardSelectedCarryItem));
         }
 
-        if (isStashMode && definition.CanBeStored && !item.IsEquipped)
-        {
-            actions.Add(new MenuActionEntry("Store", StoreSelectedCarryItem));
-        }
-
         actions.Add(new MenuActionEntry("Back / Cancel", CloseItemActionPopup));
         return actions;
     }
@@ -1334,6 +1380,19 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         var hints = new List<(string key, string action)>();
         string back = !usingController ? "Esc" : isPlayStationController ? "O" : "B";
         string confirm = !usingController ? "Space" : isPlayStationController ? "X" : "A";
+        if (isStashMode)
+        {
+            hints.Add((usingController ? "D-pad" : "WASD", "Navigate"));
+            hints.Add((confirm, isActionPopupOpen ? "Confirm" : "Select"));
+            if (!isActionPopupOpen)
+            {
+                hints.Add((usingController ? (isPlayStationController ? "Triangle" : "Y") : "F", "Switch panels"));
+                if (!usingController) hints.Add(("Mouse", "Drag"));
+            }
+            hints.Add((back, isActionPopupOpen ? "Back" : "Close"));
+            ShowHints(hints, usingController);
+            return;
+        }
         if (activeTabIndex == 4)
         {
             hints.Add((usingController ? "D-pad" : "Up/Down", "Setting"));
@@ -1383,13 +1442,15 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     private void SelectTab(int index)
     {
-        if (index < 0 || index >= tabPanels.Count)
+        if ((isStashMode && index != 1) || index < 0 || index >= tabPanels.Count)
         {
             return;
         }
 
         if (index != activeTabIndex)
         {
+            ClearTransfer();
+            selectedStashItemInstanceId = null;
             if (isActionPopupOpen)
             {
                 CloseItemActionPopup();
@@ -1430,7 +1491,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         if (activeTabIndex == 1)
         {
             RefreshInventoryView();
-            FocusInitialGridItem();
+            if (isStashMode && activePlayerInventory.StashItems.Count > 0) FocusStashRow(0);
+            else FocusInitialGridItem();
         }
         else if (activeTabIndex == 2)
         {
@@ -1612,6 +1674,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             AddPointerEvent(tile.GetComponent<EventTrigger>(), EventTriggerType.PointerExit, ResetCellPreview);
             AddPointerEvent(tile.GetComponent<EventTrigger>(), EventTriggerType.Select, () => FocusInventoryItem(item));
             AddPointerEvent(tile.GetComponent<EventTrigger>(), EventTriggerType.Cancel, () => OnCancel(null));
+            if (isStashMode) BindTransfer(tile, item, false);
             itemTileInstanceIds.Add(tile, item.InstanceId);
 
             if (definition.InventoryIcon != null)
@@ -1625,16 +1688,27 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
                 SetItemIconRotation(iconRect, tileRect, item.RotationQuarterTurns);
             }
 
-            string quantityBadge = item.Quantity > 1 ? $"×{item.Quantity}" : string.Empty;
+            string quantityBadge = item.Quantity > 1 || definition is AmmoDefinition ? $"×{item.Quantity}" : string.Empty;
             Text quantityText = CreateLabel("Quantity Badge", tile.transform, quantityBadge, 20, TextAnchor.LowerRight, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.48f));
             quantityText.font = theme.bold;
 
 
             if (item.IsEquipped)
             {
-                Text equippedText = CreateLabel("Equipped Badge", tile.transform, "E", 15, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.78f), new Vector2(0.22f, 0.98f));
-                equippedText.font = theme.bold;
-                equippedText.color = SelectedColor;
+                // Turn the gold tab pointer into a corner flag without stretching it across multi-cell items.
+                float side = Mathf.Clamp(Mathf.Min(cellWidth,cellHeight) * .63f, 26f, 46f);
+                var flag = Art("Equipped corner", tile.transform, theme.controlsPointer, 0,1,0,1).rectTransform;
+                flag.pivot = new Vector2(.5f,0);
+                flag.sizeDelta = new Vector2(side*1.4142f,side*.7071f);
+                flag.anchoredPosition = Vector2.zero;
+                flag.localRotation = Quaternion.Euler(0,0,-135);
+                var badge = CreateLabel("Equipped Badge", tile.transform, "E", Mathf.RoundToInt(side*.42f),
+                    TextAnchor.MiddleCenter, Vector2.up, Vector2.up);
+                badge.rectTransform.sizeDelta = Vector2.one * side*.55f;
+                badge.rectTransform.anchoredPosition = new Vector2(1,-1);
+                badge.font = theme.bold;
+                badge.color = Ink;
+                badge.raycastTarget = false;
             }
 
             if (activePlayerInventory != null)
@@ -1666,15 +1740,23 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             item = GetFocusedCarryItem() ?? GetSelectedCarryItem();
         }
 
+        if (isStashMode)
+        {
+            var def = item?.Definition;
+            stashTitle.text = def ? def.DisplayName : "No item selected";
+            stashInfo.text = !def ? "Choose an item from the stash or your case." :
+                item.IsEquipped ? "Equipped. Unequip in your inventory before storing." :
+                !def.CanBeStored ? "This item cannot be stored." : def.Description;
+            return;
+        }
+
         if (item == null)
         {
             journalIcon.enabled = false;
             stamp.enabled = false;
             selectedItemNameText.text = "Select an item";
             selectedItemCategoryText.text = string.Empty;
-            selectedItemDescriptionText.text = isStashMode
-                ? "Select a carry or stash item to inspect it. Store and withdraw actions move ownership without creating duplicates."
-                : "Choose an item to view its description and relevant stats.";
+            selectedItemDescriptionText.text = "Choose an item to view its description and relevant stats.";
             table.gameObject.SetActive(false);
             comparisonPanel.gameObject.SetActive(false);
             if (isActionPopupOpen)
@@ -1699,15 +1781,6 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         string description = string.IsNullOrWhiteSpace(definition.Description)
             ? "No additional item description."
             : definition.Description;
-        if (isStashMode && !definition.CanBeStored)
-        {
-            description += "\n\nThis item is protected from stash transfers and cannot be stored or withdrawn.";
-        }
-        else if (isStashMode && !selectedFromStash && item.IsEquipped)
-        {
-            description += "\n\nUnequip this item before storing it.";
-        }
-
         if (!definition.CanBeDiscarded)
         {
             description += "\n\nProtected item — it cannot be discarded.";
@@ -1771,21 +1844,17 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         stashRows.Clear();
         IReadOnlyList<ItemInstance> items = activePlayerInventory.StashItems;
-        Text heading = stashPanel.Find("Stash Heading")?.GetComponent<Text>();
-        if (heading != null)
-        {
-            heading.text = $"STASH   {items.Count}";
-        }
-
-        float rowHeight = 48f;
-        stashContentTransform.sizeDelta = new Vector2(0f, Mathf.Max(1f, items.Count * rowHeight));
+        stashHint.text = items.Count > 0 ? "Select an item to take out." : "Select an item to store.";
+        const float rowHeight = 62f;
+        stashContentTransform.sizeDelta = new Vector2(0f, Mathf.Max(120f, items.Count * rowHeight));
         if (items.Count == 0)
         {
-            Text emptyText = CreateLabel("Empty Stash", stashContentTransform, "Stash is empty.", 16, TextAnchor.MiddleCenter, new Vector2(0.05f, 0f), new Vector2(0.95f, 1f));
+            Text emptyText = CreateLabel("Empty Stash", stashContentTransform, "Empty stash\nDrop an item here", 18,
+                TextAnchor.MiddleCenter, new Vector2(.04f, 0), new Vector2(.96f, 1));
             stashRows.Add(emptyText.gameObject);
             return;
         }
-
+        stashContentTransform.sizeDelta = new Vector2(0,items.Count * rowHeight);
         for (int index = 0; index < items.Count; index++)
         {
             ItemInstance item = items[index];
@@ -1796,13 +1865,21 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
                 stashContentTransform,
                 new Vector2(0.02f, bottom),
                 new Vector2(0.98f, top),
-                15,
-                $"{item.Definition.DisplayName}  ×{item.Quantity}",
-                () => SelectStashItem(item));
+                18, item.Definition.DisplayName,
+                () => { FocusStoredItem(item); OpenItemActionPopup(); });
+            var label = row.GetComponentInChildren<Text>();
+            SetStretch(label.rectTransform, new Vector2(.24f,.08f), new Vector2(.82f,.92f), Vector2.zero);
+            label.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+            var icon = Art("Icon", row.transform, item.Definition.InventoryIcon, .055f,.16f,.215f,.84f);
+            icon.preserveAspect = true;
+            icon.enabled = icon.sprite != null;
+            if (item.Quantity > 1)
+                CreateLabel("Quantity", row.transform, $"×{item.Quantity}", 16, TextAnchor.MiddleCenter,
+                    new Vector2(.81f,.1f), new Vector2(.96f,.9f));
+            AddPointerEvent(row.GetComponent<EventTrigger>(), EventTriggerType.Select, () => FocusStoredItem(item));
+            BindTransfer(row,item,true);
             stashRows.Add(row);
         }
-
-        ConfigureVerticalRows(stashRows);
 
         if (GetSelectedStashItem() == null)
         {
@@ -1812,6 +1889,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
     }
 
+    private Image stashDetails;
+    private Text stashTitle, stashInfo, stashHint;
+
     private void SetStashLayout()
     {
         if (carryGridPanel == null || selectedItemPanel == null || stashPanel == null)
@@ -1819,18 +1899,41 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
+        stashPanel.gameObject.SetActive(isStashMode && activeTabIndex == 1);
         if (isStashMode == stashLayout) return;
         stashLayout = isStashMode;
-        SetStretch(vitals, new Vector2(isStashMode ? .65f : .605f, .89f), new Vector2(.99f, .985f), Vector2.zero);
+        selectedItemPanel.gameObject.SetActive(!isStashMode);
         if (isStashMode)
         {
-            SetStretch(carryGridPanel, new Vector2(0.01f, 0.015f), new Vector2(0.43f, 0.985f), Vector2.zero);
-            SetStretch(stashPanel, new Vector2(0.44f, 0.015f), new Vector2(0.62f, 0.985f), Vector2.zero);
-            SetStretch(selectedItemPanel, new Vector2(0.63f, 0.0f), new Vector2(0.99f, 0.89f), Vector2.zero);
-            stashPanel.gameObject.SetActive(activeTabIndex == 1);
+            SetStretch(stashPanel, new Vector2(.015f,.015f), new Vector2(.435f,.985f), Vector2.zero);
+            SetStretch(carryGridPanel, new Vector2(.45f,.205f), new Vector2(.99f,.985f), Vector2.zero);
+            if (!stashDetails)
+            {
+                stashPanel.Find("Stash Heading").gameObject.SetActive(false);
+                stashHint = stashPanel.Find("Stash Hint").GetComponent<Text>();
+                stashHint.transform.SetParent(carryGridPanel.parent, false);
+                SetStretch(stashHint.rectTransform, new Vector2(.1f,1f), new Vector2(.9f,1.105f), Vector2.zero);
+                stashHint.font = theme.bold;
+                stashHint.fontSizeMax = stashHint.fontSize = 23;
+                stashHint.color = TextColor;
+                stashHint.alignment = TMPro.TextAlignmentOptions.Center;
+                stashHint.raycastTarget = false;
+                var viewport = stashScrollRect.viewport;
+                if (viewport) viewport.anchorMax = new Vector2(viewport.anchorMax.x,.96f);
+                stashDetails = Art("Stash inspection", carryGridPanel.parent, theme.controlsActions, .45f,.015f,.99f,.19f);
+                stashTitle = CreateLabel("Name", stashDetails.transform, "", 23, TextAnchor.MiddleLeft,
+                    new Vector2(.06f,.54f), new Vector2(.94f,.92f));
+                stashTitle.color = SelectedColor;
+                stashInfo = CreateLabel("Description", stashDetails.transform, "", 18, TextAnchor.MiddleLeft,
+                    new Vector2(.06f,.09f), new Vector2(.94f,.55f));
+            }
+            stashHint.gameObject.SetActive(true);
+            stashDetails.gameObject.SetActive(true);
         }
         else
         {
+            if (stashHint) stashHint.gameObject.SetActive(false);
+            if (stashDetails) stashDetails.gameObject.SetActive(false);
             SetStretch(carryGridPanel, Vector2.zero, new Vector2(.58f, 1), Vector2.zero);
             SetStretch(stashPanel, new Vector2(0.43f, 0.015f), new Vector2(0.62f, 0.985f), Vector2.zero);
             SetStretch(selectedItemPanel, new Vector2(.59f,.015f), new Vector2(1,.875f), Vector2.zero);
@@ -1922,12 +2025,22 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
-        InventoryOperationResult result = activePlayerInventory.TryStoreCarryItem(item.InstanceId);
+        InventoryOperationResult result;
+        transferring = true;
+        try { result = activePlayerInventory.TryStoreCarryItem(item.InstanceId); }
+        finally { transferring = false; }
         SetOperationStatus(result, $"Stored {item.Definition.DisplayName}.");
         if (result.Succeeded)
         {
             selectedItemInstanceId = null;
             RefreshInventoryView();
+            int last = stashRows.Count - 1;
+            if (last >= 0)
+            {
+                stashScrollRect.StopMovement();
+                stashScrollRect.verticalNormalizedPosition = 0;
+                PulseTransfer(stashRows[last]);
+            }
         }
         else if (result.Failure == InventoryOperationFailure.NotStorable)
         {
@@ -1939,7 +2052,9 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
     }
 
-    private void WithdrawSelectedStashItem()
+    private void WithdrawSelectedStashItem() => WithdrawStashItem(null);
+
+    private void WithdrawStashItem(Vector2Int? destination)
     {
         ItemInstance item = GetSelectedStashItem();
         if (item == null)
@@ -1948,13 +2063,18 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             return;
         }
 
-        InventoryOperationResult result = activePlayerInventory.TryWithdrawStashItem(item.InstanceId);
+        InventoryOperationResult result;
+        transferring = true;
+        try { result = activePlayerInventory.TryWithdrawStashItem(item.InstanceId, destination); }
+        finally { transferring = false; }
         SetOperationStatus(result, $"Withdrew {item.Definition.DisplayName} to the carry grid.");
         if (result.Succeeded)
         {
             selectedStashItemInstanceId = null;
+            focusedItemInstanceId = item.InstanceId;
             selectedItemInstanceId = item.InstanceId;
             RefreshInventoryView();
+            PulseTransfer(GetItemTileObject(item.InstanceId));
         }
         else if (result.Failure == InventoryOperationFailure.NotStorable)
         {
@@ -1966,24 +2086,126 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         }
     }
 
-    private void SelectStashItem(ItemInstance item)
+    private void FocusStoredItem(ItemInstance item)
     {
         if (item == null)
         {
             return;
         }
 
-        if (selectedStashItemInstanceId == item.InstanceId)
-        {
-            OpenItemActionPopup();
-            return;
-        }
+        if (selectedStashItemInstanceId == item.InstanceId) return;
 
         selectedStashItemInstanceId = item.InstanceId;
+        PulseTransfer(GetSelectedItemObject());
         selectedItemInstanceId = null;
         isMergeTargetSelectionActive = false;
         RefreshStashRowColors();
         RefreshDetailPanel();
+    }
+
+    private void FocusStashRow(int index)
+    {
+        if (!EventSystem.current || activePlayerInventory.StashItems.Count == 0) return;
+        index = Mathf.Clamp(index, 0, stashRows.Count - 1);
+        EventSystem.current.SetSelectedGameObject(stashRows[index]);
+        var viewport = stashScrollRect.viewport;
+        float height = viewport ? viewport.rect.height : ((RectTransform)stashScrollRect.transform).rect.height;
+        float step = stashContentTransform.sizeDelta.y / stashRows.Count;
+        float offset = Mathf.Clamp(stashContentTransform.anchoredPosition.y,
+            Mathf.Max(0, (index+1)*step-height), index*step);
+        stashScrollRect.StopMovement();
+        stashContentTransform.anchoredPosition = new Vector2(0,offset);
+    }
+
+    private Image transferGhost, dropPreview;
+
+    private void ClearTransfer()
+    {
+        if (transferGhost) Destroy(transferGhost.gameObject);
+        transferGhost = null;
+        if (dropPreview) Destroy(dropPreview.gameObject);
+        dropPreview = null;
+    }
+
+    private void BindTransfer(GameObject source, ItemInstance item, bool fromStash)
+    {
+        var events = source.GetComponent<EventTrigger>();
+        void Bind(EventTriggerType type, Action<PointerEventData> callback)
+        {
+            var entry = new EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(data => callback((PointerEventData)data));
+            events.triggers.Add(entry);
+        }
+        if (fromStash) Bind(EventTriggerType.Scroll, data => stashScrollRect.OnScroll(data));
+        Bind(EventTriggerType.BeginDrag, data =>
+        {
+            if (data.button != PointerEventData.InputButton.Left || isActionPopupOpen || isMoveMode || !isOpen) return;
+            data.eligibleForClick = false;
+            ClearTransfer();
+            transferGhost = Art("Transfer", menuRoot.transform, item.Definition.InventoryIcon, .5f,.5f,.5f,.5f);
+            transferGhost.rectTransform.sizeDelta = new Vector2(84,84);
+            transferGhost.preserveAspect = true;
+            transferGhost.transform.position = data.position;
+        });
+        Bind(EventTriggerType.Drag, data =>
+        {
+            if (!transferGhost) return;
+            transferGhost.transform.position = data.position;
+            var cell = fromStash ? DropCell(data,item) : null;
+            if (fromStash && !dropPreview)
+            {
+                dropPreview = Art("Available space", gridContentTransform, theme.gridValid, 0,1,0,1);
+                dropPreview.rectTransform.pivot = Vector2.up;
+                dropPreview.rectTransform.sizeDelta = GridSize(
+                    item.IsRotated ? item.Definition.InventoryHeight : item.Definition.InventoryWidth,
+                    item.IsRotated ? item.Definition.InventoryWidth : item.Definition.InventoryHeight);
+            }
+            if (dropPreview)
+            {
+                dropPreview.enabled = cell.HasValue;
+                if (cell.HasValue) dropPreview.rectTransform.anchoredPosition = GridOffset(cell.Value);
+            }
+            bool valid = fromStash ? cell.HasValue :
+                RectTransformUtility.RectangleContainsScreenPoint(stashPanel,data.position,data.pressEventCamera)
+                && item.Definition.CanBeStored && !item.IsEquipped;
+            transferGhost.color = valid ? new Color(.6f,1,.8f) : new Color(1,.6f,.5f,.84f);
+        });
+        Bind(EventTriggerType.EndDrag, data =>
+        {
+            if (!transferGhost) return;
+            ClearTransfer();
+            if (!isOpen || !isStashMode || activeTabIndex != 1) return;
+            if (fromStash)
+            {
+                var cell = DropCell(data,item);
+                if (!cell.HasValue) { SetStatus("Drop on free space in the case."); return; }
+                FocusStoredItem(item);
+                WithdrawStashItem(cell);
+            }
+            else if (RectTransformUtility.RectangleContainsScreenPoint(stashPanel,data.position,data.pressEventCamera))
+            {
+                selectedItemInstanceId = item.InstanceId;
+                selectedStashItemInstanceId = null;
+                StoreSelectedCarryItem();
+            }
+        });
+    }
+
+    private Vector2Int? DropCell(PointerEventData data, ItemInstance item)
+    {
+        var grid = gridContentTransform;
+        if (!RectTransformUtility.RectangleContainsScreenPoint(grid,data.position,data.pressEventCamera) ||
+            !RectTransformUtility.ScreenPointToLocalPointInRectangle(grid,data.position,data.pressEventCamera,out var local))
+            return null;
+        var cell = DisplayCell(new Vector2Int(Mathf.FloorToInt((local.x-grid.rect.xMin)/cellWidth),
+            Mathf.FloorToInt((grid.rect.yMax-local.y)/cellHeight)));
+        int w = item.IsRotated ? item.Definition.InventoryHeight : item.Definition.InventoryWidth;
+        int h = item.IsRotated ? item.Definition.InventoryWidth : item.Definition.InventoryHeight;
+        if (cell.x < 0 || cell.y < 0 || cell.x+w > activeInventory.GridWidth || cell.y+h > activeInventory.GridHeight) return null;
+        for (int y=0;y<h;y++)
+            for (int x=0;x<w;x++)
+                if (activeInventory.GetItemAt(cell+new Vector2Int(x,y)) != null) return null;
+        return cell;
     }
 
     private void RefreshStashRowColors()
@@ -2583,7 +2805,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         focusedItemInstanceId = item.InstanceId;
 
-        if (!isMergeTargetSelectionActive && item.InstanceId == selectedItemInstanceId)
+        if (!isStashMode && !isMergeTargetSelectionActive && item.InstanceId == selectedItemInstanceId)
         {
             if (isActionPopupOpen)
             {
@@ -2771,7 +2993,7 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
 
         if (item.Definition is AmmoDefinition ammoDefinition)
         {
-            return $"Ammo type: {ammoDefinition.AmmunitionType}\nStack compatibility: {ammoDefinition.StackCompatibilityKey}\nMaximum per stack: {item.Definition.MaximumStackSize}\nFootprint: {GetFootprintLabel(item)}";
+            return $"Ammo type: {ammoDefinition.AmmunitionType}\nRounds: {item.Quantity}\nBox capacity: {item.Definition.MaximumStackSize}\nFootprint: {GetFootprintLabel(item)}";
         }
 
         return $"Footprint: {GetFootprintLabel(item)}\nMaximum stack: {item.Definition.MaximumStackSize}\nState: {(item.IsEquipped ? "Equipped" : "Carried")}";
@@ -2805,9 +3027,11 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
             : null;
     }
 
+    // A transfer raises several inventory events. Rebuild once after both containers agree.
+    private bool transferring;
     private void HandleInventoryChanged(PlayerItemInventory changedInventory)
     {
-        if (isOpen)
+        if (isOpen && !transferring)
         {
             RefreshInventoryView();
             RefreshKeyItemsView();

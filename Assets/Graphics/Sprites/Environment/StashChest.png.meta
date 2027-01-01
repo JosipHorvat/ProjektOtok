@@ -1,0 +1,386 @@
+fileFormatVersion: 2
+guid: e6d9bd7f6c6c20b49a244bda10d06ac3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -414295695429708712
+    second: StashChest_0
+  - first:
+      213: 5174866305891441404
+    second: StashChest_1
+  - first:
+      213: 3402853926526587067
+    second: StashChest_2
+  - first:
+      213: -7048111329942967328
+    second: StashChest_3
+  - first:
+      213: -6588338887854232021
+    second: StashChest_4
+  - first:
+      213: -9073598115401317562
+    second: StashChest_5
+  - first:
+      213: 325592842563348725
+    second: StashChest_6
+  - first:
+      213: -7501477385287202190
+    second: StashChest_7
+  - first:
+      213: -8921584687912391183
+    second: StashChest_8
+  - first:
+      213: 736141570056931450
+    second: StashChest_9
+  - first:
+      213: 5691446668453965162
+    second: StashChest_10
+  - first:
+      213: -1625350065005832388
+    second: StashChest_11
+  - first:
+      213: 4372306957773077502
+    second: StashChest_12
+  - first:
+      213: 1934377528845119028
+    second: StashChest_13
+  - first:
+      213: 47661753691383848
+    second: StashChest_14
+  - first:
+      213: -757866424598670375
+    second: StashChest_15
+  - first:
+      213: 6381072027929043015
+    second: StashChest_16
+  - first:
+      213: 8840787561806036849
+    second: StashChest_17
+  - first:
+      213: 6523720343249045704
+    second: StashChest_18
+  - first:
+      213: -5987172945603985587
+    second: StashChest_19
+  - first:
+      213: -5104105798918183364
+    second: StashChest_20
+  - first:
+      213: 636148811518165138
+    second: StashChest_21
+  - first:
+      213: -9019047986539148197
+    second: StashChest_22
+  - first:
+      213: -4238773809712445812
+    second: StashChest_23
+  - first:
+      213: -4271107966190259906
+    second: StashChest_24
+  - first:
+      213: 429596443164907941
+    second: StashChest_25
+  - first:
+      213: -3355542482977646423
+    second: StashChest_26
+  - first:
+      213: 6462890246767140623
+    second: StashChest_27
+  - first:
+      213: 8990151691208067862
+    second: StashChest_28
+  - first:
+      213: 3921421531626069412
+    second: StashChest_29
+  - first:
+      213: 2856157834686177669
+    second: StashChest_30
+  - first:
+      213: -3153774849452662553
+    second: StashChest_31
+  - first:
+      213: 702320476875137596
+    second: StashChest_32
+  - first:
+      213: -2115212988166819674
+    second: StashChest_33
+  - first:
+      213: -5855148657593240790
+    second: StashChest_34
+  - first:
+      213: -4317652249998459243
+    second: StashChest_35
+  - first:
+      213: -5551736848854003216
+    second: StashChest_36
+  - first:
+      213: 1564530160172728081
+    second: StashChest_37
+  - first:
+      213: 8901113558086885951
+    second: StashChest_38
+  - first:
+      213: 2742746678705100261
+    second: StashChest_39
+  - first:
+      213: 8550135603005490090
+    second: StashChest_40
+  - first:
+      213: 6320101326152082936
+    second: StashChest_41
+  - first:
+      213: 4299559214005324591
+    second: StashChest_42
+  - first:
+      213: 4598030088606335704
+    second: StashChest_43
+  - first:
+      213: 7372647712712553586
+    second: StashChest_44
+  - first:
+      213: 2358887197041644720
+    second: StashChest_45
+  - first:
+      213: -1194309879416491793
+    second: StashChest_46
+  - first:
+      213: 2612434258827626580
+    second: StashChest_47
+  - first:
+      213: 6532376111152925429
+    second: StashChest_48
+  - first:
+      213: -5228149219653376191
+    second: StashChest_49
+  - first:
+      213: 7903155630732822902
+    second: StashChest_50
+  - first:
+      213: 5967412398111216138
+    second: StashChest_51
+  - first:
+      213: 7011781472229876637
+    second: StashChest_52
+  - first:
+      213: 4476505563107697677
+    second: StashChest_53
+  - first:
+      213: 5707511309462268538
+    second: StashChest_54
+  - first:
+      213: 8323947037466498459
+    second: StashChest_55
+  - first:
+      213: -4484576696549623899
+    second: StashChest_56
+  - first:
+      213: -7443927530313847849
+    second: StashChest_57
+  - first:
+      213: -5174001350022142003
+    second: StashChest_58
+  - first:
+      213: 4359252557106883444
+    second: StashChest_59
+  - first:
+      213: -346050995967749024
+    second: StashChest_60
+  - first:
+      213: -4748341731299284031
+    second: StashChest_61
+  - first:
+      213: -8535898403571062166
+    second: StashChest_62
+  - first:
+      213: -2109274662284542770
+    second: StashChest_63
+  - first:
+      213: -2202625965347661118
+    second: StashChest_64
+  - first:
+      213: 9055227601410912184
+    second: StashChest_65
+  - first:
+      213: -5334807365914833781
+    second: StashChest_66
+  - first:
+      213: 1706457222802379449
+    second: StashChest_67
+  - first:
+      213: -7830789744821395479
+    second: StashChest_68
+  - first:
+      213: 8028156234559235061
+    second: StashChest_69
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 700
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Stash Body
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 58
+        width: 1196
+        height: 486
+      alignment: 9
+      pivot: {x: 0.5, y: 0.02}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 46087b61d1553ee45a4493a1711d0805
+      internalID: 61949447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Stash Lid
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 688
+        width: 1196
+        height: 474
+      alignment: 9
+      pivot: {x: 0.5, y: 0.142}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1017d718af0f25f4b9b685ae6c9b7701
+      internalID: 1687855126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 8fdfeb06dec200740b160c79925cfd20
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Stash Body: 61949447
+      Stash Lid: 1687855126
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

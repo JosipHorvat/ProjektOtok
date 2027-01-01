@@ -353,7 +353,8 @@ public sealed class ItemInstance : ISerializationCallbackReceiver{
 
         if (definition is AmmoDefinition currentAmmo && candidateDefinition is AmmoDefinition candidateAmmo)
         {
-            return currentAmmo.AmmunitionType == candidateAmmo.AmmunitionType &&
+            return !currentAmmo.SeparateBoxes && !candidateAmmo.SeparateBoxes &&
+                   currentAmmo.AmmunitionType == candidateAmmo.AmmunitionType &&
                    string.Equals(currentAmmo.StackCompatibilityKey, candidateAmmo.StackCompatibilityKey, StringComparison.Ordinal);
         }
 

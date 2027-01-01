@@ -304,44 +304,70 @@ public sealed class SaveSlotMenu : MonoBehaviour
         Panel(-800,-800,2880,2320,new Color(.026f,.018f,.02f,.76f));
         Panel(82,40,1116,640,Gold);
         Panel(84,42,1112,636,Ink);
-        Text(newGame ? "NEW GAME" : saving ? "SAVE GAME" : "LOAD GAME",122,60,650,56,39,Paper,true);
-        Text(newGame ? "CHOOSE A SLOT" : "CASE RECORDS",936,66,235,44,21,Gold,true);
-        Text("SLOT",128,129,110,32,17,Muted);
-        Text("AREA",245,129,220,32,17,Muted);
-        Text("PLAY TIME",604,129,160,32,17,Muted);
-        Text("LAST SAVED",782,129,200,32,17,Muted);
         int start = selected / PageSize * PageSize;
+        int pages = (info.Length + PageSize - 1) / PageSize;
+        string heading = newGame ? "CHOOSE A SLOT" : "CASE RECORDS";
+        if (pages > 1) heading += $"    {start / PageSize + 1} / {pages}";
+        Text(newGame ? "NEW GAME" : saving ? "SAVE GAME" : "LOAD GAME",130,58,650,56,39,Paper,true);
+        Text(heading,848,66,312,44,20,Gold,true,true);
+        Panel(110,120,1060,1,Gold);
+        Text("SLOT",124,129,94,32,17,Muted,true,true);
+        Text("AREA",250,129,300,32,17,Muted,true);
+        Text("PLAY TIME",644,129,170,32,17,Muted,true,true);
+        Text("LAST SAVED",855,129,295,32,17,Muted,true,true);
         for (int i=start; i<Mathf.Min(info.Length,start+PageSize); i++)
         {
             int index=i;
             var slot=info[i];
             float y=170+(i-start)*69;
             bool focus=i==selected;
-            Color fg=focus ? Paper : Muted;
-            Panel(110,y,1060,63,focus ? new Color(.13f,.29f,.30f) : new Color(.027f,.069f,.08f),()=>Choose(index));
-            if (focus) Panel(110,y,5,63,Gold).raycastTarget=false;
-            Text((i+1).ToString("00"),128,y,94,63,25,focus?Gold:Muted,true);
-            Text(slot.IsOccupied ? slot.SceneName : exists[i] ? "Unreadable save" : "No data",245,y,335,63,23,fg,true);
+            Color fg = focus ? Paper : Muted;
+            Panel(110,y,1060,63,focus ? new Color(.115f,.26f,.27f) :
+                new Color(.025f,.066f,.078f),()=>Choose(index));
+            if (focus)
+            {
+                Panel(110,y,5,63,Gold).raycastTarget=false;
+                Panel(1165,y,5,63,Gold).raycastTarget=false;
+            }
+            Panel(228,y+13,1,37,focus ? Gold : new Color(.16f,.25f,.26f)).raycastTarget=false;
+            Text((i+1).ToString("00"),124,y,94,63,25,focus?Gold:Muted,true,true);
+            Text(slot.IsOccupied ? slot.SceneName : exists[i] ? "Unreadable save" : "Empty slot",
+                250,y,380,63,slot.IsOccupied ? 23 : 20,exists[i] && !slot.IsOccupied ? Red : fg,slot.IsOccupied);
             if (slot.IsOccupied)
             {
                 var t=TimeSpan.FromSeconds(Mathf.Clamp(slot.PlaytimeSeconds,0,315360000));
-                Text($"{(int)t.TotalHours:00}h {t.Minutes:00}m",604,y,160,63,21,fg);
+                Text($"{(int)t.TotalHours:00}h {t.Minutes:00}m",644,y,170,63,21,fg,false,true);
                 if (DateTimeOffset.TryParse(slot.LastSavedAtUtc,out var date))
-                    Text(date.LocalDateTime.ToString("dd MMM yyyy   HH:mm",System.Globalization.CultureInfo.InvariantCulture),782,y,254,63,20,fg);
-            }
-            if (!saving && !newGame && exists[i] && manager.Settings.showDeleteButton)
-            {
-                Panel(1040,y+10,115,43,new Color(.26f,.105f,.10f),()=>AskDelete(index));
-                Text("Delete",1060,y+10,94,43,19,Paper,true);
+                    Text(date.LocalDateTime.ToString("dd MMM yyyy   HH:mm",System.Globalization.CultureInfo.InvariantCulture),
+                        855,y,295,63,20,fg,false,true);
             }
         }
         Panel(110,602,1060,1,Gold);
-        Panel(1040,616,115,44,new Color(.15f,.25f,.25f),Back);
-        Text("Back",1070,616,85,44,19,Paper,true);
-        var hints=pad ? "D-pad   Move       A   Select       B   Back" : "W / S   Move       Space   Select       Esc   Back";
-        if (!saving && !newGame && manager.Settings.showDeleteButton) hints+=pad?"       X   Delete":"       Del   Delete";
-        Text(prompt == Prompt.None ? message ?? hints : hints,127,614,895,48,19,message==null?Paper:Gold);
+        if (prompt == Prompt.None && message != null)
+            Text(message,110,579,1060,23,17,Gold,false,true);
+        bool showDelete = !saving && !newGame && manager.Settings.showDeleteButton;
+        float x = showDelete ? 310 : 420;
+        Hint(x, "W / S", "D-pad", "Move", Paper);
+        Hint(x+220, "Space", "A", "Select", Paper);
+        if (showDelete) Hint(x+440, "Del", "X", "Delete", exists[selected] ? Red : Muted);
+        Hint(x+(showDelete ? 660 : 440), "Esc", "B", "Back", Paper);
         if (prompt != Prompt.None) DrawDialog();
+    }
+
+    private void Hint(float center, string keyboard, string controller, string action, Color color)
+    {
+        bool dpad = pad && controller == "D-pad";
+        float width = pad ? 34 : 80;
+        var cap = Panel(center-width-5,623,width,34,theme ? Color.white : Gold);
+        cap.raycastTarget = false;
+        if (theme)
+        {
+            cap.sprite = dpad ? theme.inputDpad : pad ? theme.inputPad : theme.inputKey;
+            cap.preserveAspect = pad;
+        }
+        if (!dpad || !theme)
+            Text(pad ? controller : keyboard,center-width-5,623,width,34,16,pad && theme ? Paper : Ink,true,true);
+        Text(action,center+5,620,100,40,19,color,true);
     }
 
     private void DrawDialog()

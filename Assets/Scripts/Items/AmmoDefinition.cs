@@ -5,6 +5,9 @@ using UnityEngine;
 public sealed class AmmoDefinition : ItemDefinition
 {
     [Header("Ammunition")]
+    [SerializeField] private bool separateBoxes;
+    public bool SeparateBoxes => separateBoxes;
+
     [Tooltip("Reserve-ammo pool used by compatible weapon definitions.")]
     [SerializeField] private WeaponDefinition.AmmunitionType itemAmmunitionType;
     [Tooltip("Optional stack group for compatible ammo variants. Empty uses the ammo type name.")]

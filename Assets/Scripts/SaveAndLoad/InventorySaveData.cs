@@ -5,7 +5,8 @@ using System.Collections.Generic;
 [Serializable]
 public sealed class InventorySaveData
 {
-    public const int CurrentSchemaVersion = 6;
+    public const int HorizontalAmmoSchemaVersion = 7;
+    public const int CurrentSchemaVersion = HorizontalAmmoSchemaVersion;
     public const int DirectCaseDimensionsSchemaVersion = 5;
     public const int InstalledAttachmentCollectionSchemaVersion = 4;
 

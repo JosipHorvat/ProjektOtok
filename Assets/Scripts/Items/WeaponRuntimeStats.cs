@@ -37,7 +37,10 @@ public readonly struct WeaponRuntimeStats
     public static WeaponRuntimeStats Resolve(
         WeaponDefinition definition,
         ItemInstance weaponInstance,
-        IReadOnlyList<ItemInstance> installedAttachments)
+        IReadOnlyList<ItemInstance> installedAttachments,
+        WeaponUpgradeType? previewUpgrade = null,
+        ItemInstance previewPart = null,
+        bool removing = false)
     {
         if (definition == null)
         {
@@ -51,34 +54,36 @@ public readonly struct WeaponRuntimeStats
         {
             if (TryGetUniqueUpgradeOption(definition, WeaponUpgradeType.FireRate, out WeaponUpgradeOption fireRateOption))
             {
-                fireRateAdjustment += fireRateOption.valuePerLevel * weaponInstance.GetUpgradeLevel(WeaponUpgradeType.FireRate);
+                fireRateAdjustment += fireRateOption.valuePerLevel * (weaponInstance.GetUpgradeLevel(WeaponUpgradeType.FireRate) + (previewUpgrade == WeaponUpgradeType.FireRate ? 1 : 0));
             }
 
             if (TryGetUniqueUpgradeOption(definition, WeaponUpgradeType.Accuracy, out WeaponUpgradeOption accuracyOption))
             {
-                accuracySpreadReduction += accuracyOption.valuePerLevel * weaponInstance.GetUpgradeLevel(WeaponUpgradeType.Accuracy);
+                accuracySpreadReduction += accuracyOption.valuePerLevel * (weaponInstance.GetUpgradeLevel(WeaponUpgradeType.Accuracy) + (previewUpgrade == WeaponUpgradeType.Accuracy ? 1 : 0));
             }
 
+            void ApplyModifier(WeaponAttachmentDefinition part)
+            {
+                if (string.Equals(part.ModifierId, FireRateModifierId, StringComparison.OrdinalIgnoreCase))
+                    fireRateAdjustment += part.ModifierValue;
+                else if (string.Equals(part.ModifierId, AccuracyModifierId, StringComparison.OrdinalIgnoreCase))
+                    accuracySpreadReduction += part.ModifierValue;
+            }
+
+            if (!removing && previewPart?.Definition is WeaponAttachmentDefinition extra) ApplyModifier(extra);
             if (installedAttachments != null)
             {
                 for (int index = 0; index < installedAttachments.Count; index++)
                 {
                     ItemInstance attachmentInstance = installedAttachments[index];
-                    if (attachmentInstance == null ||
+                    if (attachmentInstance == null || (removing && attachmentInstance == previewPart) ||
                         !ContainsAttachmentId(weaponInstance.InstalledAttachmentInstanceIds, attachmentInstance.InstanceId) ||
                         !(attachmentInstance.Definition is WeaponAttachmentDefinition attachmentDefinition))
                     {
                         continue;
                     }
 
-                    if (string.Equals(attachmentDefinition.ModifierId, FireRateModifierId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        fireRateAdjustment += attachmentDefinition.ModifierValue;
-                    }
-                    else if (string.Equals(attachmentDefinition.ModifierId, AccuracyModifierId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        accuracySpreadReduction += attachmentDefinition.ModifierValue;
-                    }
+                    ApplyModifier(attachmentDefinition);
                 }
             }
         }

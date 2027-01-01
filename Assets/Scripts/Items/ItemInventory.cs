@@ -1678,7 +1678,8 @@ public sealed class ItemInventory : ISerializationCallbackReceiver
 
         if (first is AmmoDefinition firstAmmo && second is AmmoDefinition secondAmmo)
         {
-            return firstAmmo.AmmunitionType == secondAmmo.AmmunitionType &&
+            return !firstAmmo.SeparateBoxes && !secondAmmo.SeparateBoxes &&
+                   firstAmmo.AmmunitionType == secondAmmo.AmmunitionType &&
                    string.Equals(firstAmmo.StackCompatibilityKey, secondAmmo.StackCompatibilityKey, StringComparison.Ordinal);
         }
 

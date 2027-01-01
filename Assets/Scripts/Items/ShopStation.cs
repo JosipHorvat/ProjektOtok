@@ -16,6 +16,10 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
     [Tooltip("Optional device-aware prompt displayed while the player is in range.")]
     [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
 
+    [Header("World art")]
+    [SerializeField] private GameObject shopVisual;
+    [SerializeField] private Vector2 visualOffset = new Vector2(0,-.3f);
+
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
     private CircleCollider2D interactionCollider;
@@ -46,6 +50,26 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
             interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
         }
 
+        if (!shopVisual)
+        {
+            var prefab = Resources.Load<GameObject>("SupplyShop");
+            if (prefab)
+            {
+                shopVisual = Instantiate(prefab,transform);
+                shopVisual.transform.localPosition = visualOffset;
+            }
+        }
+        if (shopVisual)
+        {
+            if (TryGetComponent<SpriteRenderer>(out var placeholder)) placeholder.enabled = false;
+            var icon = interactionPrompt ? interactionPrompt.GetComponentInChildren<SpriteRenderer>(true) : null;
+            if (icon)
+            {
+                icon.transform.position = shopVisual.transform.position + Vector3.up * 2.45f;
+                icon.sortingLayerName = "ForeGround";
+                icon.sortingOrder = 100;
+            }
+        }
         EnsureStockInitialized();
     }
 
@@ -163,6 +187,16 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         return true;
     }
 
+    public static string SaleRestriction(ItemInstance item)
+    {
+        var def = item.Definition;
+        if (item.IsEquipped) return "Unequip first";
+        if (!def.CanBeSold || def.SellPrice <= 0 ||
+            def.Category is ItemCategory.Weapon or ItemCategory.Equipment or ItemCategory.Attachment or ItemCategory.CapacityUpgrade)
+            return "Not for sale";
+        return null;
+    }
+
     /// <summary>Sells an eligible carried stack atomically; unique equipment is blocked until shop stock retains its instance state.</summary>
     public bool TrySell(PlayerItemInventory playerInventory, string instanceId, out string resultMessage)
     {
@@ -199,22 +233,10 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
             }
         }
 
-        if (!definition.CanBeSold || definition.SellPrice <= 0)
+        string restriction = SaleRestriction(item);
+        if (restriction != null)
         {
-            resultMessage = $"{definition.DisplayName} is protected or not eligible for sale.";
-            return false;
-        }
-
-        if (item.IsEquipped)
-        {
-            resultMessage = $"Unequip {definition.DisplayName} before selling it.";
-            return false;
-        }
-
-        if (definition.Category == ItemCategory.Weapon || definition.Category == ItemCategory.Equipment ||
-            definition.Category == ItemCategory.Attachment || definition.Category == ItemCategory.CapacityUpgrade)
-        {
-            resultMessage = $"{definition.DisplayName} has per-instance state the shop does not preserve yet, so it cannot be sold.";
+            resultMessage = restriction;
             return false;
         }
 
@@ -493,7 +515,8 @@ public sealed class ShopStockEntry
     public int CurrentStock => currentStock;
 
     /// <summary>Gets the number of item units provided by one purchase.</summary>
-    public int QuantityPerPurchase => quantityPerPurchase;
+    public int QuantityPerPurchase => itemDefinition is AmmoDefinition ammo && ammo.SeparateBoxes
+        ? ammo.MaximumStackSize : quantityPerPurchase;
 
     internal void SetCurrentStock(int value)
     {
