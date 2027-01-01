@@ -1,10 +1,10 @@
-using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Controls the main menu and the authored save-slot canvas.
+/// Controls the title screen and opens the shared save browser.
 /// </summary>
 public class MainMenuManager : MonoBehaviour
 {
@@ -19,18 +19,10 @@ public class MainMenuManager : MonoBehaviour
 
     [Header("Authored Save Slots UI")]
     [SerializeField] private GameObject saveSlotsCanvas;
-    [SerializeField] private Button[] saveSlotButtons;
-    [SerializeField] private Text[] saveSlotMetadata;
-
-    [SerializeField] private Button[] deleteSlotButtons;
-    [SerializeField] private Button returnButton;
-
-    private GameObject mainMenuPanel;
-
     private void Start()
     {
-        mainMenuPanel = newGameButton != null ? newGameButton.transform.parent.gameObject : null;
-        ConfigureSaveSlotButtons();
+        if (saveSlotsCanvas) saveSlotsCanvas.SetActive(false);
+        StyleTitleScreen();
         SelectFirstButton();
 
         newGameButton?.onClick.AddListener(StartNewGame);
@@ -48,26 +40,9 @@ public class MainMenuManager : MonoBehaviour
         creditsButton?.onClick.RemoveListener(OpenCredits);
         quitButton?.onClick.RemoveListener(QuitGame);
 
-        if (saveSlotButtons != null)
-        {
-            foreach (Button saveSlotButton in saveSlotButtons)
-            {
-                saveSlotButton?.onClick.RemoveAllListeners();
-            }
-        }
-
-        if (deleteSlotButtons != null)
-        {
-            foreach (Button deleteButton in deleteSlotButtons)
-            {
-                deleteButton?.onClick.RemoveAllListeners();
-            }
-        }
-
-        returnButton?.onClick.RemoveListener(CloseLoadGame);
     }
 
-    /// <summary>Starts a new game in the first available save slot.</summary>
+    /// <summary>Starts a fresh session without writing a slot.</summary>
     public void StartNewGame()
     {
         if (SceneManagement.Instance == null)
@@ -76,66 +51,10 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
-        SceneManagement.Instance.StartNewGame();
+        SaveSlotMenu.Open(null, null, startNewGame: true);
     }
 
-    /// <summary>Opens the authored Load Game panel and refreshes all configured slots.</summary>
-    public void LoadGame()
-    {
-        if (SaveManager.Instance == null)
-        {
-            Debug.LogError("MainMenuManager: SaveManager is not available.", this);
-            return;
-        }
-
-        if (!HasValidSaveSlotReferences())
-        {
-            return;
-        }
-
-        RefreshSaveSlots();
-        mainMenuPanel?.SetActive(false);
-        saveSlotsCanvas.SetActive(true);
-        SelectFirstAvailableSaveSlot();
-    }
-
-    /// <summary>Closes the Load Game panel and returns to the main menu.</summary>
-    public void CloseLoadGame()
-    {
-        saveSlotsCanvas?.SetActive(false);
-        mainMenuPanel?.SetActive(true);
-        SelectFirstButton();
-    }
-
-    /// <summary>Loads an occupied save slot.</summary>
-    public void LoadSaveSlot(int slotIndex)
-    {
-        if (SceneManagement.Instance == null || SaveManager.Instance == null)
-        {
-            return;
-        }
-
-        if (!SaveManager.Instance.HasSavedData(slotIndex))
-        {
-            return;
-        }
-
-        SceneManagement.Instance.LoadSavedGame(slotIndex);
-    }
-
-    /// <summary>Deletes an occupied save slot and refreshes the authored slot canvas.</summary>
-    public void DeleteSaveSlot(int slotIndex)
-    {
-        if (SaveManager.Instance == null || !SaveManager.Instance.HasSavedData(slotIndex))
-        {
-            return;
-        }
-
-        SaveManager.Instance.DeleteSlot(slotIndex);
-        RefreshSaveSlots();
-        SelectFirstAvailableSaveSlot();
-    }
-
+    public void LoadGame() => SaveSlotMenu.Open(null, null);
 
     public void OpenOptionsMenu()
     {
@@ -160,151 +79,84 @@ public class MainMenuManager : MonoBehaviour
         SceneManagement.Instance?.QuitGame();
     }
 
-    private void ConfigureSaveSlotButtons()
-    {
-        if (!HasValidSaveSlotReferences())
-        {
-            return;
-        }
-
-        for (int slotIndex = 0; slotIndex < saveSlotButtons.Length; slotIndex++)
-        {
-            int selectedSlotIndex = slotIndex;
-            Button slotButton = saveSlotButtons[slotIndex];
-            slotButton.onClick.RemoveAllListeners();
-            slotButton.onClick.AddListener(() => LoadSaveSlot(selectedSlotIndex));
-
-            Button deleteButton = deleteSlotButtons[slotIndex];
-            deleteButton.onClick.RemoveAllListeners();
-            deleteButton.onClick.AddListener(() => DeleteSaveSlot(selectedSlotIndex));
-        }
-
-        ConfigureExplicitNavigation();
-        returnButton.onClick.RemoveAllListeners();
-        returnButton.onClick.AddListener(CloseLoadGame);
-        saveSlotsCanvas.SetActive(false);
-    }
-
-    private void RefreshSaveSlots()
-    {
-        int slotCount = Mathf.Min(saveSlotButtons.Length, saveSlotMetadata.Length, SaveManager.SlotCount);
-        for (int slotIndex = 0; slotIndex < slotCount; slotIndex++)
-        {
-            SaveSlotInfo slotInfo = SaveManager.Instance.GetSlotInfo(slotIndex);
-            saveSlotButtons[slotIndex].interactable = true;
-            deleteSlotButtons[slotIndex].gameObject.SetActive(slotInfo.IsOccupied);
-            deleteSlotButtons[slotIndex].interactable = slotInfo.IsOccupied;
-            saveSlotMetadata[slotIndex].text = BuildSlotLabel(slotInfo);
-        }
-    }
-
-    private void SelectFirstAvailableSaveSlot()
-    {
-        Button selectedButton = returnButton;
-        if (saveSlotButtons != null)
-        {
-            foreach (Button slotButton in saveSlotButtons)
-            {
-                if (slotButton != null && slotButton.interactable)
-                {
-                    selectedButton = slotButton;
-                    break;
-                }
-            }
-        }
-
-        EventSystem.current?.SetSelectedGameObject(selectedButton != null ? selectedButton.gameObject : null);
-    }
-
-    private static string BuildSlotLabel(SaveSlotInfo slotInfo)
-    {
-        if (!slotInfo.IsOccupied)
-        {
-            return $"Slot {slotInfo.SlotIndex + 1}  -  Empty";
-        }
-
-        string sceneName = string.IsNullOrWhiteSpace(slotInfo.SceneName) ? "Unknown scene" : slotInfo.SceneName;
-        string lastSaved = "Unknown date";
-        if (DateTime.TryParse(slotInfo.LastSavedAtUtc, out DateTime savedAt))
-        {
-            lastSaved = savedAt.ToLocalTime().ToString("g");
-        }
-
-        TimeSpan playtime = TimeSpan.FromSeconds(Mathf.Max(0f, slotInfo.PlaytimeSeconds));
-        return $"Slot {slotInfo.SlotIndex + 1}  |  {sceneName}  |  {lastSaved}  |  Playtime {playtime.Hours:D2}:{playtime.Minutes:D2}:{playtime.Seconds:D2}";
-    }
-
-    private bool HasValidSaveSlotReferences()
-    {
-        if (saveSlotsCanvas == null || returnButton == null || saveSlotButtons == null || saveSlotMetadata == null || deleteSlotButtons == null)
-        {
-            Debug.LogError("MainMenuManager: Assign Save Slots Canvas, Return button, slot buttons, and metadata fields.", this);
-            return false;
-        }
-
-        if (saveSlotButtons.Length != SaveManager.SlotCount || saveSlotMetadata.Length != SaveManager.SlotCount || deleteSlotButtons.Length != SaveManager.SlotCount)
-        {
-            Debug.LogError($"MainMenuManager: The authored UI must contain exactly {SaveManager.SlotCount} slot buttons and metadata labels.", this);
-            return false;
-        }
-
-        for (int index = 0; index < SaveManager.SlotCount; index++)
-        {
-            if (saveSlotButtons[index] == null || saveSlotMetadata[index] == null || deleteSlotButtons[index] == null)
-            {
-                Debug.LogError($"MainMenuManager: Save slot {index + 1} has an unassigned button or metadata label.", this);
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     private void SelectFirstButton()
     {
         EventSystem.current?.SetSelectedGameObject(firstSelectedButton != null ? firstSelectedButton.gameObject : null);
     }
 
-    private void ConfigureExplicitNavigation()
+
+    private void StyleTitleScreen()
     {
-        for (int index = 0; index < saveSlotButtons.Length; index++)
+        var theme = Resources.Load<InventoryTheme>("InventoryTheme");
+        if (!theme || !newGameButton) return;
+        var panel = (RectTransform)newGameButton.transform.parent;
+        var scaler = panel.GetComponentInParent<CanvasScaler>();
+        scaler.referenceResolution = new Vector2(1280, 720);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+        Image Art(Transform parent, Sprite sprite, string label, float x, float y, float w, float h)
         {
-            Button slotButton = saveSlotButtons[index];
-            Button deleteButton = deleteSlotButtons[index];
-            Navigation slotNavigation = CreateNavigation(
-                index > 0 ? saveSlotButtons[index - 1] : returnButton,
-                index + 1 < saveSlotButtons.Length ? saveSlotButtons[index + 1] : returnButton,
-                deleteButton,
-                deleteButton);
-            Navigation deleteNavigation = CreateNavigation(
-                index > 0 ? deleteSlotButtons[index - 1] : returnButton,
-                index + 1 < deleteSlotButtons.Length ? deleteSlotButtons[index + 1] : returnButton,
-                slotButton,
-                slotButton);
-            slotButton.navigation = slotNavigation;
-            deleteButton.navigation = deleteNavigation;
+            var image = new GameObject(label, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.rectTransform.sizeDelta = new Vector2(w, h);
+            image.rectTransform.anchoredPosition = new Vector2(x, y);
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
         }
 
-        Navigation returnNavigation = CreateNavigation(
-            saveSlotButtons.Length > 0 ? saveSlotButtons[saveSlotButtons.Length - 1] : null,
-            null,
-            null,
-            null);
-        returnButton.navigation = returnNavigation;
-    }
-
-    private static Navigation CreateNavigation(Button up, Button down, Button left, Button right)
-    {
-        return new Navigation
+        void Label(Transform parent, string value, float y, float width, int size, Color color)
         {
-            mode = Navigation.Mode.Explicit,
-            wrapAround = false,
-            selectOnUp = up,
-            selectOnDown = down,
-            selectOnLeft = left,
-            selectOnRight = right
-        };
-    }
+            var label = new GameObject(value, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+            label.transform.SetParent(parent, false);
+            label.rectTransform.sizeDelta = new Vector2(width, size * 1.4f);
+            label.rectTransform.anchoredPosition = new Vector2(0, y);
+            label.font = theme.bold;
+            label.fontSize = size;
+            label.text = value;
+            label.color = color;
+            label.alignment = TextAlignmentOptions.Center;
+            label.raycastTarget = false;
+        }
 
-    
+        var desk = Art(panel.parent, theme.backgroundDesk, "Desk", 0, 0, 0, 0);
+        desk.transform.SetAsFirstSibling();
+        desk.rectTransform.anchorMin = Vector2.zero;
+        desk.rectTransform.anchorMax = Vector2.one;
+        desk.color = new Color(.62f,.62f,.66f);
+        var page = Art(desk.transform, theme.notebookJournal, "Case file", -264, 0, 468, 554);
+        page.transform.localRotation = Quaternion.Euler(0, 0, 5);
+        var ink = new Color(.16f,.10f,.085f);
+        Label(page.transform, "INVESTIGATION FILE", 173, 370, 21, ink);
+        Art(page.transform, theme.notebookRule, "Rule", 0, 141, 344, 4);
+        Label(page.transform, "OTOK", 54, 405, 106, ink);
+        Label(page.transform, "Missing persons", -30, 365, 28, ink);
+        var stamp = Art(page.transform, theme.notebookStamp, "Status", 22, -146, 242, 70);
+        stamp.transform.localRotation = Quaternion.Euler(0, 0, -13);
+        Label(stamp.transform, "UNSOLVED", 0, 220, 29, new Color(.55f,.08f,.055f));
+        Art(page.transform, theme.notebookClip, "Clip", 165, 232, 44, 104);
+
+        panel.anchoredPosition = new Vector2(276, 0);
+        panel.sizeDelta = new Vector2(390, 410);
+        panel.GetComponent<Image>().enabled = false;
+        panel.GetComponent<VerticalLayoutGroup>().spacing = 12;
+        var paper = new Color(1f,.91f,.74f);
+        foreach (var button in new[] {newGameButton, loadGameButton, optionsButton, creditsButton, quitButton})
+        {
+            if (!button) continue;
+            var old = button.GetComponentInChildren<Text>();
+            old.enabled = false;
+            button.image.rectTransform.sizeDelta = new Vector2(370, 68);
+            button.image.sprite = theme.controlsNormal;
+            button.image.type = Image.Type.Simple;
+            button.image.color = Color.white;
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState
+            {
+                selectedSprite = theme.controlsFocus, highlightedSprite = theme.controlsFocus,
+                pressedSprite = theme.controlsPressed, disabledSprite = theme.controlsDisabled
+            };
+            Label(button.transform, old.text, 0, 330, 25, paper);
+        }
+    }
 }

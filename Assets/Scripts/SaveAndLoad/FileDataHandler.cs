@@ -18,7 +18,7 @@ public sealed class FileDataHandler
     }
 
     /// <summary>Serializes and writes save data to disk.</summary>
-    public void Save(GameData data)
+    public bool Save(GameData data)
     {
         string fullPath = Path.Combine(dataDirectoryPath, dataFileName);
         try
@@ -26,13 +26,20 @@ public sealed class FileDataHandler
             Directory.CreateDirectory(dataDirectoryPath);
             string serializedData = JsonUtility.ToJson(data, true);
             if (encryptData) serializedData = EncryptDecrypt(serializedData);
-            File.WriteAllText(fullPath, serializedData);
+            string temp = fullPath + ".tmp";
+            File.WriteAllText(temp, serializedData);
+            if (File.Exists(fullPath)) File.Replace(temp, fullPath, null);
+            else File.Move(temp, fullPath);
+            return true;
         }
         catch (Exception exception)
         {
             Debug.LogError($"SaveManager: Could not save '{fullPath}'.\n{exception}");
+            return false;
         }
     }
+
+    public bool Exists => File.Exists(Path.Combine(dataDirectoryPath, dataFileName));
 
     /// <summary>Loads and deserializes save data from disk, or returns null when no file exists.</summary>
     public GameData Load()
@@ -44,11 +51,13 @@ public sealed class FileDataHandler
         {
             string serializedData = File.ReadAllText(fullPath);
             if (encryptData) serializedData = EncryptDecrypt(serializedData);
-            return JsonUtility.FromJson<GameData>(serializedData);
+            var data = JsonUtility.FromJson<GameData>(serializedData);
+            return data != null && (!string.IsNullOrWhiteSpace(data.lastPlayedSceneName) ||
+                !string.IsNullOrWhiteSpace(data.checkpointSceneName)) ? data : null;
         }
         catch (Exception exception)
         {
-            Debug.LogError($"SaveManager: Could not load '{fullPath}'.\n{exception}");
+            Debug.LogWarning($"SaveManager: Could not load '{fullPath}'.\n{exception}");
             return null;
         }
     }

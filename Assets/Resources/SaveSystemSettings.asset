@@ -23,5 +23,3 @@ MonoBehaviour:
   showSaveTime: 1
   showPlaytime: 1
   showDeleteButton: 1
-  saveOnApplicationQuit: 1
-  saveOnApplicationPause: 1

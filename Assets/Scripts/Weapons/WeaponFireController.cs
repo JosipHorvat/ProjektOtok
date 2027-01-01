@@ -8,7 +8,8 @@ public sealed class WeaponFireController : MonoBehaviour
 {
     private const float MinimumShotInterval = 0.001f;
     private const float MinimumAimInputSqrMagnitude = 0.04f;
-    private const float MinimumDirectionSqrMagnitude = 0.0001f;
+    private static readonly float FullCorrectionDot = Mathf.Cos(15f * Mathf.Deg2Rad);
+    private static readonly float BarrelOnlyDot = Mathf.Cos(45f * Mathf.Deg2Rad);
 
     public PlayerInputReader inputReader;
 
@@ -375,10 +376,17 @@ public sealed class WeaponFireController : MonoBehaviour
 
         Vector3 mouseWorldPosition = aimCamera.ScreenToWorldPoint(
             new Vector3(aimInput.x, aimInput.y, cameraDepth));
-        Vector2 mouseDirection = mouseWorldPosition - bulletEjectPoint.position;
-        return mouseDirection.sqrMagnitude > MinimumDirectionSqrMagnitude
-            ? mouseDirection.normalized
-            : weapon.transform.right;
+        return ResolveMouseDirection(weapon.transform.right, mouseWorldPosition - bulletEjectPoint.position);
+    }
+
+    public static Vector2 ResolveMouseDirection(Vector2 barrelForward, Vector2 muzzleToCursor)
+    {
+        // A cursor on the gun lies behind the muzzle. Fade out parallax
+        // correction near the tip so crossing it cannot reverse the shot.
+        Vector2 target = muzzleToCursor.normalized;
+        float alignment = Vector2.Dot(barrelForward, target);
+        float weight = Mathf.InverseLerp(BarrelOnlyDot, FullCorrectionDot, alignment);
+        return Vector2.Lerp(barrelForward, target, Mathf.SmoothStep(0f, 1f, weight)).normalized;
     }
 
     private WeaponRuntimeStats GetRuntimeStats(WeaponDefinition definition, ItemInstance weaponItem)

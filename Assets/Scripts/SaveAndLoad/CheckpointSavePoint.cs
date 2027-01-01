@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>Interactable save point that stores the player's current position.</summary>
 [RequireComponent(typeof(Collider2D))]
@@ -59,7 +58,7 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
         }
     }
 
-    /// <summary>Saves this checkpoint using the player in the trigger, or the scene player as fallback.</summary>
+    /// <summary>Offers a manual save without changing the slot until confirmed.</summary>
     public void Interact()
     {
         if (SaveManager.Instance == null)
@@ -75,12 +74,7 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
             return;
         }
 
-        SaveManager.Instance.SaveCheckpoint(
-            CheckpointId,
-            SceneManager.GetActiveScene().name,
-            player.transform.position);
-
-        Debug.Log($"CheckpointSavePoint '{name}': game saved.");
+        SaveSlotMenu.Open(this, player);
     }
 
     /// <summary>Sets the ID used by a checkpoint created by the save system.</summary>

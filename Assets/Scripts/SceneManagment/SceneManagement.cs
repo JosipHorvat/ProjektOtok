@@ -84,10 +84,9 @@ public class SceneManagement : MonoBehaviour
         return true;
     }
 
-    /// <summary>Returns to the title menu after saving the active slot.</summary>
+    /// <summary>Returns to the title menu without changing manual saves.</summary>
     public void LoadMainMenu()
     {
-        SaveManager.Instance?.SaveGame();
         IsLoading = false;
         LoadScene(mainMenuScene);
     }
@@ -106,7 +105,7 @@ public class SceneManagement : MonoBehaviour
             return;
         }
 
-        SaveManager.Instance?.SaveGame();
+        SaveManager.Instance?.CaptureSession();
         PendingEntrance = entrance;
         needsEntrancePlacement = true;
         IsLoading = true;
@@ -122,7 +121,7 @@ public class SceneManagement : MonoBehaviour
             return;
         }
 
-        SaveManager.Instance?.SaveGame();
+        SaveManager.Instance?.CaptureSession();
         LoadScene(SceneManager.GetActiveScene().name);
     }
 

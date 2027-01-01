@@ -15,6 +15,4 @@ public sealed class SaveSystemSettings : ScriptableObject
     public bool showSaveTime = true;
     public bool showPlaytime = true;
     public bool showDeleteButton = true;
-    public bool saveOnApplicationQuit = true;
-    public bool saveOnApplicationPause = true;
 }

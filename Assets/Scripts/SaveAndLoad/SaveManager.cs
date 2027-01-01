@@ -17,7 +17,6 @@ public sealed class SaveManager : MonoBehaviour
     [SerializeField] private bool encrypData;
     private GameData gameData;
     private List<ISaveManager> saveManagers = new List<ISaveManager>();
-    private FileDataHandler dataHandler;
     private float sessionStartTime;
 
     public int ActiveSlot { get; private set; }
@@ -38,7 +37,7 @@ public sealed class SaveManager : MonoBehaviour
         if (settings == null) settings = ScriptableObject.CreateInstance<SaveSystemSettings>();
         if (!string.IsNullOrWhiteSpace(settings.saveFileName)) fileName = settings.saveFileName;
         encrypData = settings.encryptData;
-        sessionStartTime = Time.unscaledTime;
+        sessionStartTime = Time.time;
         SceneManager.sceneLoaded += HandleSceneLoaded;
         DontDestroyOnLoad(gameObject);
     }
@@ -54,7 +53,7 @@ public sealed class SaveManager : MonoBehaviour
 
 
 
-    /// <summary>Starts a new game in the first empty slot, or the configured fallback when all are occupied.</summary>
+    /// <summary>Suggests a slot without writing to disk.</summary>
     public int StartNewGameAutomatically()
     {
         int slotIndex = settings != null && settings.automaticallySelectFirstEmptySlot
@@ -64,21 +63,17 @@ public sealed class SaveManager : MonoBehaviour
         return slotIndex;
     }
 
-    /// <summary>Creates a fresh game in one slot.</summary>
+    /// <summary>Starts a fresh session in memory.</summary>
     public void NewGame(int slotIndex)
     {
         if (!IsValidSlot(slotIndex)) return;
         ActiveSlot = slotIndex;
-        dataHandler = CreateHandler(ActiveSlot);
-        dataHandler.Delete();
         gameData = new GameData
         {
             slotNumber = ActiveSlot + 1,
-            lastPlayedSceneName = settings.defaultGameplayScene,
-            lastSavedAtUtc = DateTime.UtcNow.ToString("O")
+            lastPlayedSceneName = settings.defaultGameplayScene
         };
-        sessionStartTime = Time.unscaledTime;
-        dataHandler.Save(gameData);
+        sessionStartTime = Time.time;
         ApplyDataToRuntime();
     }
 
@@ -86,17 +81,12 @@ public sealed class SaveManager : MonoBehaviour
     public bool LoadGame(int slotIndex)
     {
         if (!IsValidSlot(slotIndex)) return false;
+        var loaded = CreateHandler(slotIndex).Load();
+        if (loaded == null) return false;
         ActiveSlot = slotIndex;
-        dataHandler = CreateHandler(ActiveSlot);
-        gameData = dataHandler.Load();
-        if (gameData == null)
-        {
-            gameData = new GameData { slotNumber = ActiveSlot + 1 };
-            ApplyDataToRuntime();
-            return false;
-        }
+        gameData = loaded;
         gameData.slotNumber = ActiveSlot + 1;
-        sessionStartTime = Time.unscaledTime;
+        sessionStartTime = Time.time;
         ApplyDataToRuntime();
         return true;
     }
@@ -104,26 +94,13 @@ public sealed class SaveManager : MonoBehaviour
     /// <summary>Loads the active slot.</summary>
     public void LoadGame() => LoadGame(ActiveSlot);
 
-    /// <summary>Saves all registered state and slot metadata.</summary>
-    public void SaveGame()
+    // Room transitions carry the session forward without changing a manual save.
+    public void CaptureSession()
     {
-        string activeSceneName = SceneManager.GetActiveScene().name;
-        if (SceneManagement.Instance != null && !SceneManagement.Instance.IsGameplayScene(activeSceneName))
-        {
-            return;
-        }
-
         if (gameData == null) InitializeSaveSnapshot();
-        if (dataHandler == null) dataHandler = CreateHandler(ActiveSlot);
-        saveManagers = FindAllSaveManagers();
-        foreach (ISaveManager saveManager in saveManagers) saveManager.SaveData(ref gameData);
-        gameData.slotNumber = ActiveSlot + 1;
-        gameData.totalPlayTime += Mathf.Max(0f, Time.unscaledTime - sessionStartTime);
-        gameData.lastPlayedSceneName = activeSceneName;
-        gameData.lastSavedAtUtc = DateTime.UtcNow.ToString("O");
-        dataHandler.Save(gameData);
-        ShowSaveIndicator();
-        sessionStartTime = Time.unscaledTime;
+        foreach (var manager in FindAllSaveManagers()) manager.SaveData(ref gameData);
+        gameData.totalPlayTime += Mathf.Max(0f, Time.time - sessionStartTime);
+        sessionStartTime = Time.time;
     }
 
     private void ShowSaveIndicator()
@@ -137,23 +114,23 @@ public sealed class SaveManager : MonoBehaviour
     }
 
 
-    public void DeleteSavedData()
+    public bool DeleteSlot(int slotIndex)
     {
-        for (int slotIndex = 0; slotIndex < ConfiguredSlotCount; slotIndex++) CreateHandler(slotIndex).Delete();
-        NewGame(Mathf.Clamp(ActiveSlot, 0, ConfiguredSlotCount - 1));
-    }
-
-    /// <summary>Deletes one slot without affecting the others.</summary>
-    public void DeleteSlot(int slotIndex)
-    {
-        if (!IsValidSlot(slotIndex)) return;
-        CreateHandler(slotIndex).Delete();
-        if (slotIndex == ActiveSlot)
+        if (!IsValidSlot(slotIndex)) return false;
+        try
         {
-            gameData = new GameData { slotNumber = ActiveSlot + 1 };
-            ApplyDataToRuntime();
+            var handler = CreateHandler(slotIndex);
+            handler.Delete();
+            return !handler.Exists;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Could not delete slot {slotIndex + 1}. {e.Message}");
+            return false;
         }
     }
+
+    public bool SlotExists(int slotIndex) => IsValidSlot(slotIndex) && CreateHandler(slotIndex).Exists;
 
     /// <summary>Returns whether a slot has valid save data.</summary>
     public bool HasSavedData(int slotIndex) => IsValidSlot(slotIndex) && CreateHandler(slotIndex).Load() != null;
@@ -164,18 +141,29 @@ public sealed class SaveManager : MonoBehaviour
         if (!IsValidSlot(slotIndex)) return new SaveSlotInfo(slotIndex, false, string.Empty, string.Empty, 0f);
         GameData slotData = CreateHandler(slotIndex).Load();
         if (slotData == null) return new SaveSlotInfo(slotIndex, false, string.Empty, string.Empty, 0f);
-        return new SaveSlotInfo(slotIndex, true, slotData.lastPlayedSceneName, slotData.lastSavedAtUtc, slotData.totalPlayTime);
+        return new SaveSlotInfo(slotIndex, true, slotData.hasCheckpoint && !string.IsNullOrEmpty(slotData.checkpointSceneName) ? slotData.checkpointSceneName : slotData.lastPlayedSceneName, slotData.lastSavedAtUtc, slotData.totalPlayTime);
     }
 
-    /// <summary>Saves the active checkpoint and all registered state.</summary>
-    public void SaveCheckpoint(string checkpointId, string sceneName, Vector3 position)
+    public bool SaveCheckpoint(int slotIndex, string checkpointId, Vector3 position, bool overwrite)
     {
-        if (gameData == null) InitializeSaveSnapshot();
-        gameData.hasCheckpoint = true;
-        gameData.checkpointId = checkpointId;
-        gameData.checkpointSceneName = sceneName;
-        gameData.checkpointPosition = position;
-        SaveGame();
+        if (!IsValidSlot(slotIndex) || string.IsNullOrEmpty(checkpointId)) return false;
+        string scene = SceneManager.GetActiveScene().name;
+        if (!IsGameplayScene(scene)) return false;
+        var handler = CreateHandler(slotIndex);
+        if (!overwrite && handler.Exists) return false;
+        CaptureSession();
+        var snapshot = JsonUtility.FromJson<GameData>(JsonUtility.ToJson(gameData));
+        snapshot.slotNumber = slotIndex + 1;
+        snapshot.hasCheckpoint = true;
+        snapshot.checkpointId = checkpointId;
+        snapshot.checkpointSceneName = snapshot.lastPlayedSceneName = scene;
+        snapshot.checkpointPosition = position;
+        snapshot.lastSavedAtUtc = DateTime.UtcNow.ToString("O");
+        if (!handler.Save(snapshot)) return false;
+        ActiveSlot = slotIndex;
+        gameData = snapshot;
+        ShowSaveIndicator();
+        return true;
     }
 
     /// <summary>Restores the player at the last activated checkpoint.</summary>
@@ -221,7 +209,7 @@ public sealed class SaveManager : MonoBehaviour
     {
         for (int slotIndex = 0; slotIndex < ConfiguredSlotCount; slotIndex++)
         {
-            if (!HasSavedData(slotIndex)) return true;
+            if (!SlotExists(slotIndex)) return true;
         }
 
         return false;
@@ -230,7 +218,7 @@ public sealed class SaveManager : MonoBehaviour
     /// <summary>Returns the first empty configured slot.</summary>
     public int FindFirstEmptySlot()
     {
-        for (int slotIndex = 0; slotIndex < ConfiguredSlotCount; slotIndex++) if (!HasSavedData(slotIndex)) return slotIndex;
+        for (int slotIndex = 0; slotIndex < ConfiguredSlotCount; slotIndex++) if (!SlotExists(slotIndex)) return slotIndex;
         return Mathf.Clamp(settings != null ? settings.fallbackNewGameSlot : 0, 0, ConfiguredSlotCount - 1);
     }
 
@@ -251,7 +239,6 @@ public sealed class SaveManager : MonoBehaviour
 
     private void InitializeSaveSnapshot()
     {
-        dataHandler = CreateHandler(ActiveSlot);
         // Direct scene starts have no snapshot yet. Capture live state without loading defaults.
         gameData = new GameData { slotNumber = ActiveSlot + 1 };
     }
@@ -279,15 +266,6 @@ public sealed class SaveManager : MonoBehaviour
     private bool IsValidSlot(int slotIndex) => slotIndex >= 0 && slotIndex < ConfiguredSlotCount;
     private List<ISaveManager> FindAllSaveManagers() => UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include).OfType<ISaveManager>().ToList();
 
-    private void OnApplicationPause(bool paused)
-    {
-        if (paused && settings != null && settings.saveOnApplicationPause) SaveGame();
-    }
-
-    private void OnApplicationQuit()
-    {
-        if (settings == null || settings.saveOnApplicationQuit) SaveGame();
-    }
 
 }
 

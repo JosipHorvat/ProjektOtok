@@ -30,7 +30,7 @@ public class OneTimeGameEventManager : MonoBehaviour, ISaveManager
         return !string.IsNullOrEmpty(uid) && completedEventIds.Contains(uid);
     }
 
-    /// <summary>Marks the event with the given UID as completed and saves immediately.</summary>
+    /// <summary>Marks the event with the given UID as completed in the current session.</summary>
     public void CompleteEvent(string uid)
     {
         if (string.IsNullOrEmpty(uid)) return;
@@ -38,9 +38,6 @@ public class OneTimeGameEventManager : MonoBehaviour, ISaveManager
         if (completedEventIds.Add(uid))
         {
             Debug.Log($"[OneTimeGameEventManager] Event completed: {uid}");
-
-            if (SaveManager.Instance != null)
-                SaveManager.Instance.SaveGame();
         }
     }
 
