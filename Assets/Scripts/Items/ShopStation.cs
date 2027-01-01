@@ -7,14 +7,13 @@ using UnityEngine;
 [RequireComponent(typeof(CircleCollider2D))]
 public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(2.45f);
     [Header("Persistent shop identity")]
     [Tooltip("Stable unique ID for this shop across scene and save loads. Do not change after saves depend on it.")]
     [SerializeField] private string persistentShopId = string.Empty;
 
     [Header("Catalog and stock")]
     [SerializeField] private List<ShopStockEntry> stockEntries = new List<ShopStockEntry>();
-    [Tooltip("Optional device-aware prompt displayed while the player is in range.")]
-    [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
 
     [Header("World art")]
     [SerializeField] private GameObject shopVisual;
@@ -45,10 +44,6 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
     {
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
-        if (interactionPrompt == null)
-        {
-            interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
-        }
 
         if (!shopVisual)
         {
@@ -59,26 +54,12 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
                 shopVisual.transform.localPosition = visualOffset;
             }
         }
-        if (shopVisual)
-        {
-            var icon = interactionPrompt ? interactionPrompt.GetComponentInChildren<SpriteRenderer>(true) : null;
-            if (icon)
-            {
-                icon.transform.position = shopVisual.transform.position + Vector3.up * 2.45f;
-                icon.sortingLayerName = "ForeGround";
-                icon.sortingOrder = 100;
-            }
-        }
         EnsureStockInitialized();
     }
 
     private void Update()
     {
-        if (playerInRange != null && playerInRange.InputReader != null &&
-            playerInRange.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInRange, interactionHint, shopVisual ? shopVisual.transform : null);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -103,7 +84,6 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         if (playerCollidersInRange.Count == 0)
         {
             playerInRange = null;
-            interactionPrompt?.Hide();
         }
     }
 
@@ -182,7 +162,7 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         }
 
         entry.SetCurrentStock(entry.CurrentStock - purchaseQuantity);
-        resultMessage = $"Purchased {definition.DisplayName} ×{purchaseQuantity} for {totalCost} Credits.";
+        resultMessage = $"Purchased {definition.DisplayName} Ã—{purchaseQuantity} for {totalCost} Credits.";
         return true;
     }
 
@@ -259,7 +239,7 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
             entry.SetCurrentStock((int)Math.Min(int.MaxValue, (long)entry.CurrentStock + quantitySold));
         }
 
-        resultMessage = $"Sold {definition.DisplayName} ×{quantitySold} for {saleValue} Credits.";
+        resultMessage = $"Sold {definition.DisplayName} Ã—{quantitySold} for {saleValue} Credits.";
         return true;
     }
 
@@ -405,7 +385,6 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         }
 
         playerInRange = detectedPlayer;
-        interactionPrompt?.Show();
     }
 
     private void EnsureStockInitialized()

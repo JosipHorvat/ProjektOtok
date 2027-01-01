@@ -6,10 +6,9 @@ using UnityEngine;
 [RequireComponent(typeof(CircleCollider2D))]
 public sealed class WorkbenchStation : MonoBehaviour, IInteractable
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(2f);
     [Header("Workbench services")]
     [SerializeField] private List<ItemRecipeDefinition> recipes = new List<ItemRecipeDefinition>();
-    [Tooltip("Optional device-aware prompt displayed while the player is in range.")]
-    [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
 
     [Header("World art")]
     [SerializeField] private GameObject workbenchVisual;
@@ -38,21 +37,6 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
                 workbenchVisual.transform.localPosition = visualOffset;
             }
         }
-        if (interactionPrompt == null)
-        {
-            interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
-        }
-
-        if (workbenchVisual && interactionPrompt)
-        {
-            var icon = interactionPrompt.GetComponentInChildren<SpriteRenderer>(true);
-            if (icon)
-            {
-                icon.transform.position = workbenchVisual.transform.position + Vector3.up * 2f;
-                icon.sortingLayerName = "ForeGround";
-                icon.sortingOrder = 100;
-            }
-        }
 
         if (recipes == null)
         {
@@ -62,11 +46,7 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
 
     private void Update()
     {
-        if (playerInRange != null && playerInRange.InputReader != null &&
-            playerInRange.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInRange, interactionHint, workbenchVisual ? workbenchVisual.transform : null);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -91,7 +71,6 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
         if (playerCollidersInRange.Count == 0)
         {
             playerInRange = null;
-            interactionPrompt?.Hide();
         }
     }
 
@@ -99,7 +78,6 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
     {
         playerCollidersInRange.Clear();
         playerInRange = null;
-        interactionPrompt?.Hide();
     }
 
     /// <summary>Opens this workbench for the player currently in interaction range.</summary>
@@ -140,6 +118,5 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
         }
 
         playerInRange = detectedPlayer;
-        interactionPrompt?.Show();
     }
 }

@@ -12,10 +12,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: DynamitePickup
       objectReference: {fileID: 0}
-    - target: {fileID: 3888157991145511408, guid: 266bc74c72be1d04690171d9cf9059c4, type: 3}
-      propertyPath: gamepadIcon
-      value: 
-      objectReference: {fileID: 21300000, guid: b42ae55a4b488b64fa8bce15abccb2e0, type: 3}
     - target: {fileID: 3903054019536580700, guid: 266bc74c72be1d04690171d9cf9059c4, type: 3}
       propertyPath: quantity
       value: 1

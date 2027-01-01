@@ -4,6 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider2D))]
 public sealed class TransitionPoint : MonoBehaviour, IInteractable
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(1.25f);
     public enum TransitionWhen
     {
         InteractPressed,
@@ -34,10 +35,7 @@ public sealed class TransitionPoint : MonoBehaviour, IInteractable
             return;
         }
 
-        if (playerInTrigger.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInTrigger, interactionHint);
     }
 
     private void OnTriggerEnter2D(Collider2D other)

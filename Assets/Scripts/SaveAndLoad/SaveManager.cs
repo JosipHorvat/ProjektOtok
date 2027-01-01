@@ -12,8 +12,6 @@ public sealed class SaveManager : MonoBehaviour
     public static SaveManager Instance { get; private set; }
     [SerializeField] private SaveSystemSettings settings;
     [SerializeField] private string fileName = "GameData.json";
-    [SerializeField] private GameObject saveIndicatorPrefab;
-    [SerializeField] private Transform saveIndicatorParent;
     [SerializeField] private bool encrypData;
     private GameData gameData;
     private List<ISaveManager> saveManagers = new List<ISaveManager>();
@@ -102,17 +100,6 @@ public sealed class SaveManager : MonoBehaviour
         gameData.totalPlayTime += Mathf.Max(0f, Time.time - sessionStartTime);
         sessionStartTime = Time.time;
     }
-
-    private void ShowSaveIndicator()
-    {
-        if (saveIndicatorPrefab == null)
-        {
-            return;
-        }
-
-        Instantiate(saveIndicatorPrefab, saveIndicatorParent, false);
-    }
-
 
     public bool DeleteSlot(int slotIndex)
     {

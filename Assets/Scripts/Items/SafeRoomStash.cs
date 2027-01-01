@@ -6,8 +6,7 @@ using UnityEngine;
 [RequireComponent(typeof(CircleCollider2D))]
 public sealed class SafeRoomStash : MonoBehaviour, IInteractable
 {
-    [Tooltip("Optional device-aware prompt displayed while the player is in range.")]
-    [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(1.45f);
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
@@ -27,10 +26,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
     {
         var accessCollider = GetComponent<CircleCollider2D>();
         accessCollider.isTrigger = true;
-        if (interactionPrompt == null)
-        {
-            interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
-        }
 
         if (!chestVisual || !chestVisual.scene.IsValid())
         {
@@ -42,17 +37,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         lid = chestVisual.transform.Find("Lid");
         accessCollider.offset = (Vector2)transform.InverseTransformPoint(chestVisual.transform.position) + Vector2.up * .35f;
         accessCollider.radius = .9f;
-        if (interactionPrompt)
-        {
-            if (interactionPrompt.TryGetComponent<Collider2D>(out var trigger)) trigger.enabled = false;
-            var icon = interactionPrompt.GetComponentInChildren<SpriteRenderer>(true);
-            if (icon)
-            {
-                icon.transform.position = chestVisual.transform.position + Vector3.up * 1.45f;
-                icon.sortingLayerName = "ForeGround";
-                icon.sortingOrder = 100;
-            }
-        }
     }
 
     private void Update()
@@ -71,9 +55,7 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
             browsing = menu && menu.IsOpen;
         }
         if (raised || !playerInRange || openness > 0) return;
-        if (interactionPrompt && !interactionPrompt.IsVisible) interactionPrompt.Show();
-        if (playerInRange.InputReader != null && playerInRange.InputReader.InteractPressedThisFrame)
-            Interact();
+        DeviceInteractionPromptUI.Offer(this, playerInRange, interactionHint, chestVisual ? chestVisual.transform : null);
     }
 
     private void OnDisable()
@@ -83,7 +65,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         opening = browsing = false;
         openness = 0;
         if (lid) lid.localRotation = Quaternion.Euler(78,0,0);
-        if (interactionPrompt) interactionPrompt.Hide();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -108,7 +89,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         if (playerCollidersInRange.Count == 0)
         {
             playerInRange = null;
-            interactionPrompt?.Hide();
         }
     }
 
@@ -128,7 +108,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         }
 
         opening = true;
-        interactionPrompt?.Hide();
     }
 
     private void RegisterPlayerCollider(Collider2D other)
@@ -151,6 +130,5 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         }
 
         playerInRange = detectedPlayer;
-        interactionPrompt?.Show();
     }
 }

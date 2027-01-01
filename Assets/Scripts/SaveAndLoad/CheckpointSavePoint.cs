@@ -5,6 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider2D))]
 public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(1.77f);
     [SerializeField] private string checkpointId;
     [SerializeField] private bool requireInteraction = true;
 
@@ -59,10 +60,7 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
             return;
         }
 
-        if (playerInRange.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInRange, interactionHint);
     }
 
     private void OnTriggerEnter2D(Collider2D other)

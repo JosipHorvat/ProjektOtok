@@ -5,13 +5,13 @@ using UnityEngine;
 [RequireComponent(typeof(OneTimeGameEvent))]
 public sealed class PersistentLever : MonoBehaviour, IInteractable
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(1.15f);
     private static readonly int IsPulledHash = Animator.StringToHash("IsPulled");
     private const string IdleState = "PersistantLever_Idle";
     private const string PulledState = "PersistantLever_Pulled";
 
     private Animator animator;
     private OneTimeGameEvent oneTimeEvent;
-    private DeviceInteractionPromptUI interactionPrompt;
     private Player playerInTrigger;
     private bool isPulled;
 
@@ -20,7 +20,6 @@ public sealed class PersistentLever : MonoBehaviour, IInteractable
         GetComponent<Collider2D>().isTrigger = true;
         oneTimeEvent = GetComponent<OneTimeGameEvent>();
         animator = GetComponentInChildren<Animator>(true);
-        interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
 
         if (animator == null)
         {
@@ -43,10 +42,7 @@ public sealed class PersistentLever : MonoBehaviour, IInteractable
             return;
         }
 
-        if (playerInTrigger.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInTrigger, interactionHint);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -78,7 +74,6 @@ public sealed class PersistentLever : MonoBehaviour, IInteractable
         playerInTrigger = null;
         animator?.SetBool(IsPulledHash, true);
         oneTimeEvent.MarkCompleted();
-        DisableInteractionPrompt();
     }
 
     private void ApplyState()
@@ -89,21 +84,5 @@ public sealed class PersistentLever : MonoBehaviour, IInteractable
             animator.Play(isPulled ? PulledState : IdleState, 0, isPulled ? 1f : 0f);
             animator.Update(0f);
         }
-
-        if (isPulled)
-        {
-            DisableInteractionPrompt();
-        }
-    }
-
-    private void DisableInteractionPrompt()
-    {
-        if (interactionPrompt == null)
-        {
-            return;
-        }
-
-        interactionPrompt.Hide();
-        interactionPrompt.gameObject.SetActive(false);
     }
 }

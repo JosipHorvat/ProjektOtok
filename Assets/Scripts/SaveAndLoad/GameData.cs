@@ -12,7 +12,6 @@ public sealed class GameData
     public float playerCurrentHealth;
     public int playerHealthBonus;
     public InventorySaveData inventoryState;
-    public int extraLifeCount;
     public int slotNumber;
     public bool hasCheckpoint;
     public string checkpointId;
@@ -29,7 +28,6 @@ public sealed class GameData
         shopStockCounts = new SerializableDictionary<string, int>();
         playerCurrentHealth = -1f;
         inventoryState = new InventorySaveData();
-        extraLifeCount = 0;
         slotNumber = 1;
         hasCheckpoint = false;
         checkpointId = string.Empty;

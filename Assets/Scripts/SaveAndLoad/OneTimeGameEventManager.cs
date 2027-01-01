@@ -54,7 +54,6 @@ public class OneTimeGameEventManager : MonoBehaviour, ISaveManager
             }
         }
 
-        Debug.Log($"[OneTimeGameEventManager] Loaded {completedEventIds.Count} completed events. Extra lives: {_data.extraLifeCount}");
     }
 
     public void SaveData(ref GameData _data)

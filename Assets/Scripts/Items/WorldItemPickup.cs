@@ -7,6 +7,7 @@ using UnityEngine;
 [RequireComponent(typeof(CircleCollider2D))]
 public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(.65f);
     [Header("Pickup item")]
     [Tooltip("Shared item definition granted when the player interacts with this pickup.")]
     [SerializeField] private ItemDefinition itemDefinition;
@@ -17,8 +18,6 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
     [SerializeField] private int quantity = 1;
     [Tooltip("Optional authored stable ID for pickup quantity persistence. When empty, a scene and hierarchy path is used.")]
     [SerializeField] private string persistentSaveId = string.Empty;
-    [Tooltip("Optional existing device-aware prompt shown while the player is in pickup range.")]
-    [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
@@ -44,11 +43,6 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
             pickupCollider.isTrigger = true;
         }
 
-        if (interactionPrompt == null)
-        {
-            interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
-        }
-
         oneTimeEvent = GetComponent<OneTimeGameEvent>();
         quantity = Mathf.Max(1, quantity);
         ValidateConfiguration();
@@ -71,10 +65,7 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
             return;
         }
 
-        if (playerInRange.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInRange, interactionHint);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -99,7 +90,6 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
         if (playerCollidersInRange.Count == 0)
         {
             playerInRange = null;
-            interactionPrompt?.Hide();
         }
     }
 
@@ -181,7 +171,6 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
         isCollected = savedQuantity == 0;
         if (isCollected)
         {
-            interactionPrompt?.Hide();
             if (pickupCollider != null)
             {
                 pickupCollider.enabled = false;
@@ -260,7 +249,6 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
         }
 
         playerInRange = detectedPlayer;
-        interactionPrompt?.Show();
     }
 
     private void CompletePickup()
@@ -268,7 +256,6 @@ public sealed class WorldItemPickup : MonoBehaviour, IInteractable, ISaveManager
         isCollected = true;
         playerCollidersInRange.Clear();
         playerInRange = null;
-        interactionPrompt?.Hide();
         if (oneTimeEvent != null)
         {
             oneTimeEvent.MarkCompleted();

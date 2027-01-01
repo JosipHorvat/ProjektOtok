@@ -2,17 +2,84 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Independent world-space interaction icon with device switching and trigger animation.</summary>
+[System.Serializable]
+public struct InteractionHint
+{
+    public bool showIcon;
+    public Vector2 offset;
+
+    public InteractionHint(float height)
+    {
+        showIcon = true;
+        offset = Vector2.up * height;
+    }
+}
+
+/// <summary>One view per active scene. Candidates register in Update, then one action wins in LateUpdate.</summary>
 [DisallowMultipleComponent]
 public sealed class DeviceInteractionPromptUI : MonoBehaviour
 {
+    private static DeviceInteractionPromptUI shared;
+    private MonoBehaviour candidate;
+    private Player player;
+    private float distance;
+    private int frame = -1;
+    private InteractionHint hint;
+    private Vector3 anchor;
+
+    public static void Offer(MonoBehaviour source, Player actor, InteractionHint settings, Transform origin = null)
+    {
+        if (!actor || !actor.isActiveAndEnabled || !actor.InputReader || actor.IsOnLadder ||
+            Time.timeScale <= 0 || (GameManager.Instance && GameManager.Instance.IsGameplayInputLocked)) return;
+
+        if (!shared)
+        {
+            var prefab = Resources.Load<GameObject>("InteractionIcon");
+            if (!prefab || !prefab.TryGetComponent<DeviceInteractionPromptUI>(out var view))
+            {
+                Debug.LogError("Missing Resources/InteractionIcon prefab or prompt component.");
+                return;
+            }
+            shared = Instantiate(view);
+        }
+
+        Vector3 position = origin ? origin.position : source.transform.position;
+        float d = ((Vector2)(actor.transform.position - position)).sqrMagnitude;
+        if (shared.frame == Time.frameCount && d >= shared.distance) return;
+        shared.frame = Time.frameCount;
+        shared.candidate = source;
+        shared.player = actor;
+        shared.distance = d;
+        shared.hint = settings;
+        shared.anchor = position;
+    }
+
+    private void LateUpdate()
+    {
+        if (shared != this) return;
+        if (frame != Time.frameCount || !candidate || !candidate.isActiveAndEnabled || !player ||
+            Time.timeScale <= 0 || (GameManager.Instance && GameManager.Instance.IsGameplayInputLocked))
+        {
+            if (isVisible) Hide();
+            return;
+        }
+
+        transform.position = anchor + (Vector3)hint.offset;
+        if (hint.showIcon && !isVisible) Show();
+        else if (!hint.showIcon && isVisible) Hide();
+
+        if (player.InputReader.InteractPressedThisFrame && candidate is IInteractable target)
+        {
+            target.Interact();
+            if (isVisible && (!candidate || !candidate.isActiveAndEnabled || Time.timeScale <= 0))
+                HideImmediately();
+        }
+    }
+
     [Header("Device Icons")]
     [SerializeField] private Sprite keyboardIcon;
     [SerializeField] private Sprite gamepadIcon;
     [SerializeField] private SpriteRenderer promptRenderer;
-
-    [Header("Trigger")]
-    [SerializeField] private bool hideWhenPlayerLeaves = true;
 
     [Header("Animation")]
     [SerializeField, Min(0f)] private float showDuration = 0.22f;
@@ -21,10 +88,10 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
     [SerializeField, Range(0.01f, 1f)] private float hiddenScale = 0.78f;
 
     private const float FadePortion = 0.8f;
+    private const float IconWorldSize = .32f;
 
-    private Player playerInTrigger;
     private Sequence promptTween;
-    private Vector3 visibleScale;
+    private float iconScale = 1f;
     private Color visibleColor;
     private Sprite selectedIcon;
     private bool isVisible;
@@ -35,19 +102,7 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
 
     private void Awake()
     {
-        Collider2D triggerCollider = GetComponent<Collider2D>();
-        if (triggerCollider != null)
-        {
-            triggerCollider.isTrigger = true;
-        }
-
-        ResolveRenderer();
-        if (promptRenderer == null)
-        {
-            return;
-        }
-
-        visibleScale = promptRenderer.transform.localScale;
+        promptRenderer.drawMode = SpriteDrawMode.Sliced;
         visibleColor = promptRenderer.color;
         HideImmediately();
     }
@@ -60,40 +115,19 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
         }
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    private void SetIconScale(float value)
     {
-        Player detectedPlayer = other.GetComponentInParent<Player>();
-        if (detectedPlayer == null)
-        {
-            return;
-        }
-
-        playerInTrigger = detectedPlayer;
-        Show();
+        iconScale = value;
+        promptRenderer.size = Vector2.one * (IconWorldSize * value);
     }
 
-    private void OnTriggerStay2D(Collider2D other)
-    {
-        Player detectedPlayer = other.GetComponentInParent<Player>();
-        if (detectedPlayer != null && playerInTrigger == null)
-        {
-            playerInTrigger = detectedPlayer;
-            Show();
-        }
-    }
+    private Tween AnimateSize(float target, float duration) =>
+        DOTween.To(() => iconScale, SetIconScale, target, duration);
 
-    private void OnTriggerExit2D(Collider2D other)
+    private void OnDestroy()
     {
-        if (other.GetComponentInParent<Player>() != playerInTrigger)
-        {
-            return;
-        }
-
-        playerInTrigger = null;
-        if (hideWhenPlayerLeaves)
-        {
-            Hide();
-        }
+        if (shared == this) shared = null;
+        promptTween?.Kill();
     }
 
     /// <summary>Shows the selected device icon with a small pop and fade-in.</summary>
@@ -115,20 +149,17 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
 
         promptTween?.Kill();
         promptRenderer.enabled = true;
-        promptRenderer.transform.localScale = visibleScale * hiddenScale;
+        SetIconScale(hiddenScale);
         promptRenderer.color = WithAlpha(0f);
 
         float duration = Mathf.Max(0f, showDuration);
         float fadeDuration = duration * FadePortion;
         promptTween = DOTween.Sequence().SetUpdate(true);
-        promptTween.Join(promptRenderer.transform
-            .DOScale(visibleScale * showOvershoot, duration)
-            .SetEase(Ease.OutBack));
+        promptTween.Join(AnimateSize(showOvershoot, duration).SetEase(Ease.OutQuad));
         promptTween.Join(promptRenderer
             .DOFade(visibleColor.a, fadeDuration)
             .SetEase(Ease.OutQuad));
-        promptTween.Append(promptRenderer.transform
-            .DOScale(visibleScale, duration * (1f - FadePortion))
+        promptTween.Append(AnimateSize(1f, duration * (1f - FadePortion))
             .SetEase(Ease.OutQuad));
     }
 
@@ -145,8 +176,7 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
         float duration = Mathf.Max(0f, hideDuration);
         promptTween = DOTween.Sequence()
             .SetUpdate(true)
-            .Join(promptRenderer.transform
-                .DOScale(visibleScale * hiddenScale, duration)
+            .Join(AnimateSize(hiddenScale, duration)
                 .SetEase(Ease.InBack))
             .Join(promptRenderer
                 .DOFade(0f, duration)
@@ -186,7 +216,10 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
             return;
         }
 
-        bool gamepadConnected = Gamepad.current != null;
+        var pad = Gamepad.current;
+        bool gamepadConnected = pad != null &&
+            pad.lastUpdateTime > (Keyboard.current?.lastUpdateTime ?? -1) &&
+            pad.lastUpdateTime > (Mouse.current?.lastUpdateTime ?? -1);
         Sprite nextIcon = gamepadConnected ? gamepadIcon : keyboardIcon;
         if (showingGamepadIcon == gamepadConnected && selectedIcon == nextIcon)
         {
@@ -196,6 +229,7 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
         showingGamepadIcon = gamepadConnected;
         selectedIcon = nextIcon;
         promptRenderer.sprite = nextIcon;
+        SetIconScale(iconScale);
         promptRenderer.enabled = nextIcon != null;
     }
 
@@ -203,7 +237,7 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
     {
         promptTween?.Kill();
         isVisible = false;
-        promptRenderer.transform.localScale = visibleScale * hiddenScale;
+        SetIconScale(hiddenScale);
         promptRenderer.color = WithAlpha(0f);
         promptRenderer.enabled = false;
     }

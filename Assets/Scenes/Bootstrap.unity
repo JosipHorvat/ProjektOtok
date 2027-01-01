@@ -371,11 +371,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0a81703aa36237a4cbb18c9afdfa1918, type: 3}
---- !u!224 &1495317130 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 9209808497054440702, guid: dd97e2cd67aa96e439a540c13498836e, type: 3}
-  m_PrefabInstance: {fileID: 5132792519655739107}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1806086524
 GameObject:
   m_ObjectHideFlags: 0
@@ -457,8 +452,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SaveManager
   settings: {fileID: 11400000, guid: eeecad45d293990448aee05f3ef78996, type: 2}
   fileName: GameData.json
-  saveIndicatorPrefab: {fileID: 8678026036732870931, guid: 807eb5dd51fbf844591544e85deb28c1, type: 3}
-  saveIndicatorParent: {fileID: 1495317130}
   encrypData: 0
 --- !u!4 &1817196139
 Transform:

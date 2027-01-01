@@ -6,12 +6,11 @@ using UnityEngine;
 [RequireComponent(typeof(CircleCollider2D))]
 public sealed class InteractableStation : MonoBehaviour, IInteractable
 {
+    [SerializeField] private InteractionHint interactionHint = new InteractionHint(1.5f);
     [Header("Station menu")]
     [SerializeField] private string stationTitle = "Station";
     [TextArea(3, 8)]
     [SerializeField] private string prototypeMessage = "This station is not configured yet.";
-    [Tooltip("Optional device-aware interaction prompt on this station or one of its children.")]
-    [SerializeField] private DeviceInteractionPromptUI interactionPrompt;
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
@@ -21,19 +20,11 @@ public sealed class InteractableStation : MonoBehaviour, IInteractable
     {
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
-        if (interactionPrompt == null)
-        {
-            interactionPrompt = GetComponentInChildren<DeviceInteractionPromptUI>(true);
-        }
     }
 
     private void Update()
     {
-        if (playerInRange != null && playerInRange.InputReader != null &&
-            playerInRange.InputReader.InteractPressedThisFrame)
-        {
-            Interact();
-        }
+        DeviceInteractionPromptUI.Offer(this, playerInRange, interactionHint);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -58,7 +49,6 @@ public sealed class InteractableStation : MonoBehaviour, IInteractable
         if (playerCollidersInRange.Count == 0)
         {
             playerInRange = null;
-            interactionPrompt?.Hide();
         }
     }
 
@@ -100,6 +90,5 @@ public sealed class InteractableStation : MonoBehaviour, IInteractable
         }
 
         playerInRange = detectedPlayer;
-        interactionPrompt?.Show();
     }
 }

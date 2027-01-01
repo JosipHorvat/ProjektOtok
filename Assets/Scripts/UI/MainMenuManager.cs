@@ -17,11 +17,8 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private Button creditsButton;
     [SerializeField] private Button quitButton;
 
-    [Header("Authored Save Slots UI")]
-    [SerializeField] private GameObject saveSlotsCanvas;
     private void Start()
     {
-        if (saveSlotsCanvas) saveSlotsCanvas.SetActive(false);
         StyleTitleScreen();
         SelectFirstButton();
 
