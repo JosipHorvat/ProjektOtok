@@ -21,7 +21,10 @@ public sealed class BulletProjectile2D : MonoBehaviour
     [Min(0.01f)] public float trailDuration = 0.14f;
     [Min(0.01f)] public float trailWidth = 0.12f;
     [Min(0.01f)] public float impactVisibleDuration = 0.35f;
-    [Min(0f)] public float collisionGraceDistance = 0.5f;
+    [Min(0f)] public float collisionGraceDistance;
+    [SerializeField] private Sprite bulletHole;
+    private const int MarkLimit = 96;
+    private static readonly System.Collections.Generic.Queue<SpriteRenderer> marks = new(MarkLimit);
     public bool logProjectileDebug;
     public string sortingLayerName = "Player";
     public int sortingOrder = 5;
@@ -123,12 +126,12 @@ public sealed class BulletProjectile2D : MonoBehaviour
         trailRenderer.time = trailDuration;
         trailRenderer.startWidth = trailWidth;
         trailRenderer.endWidth = trailWidth * 0.15f;
-        trailRenderer.startColor = projectileColor;
+        trailRenderer.startColor = new Color(1f, .73f, .26f, .72f);
         trailRenderer.endColor = new Color(projectileColor.r, projectileColor.g, projectileColor.b, 0f);
         trailRenderer.alignment = LineAlignment.View;
         trailRenderer.textureMode = LineTextureMode.Stretch;
         trailRenderer.sortingLayerName = sortingLayerName;
-        trailRenderer.sortingOrder = sortingOrder + 1;
+        trailRenderer.sortingOrder = sortingOrder - 1;
         trailRenderer.emitting = false;
 
         if (runtimeUnlitMaterial != null)
@@ -172,6 +175,7 @@ public sealed class BulletProjectile2D : MonoBehaviour
                 }
 
                 transform.position = hits[i].point;
+                MarkSurface(hits[i]);
                 ApplyDamage(hitCollider, hits[i].point);
                 if (logProjectileDebug)
                 {
@@ -192,9 +196,46 @@ public sealed class BulletProjectile2D : MonoBehaviour
         }
     }
 
+    private void MarkSurface(RaycastHit2D hit)
+    {
+        var surface = hit.collider;
+        if (!bulletHole || surface.isTrigger || hit.fraction <= 0 ||
+            (surface.gameObject.layer != LayerMask.NameToLayer("Wall") &&
+             surface.gameObject.layer != LayerMask.NameToLayer("Ground"))) return;
+        var id = surface.GetComponentInParent<SurfaceIdentifier>();
+        if (id && (id.SurfaceType == SurfaceType.Water || id.SurfaceType == SurfaceType.Snow ||
+                   id.SurfaceType == SurfaceType.Mud || id.SurfaceType == SurfaceType.Grass)) return;
+
+        // Keep the crater centre inside the solid, even on sloped edges.
+        var point = hit.point - hit.normal * .055f;
+        if (!surface.OverlapPoint(point)) point = hit.point - hit.normal * .008f;
+        foreach (var old in marks)
+            if (old && old.transform.parent == surface.transform &&
+                ((Vector2)old.transform.position - point).sqrMagnitude < .0016f) return;
+
+        SpriteRenderer mark = marks.Count >= MarkLimit ? marks.Dequeue() : null;
+        if (!mark) mark = new GameObject("Bullet hole").AddComponent<SpriteRenderer>();
+        var t = mark.transform;
+        t.SetParent(null, true);
+        if (mark.gameObject.scene != surface.gameObject.scene)
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(mark.gameObject, surface.gameObject.scene);
+        mark.gameObject.layer = surface.gameObject.layer;
+        float variation = Mathf.Repeat(point.x * 17.31f + point.y * 43.81f, 1f);
+        t.SetPositionAndRotation(new Vector3(point.x, point.y, surface.transform.position.z),
+            Quaternion.Euler(0, 0, variation * 360f));
+        t.localScale = Vector3.one * ((.16f + .055f * variation) / bulletHole.bounds.size.x);
+        t.SetParent(surface.transform, true);
+        mark.sprite = bulletHole;
+        var wall = surface.GetComponentInParent<Renderer>();
+        mark.sortingLayerID = wall ? wall.sortingLayerID : SortingLayer.NameToID("Ground");
+        mark.sortingOrder = wall ? wall.sortingOrder + 2 : 8;
+        marks.Enqueue(mark);
+    }
+
     private void FinishProjectile()
     {
         isInitialized = false;
+        spriteRenderer.enabled = false;
         if (trailRenderer != null)
         {
             trailRenderer.emitting = false;

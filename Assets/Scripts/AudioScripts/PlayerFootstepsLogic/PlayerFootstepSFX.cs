@@ -138,6 +138,7 @@ public sealed class PlayerFootstepSFX : MonoBehaviour
         if (Time.time - lastStepTime < 0.8f * GroundStepInterval())
             return;
 
+        if (player && player.TryGetComponent<PlayerEffects>(out var effects)) effects.Footstep();
         SurfaceType surfaceType = DetectSurface();
         RandomAudioPlayer footstepPlayer = GetFootstepPlayer(surfaceType);
 

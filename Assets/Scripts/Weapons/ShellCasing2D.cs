@@ -30,6 +30,20 @@ public sealed class ShellCasing2D : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
+        body.excludeLayers = ~LayerMask.GetMask("Ground", "Wall");
+        body.gravityScale = 1.35f;
+    }
+
+    private bool bounced;
+    private void OnCollisionEnter2D(Collision2D contact)
+    {
+        if (bounced || contact.contactCount == 0) return;
+        Vector2 normal = contact.GetContact(0).normal;
+        if (normal.y < .45f) return;
+        bounced = true;
+        float speed = Mathf.Abs(Vector2.Dot(normal, contact.relativeVelocity));
+        body.linearVelocity += normal * Mathf.Min(1.65f, speed * .29f);
+        body.angularVelocity *= .48f;
     }
 
     private void Start()

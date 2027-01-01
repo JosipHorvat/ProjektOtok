@@ -6350,6 +6350,7 @@ GameObject:
   - component: {fileID: 6201535875290872820}
   - component: {fileID: 6201535875290872821}
   - component: {fileID: 6201535875290872822}
+  - component: {fileID: 6201535875290872823}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -10172,3 +10173,22 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &6201535875290872823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6498273555214964245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21853fad8e544653bfaeebfba9319b65, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerEffects
+  shader: {fileID: 4800000, guid: 6ddb77c9a3ee4a7c8531067a68625b82, type: 3}
+  clouds: {fileID: 2800000, guid: 4a4bd2804b2d1ff46ab18baabfc526da, type: 3}
+  flare: {fileID: 2800000, guid: e8bb5606fef74314e9e5e19aec6b527e, type: 3}
+  flame: {fileID: 2800000, guid: bae572b8abde45b49abfe9fb73223b07, type: 3}
+  dust: 1.35
+  smoke: 1
+  flash: 1

@@ -322,8 +322,12 @@ public sealed class WeaponFireController : MonoBehaviour
             Debug.Log($"[WeaponFire] Spawned projectile at bullet eject point {bulletEjectPoint.position} heading {direction}, ammo remaining={ammoState.LoadedRounds}.", bullet);
         }
 
-        SpawnMuzzleEffect(definition.MuzzleFlashPrefab, muzzle.position, shotRotation, definition.MuzzleFlashDuration, definition.MuzzleFlashScale);
-        SpawnMuzzleEffect(definition.MuzzleSmokePrefab, muzzle.position, shotRotation, definition.MuzzleSmokeDuration, definition.MuzzleSmokeScale);
+        if (!player || !player.TryGetComponent<PlayerEffects>(out var effects) ||
+            !effects.Shot(muzzle.position, direction, definition.AmmoType == WeaponDefinition.AmmunitionType.Rifle))
+        {
+            SpawnMuzzleEffect(definition.MuzzleFlashPrefab, muzzle.position, shotRotation, definition.MuzzleFlashDuration, definition.MuzzleFlashScale);
+            SpawnMuzzleEffect(definition.MuzzleSmokePrefab, muzzle.position, shotRotation, definition.MuzzleSmokeDuration, definition.MuzzleSmokeScale);
+        }
         SpawnShellCasing(weapon, definition, direction);
         weaponHoldController.ApplyShotRecoil(definition.RecoilDegrees, definition.RecoilRecoveryDegreesPerSecond);
         ShotFired?.Invoke(definition);
@@ -431,10 +435,13 @@ public sealed class WeaponFireController : MonoBehaviour
         }
 
         float ejectionAngle = Random.Range(-definition.ShellEjectionAngleRange, definition.ShellEjectionAngleRange);
-        Vector2 ejectionDirection = Quaternion.Euler(0f, 0f, ejectionAngle) * -shotDirection;
+        // Kick brass up and behind the breech, even when aiming down a slope.
+        float side = Mathf.Sign(shotDirection.x);
+        Vector2 ejectionDirection = Quaternion.Euler(0f, 0f, ejectionAngle * .32f) *
+            new Vector2(-side * .68f, .84f - shotDirection.y * .24f).normalized;
         float force = Random.Range(definition.ShellEjectionForce * 0.75f, definition.ShellEjectionForce * 1.25f);
         float spin = Random.Range(-definition.ShellSpinDegreesPerSecond, definition.ShellSpinDegreesPerSecond);
-        casing.Initialize(ejectionDirection * force, spin);
+        casing.Initialize(ejectionDirection * force * 1.65f, Mathf.Sign(spin) * Mathf.Max(420f, Mathf.Abs(spin)));
     }
 
     private void SetAutomaticFireParameter(WeaponDefinition definition, bool isActive)

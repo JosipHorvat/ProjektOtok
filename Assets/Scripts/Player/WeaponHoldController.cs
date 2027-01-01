@@ -250,6 +250,7 @@ public sealed class WeaponHoldController : MonoBehaviour
     private float currentVerticalLag;
     private float firePoseUntilTime;
     private float currentRecoilDegrees;
+    private float gripKick;
     private float recoilRecoveryDegreesPerSecond = 28f;
     private bool aimPoseReady;
     private Quaternion torsoRestLocalRotation;
@@ -297,6 +298,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         }
 
         currentRecoilDegrees += Mathf.Max(0f, recoilDegrees);
+        gripKick = Mathf.Min(.095f, gripKick + Mathf.Clamp(recoilDegrees * .014f, 0f, .078f));
         recoilRecoveryDegreesPerSecond = Mathf.Max(0f, recoveryDegreesPerSecond);
     }
 
@@ -469,7 +471,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         currentAngle = Mathf.LerpAngle(currentAngle, (pistol ? 31f : 16f) - seat * 10f + kick * 5f, response);
         currentHoldOffset = Vector2.Lerp(currentHoldOffset,
             new Vector2(pistol ? 0.37f : 0.23f, -0.24f + kick * 0.045f), response);
-        currentRecoilDegrees = 0f;
+        currentRecoilDegrees = gripKick = 0f;
         weaponAimPivot.localRotation = Quaternion.Euler(0f, 0f, currentAngle);
         ApplyWeaponHoldOffset();
         PlaceHandTargets();
@@ -881,7 +883,7 @@ public sealed class WeaponHoldController : MonoBehaviour
         hasHeadBaseLocalRotation = false;
         aimPoseReady = false;
         firePoseUntilTime = 0f;
-        currentRecoilDegrees = 0f;
+        currentRecoilDegrees = gripKick = 0f;
         AimAnimationChanged?.Invoke(false);
     }
 
@@ -954,7 +956,8 @@ public sealed class WeaponHoldController : MonoBehaviour
         Transform weaponTransform = currentWeapon.transform;
         Vector3 gripLocalOffset = weaponTransform.InverseTransformPoint(currentWeapon.MainGrip.position);
         Vector3 socketLocalHold = weaponSocket.InverseTransformPoint(
-            weaponAimPivot.TransformPoint(new Vector3(currentHoldOffset.x, currentHoldOffset.y, 0f)));
+            weaponAimPivot.TransformPoint(new Vector3(currentHoldOffset.x - gripKick, currentHoldOffset.y, 0f)));
+        gripKick *= Mathf.Exp(-21f * Time.deltaTime);
         weaponTransform.localPosition = socketLocalHold - gripLocalOffset;
     }
 
