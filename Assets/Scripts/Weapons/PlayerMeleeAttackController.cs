@@ -371,6 +371,12 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
             CharacterHitRegion hitRegion = regionMarker != null ? regionMarker.Region : CharacterHitRegion.Torso;
             float regionDamageMultiplier = regionMarker != null ? regionMarker.DamageMultiplier : 1f;
             EnemyHealth targetHealth = damageable as EnemyHealth;
+            if (hitRegion == CharacterHitRegion.Head && targetHealth &&
+                targetHealth.TryGetComponent<EnemyPartRig>(out var gear) && gear.BreakHelmet(attackDirection))
+            {
+                dealtDamage = true;
+                continue;
+            }
             CombatHitData hitData = new CombatHitData(
                 activeDamage,
                 regionDamageMultiplier,
@@ -392,7 +398,7 @@ public sealed class PlayerMeleeAttackController : MonoBehaviour
                     regionReceiver.ReceiveHitRegionDamage(hitData);
             if (targetHealth != null)
             {
-                targetHealth.ReceiveDamage(hitData);
+                targetHealth.ReceiveDamage(hitData, kind: IsPunching ? EnemyHealth.ImpactKind.Punch : EnemyHealth.ImpactKind.Blade);
             }
             else
             {

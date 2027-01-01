@@ -312,6 +312,8 @@ public sealed class WeaponFireController : MonoBehaviour
         direction = Quaternion.Euler(0f, 0f, Random.Range(-spread, spread)) * direction.normalized;
         Quaternion shotRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
 
+        EnemyPatrolStateMachine.ReportNoise(gameObject, bulletEjectPoint.position,
+            definition.AmmoType == WeaponDefinition.AmmunitionType.Pistol ? 18f : 25f);
         BulletProjectile2D bullet = Instantiate(projectilePrefab, bulletEjectPoint.position, shotRotation);
         Transform ownerRoot = player != null ? player.transform : transform.root;
         bullet.Initialize(direction, definition.ProjectileSpeed, definition.Range, definition.HitLayers, ownerRoot, definition.Damage, definition.StaggerImpact, definition.CriticalChance, definition.CriticalMultiplier, definition.ShotPower);

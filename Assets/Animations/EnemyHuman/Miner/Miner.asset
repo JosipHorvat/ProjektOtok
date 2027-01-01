@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a60ad8f990f610444ad0a7b8e2c62f1e, type: 3}
+  m_Name: Miner
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyProfile
+  health: 100
+  stability: 35
+  walkSpeed: 1.25
+  chaseSpeed: 2.7
+  hearing: 1
+  investigationSeconds: 5
+  spacing: 0.68
+  simultaneousAttackers: 2
+  attackDamage: 25
+  cooldown: 1.45
+  attacks:
+  - {fileID: 7400000, guid: a00660423e7186b47ae2949f24328916, type: 2}
+  - {fileID: 7400000, guid: f96e88de189e78246a7368bd6d85027c, type: 2}
+  - {fileID: 7400000, guid: d9d869794674bb24186501549de321aa, type: 2}
+  throwClip: {fileID: 7400000, guid: daa3afd75ec6d8d43aeca66e2e8220f3, type: 2}
+  throwHealthFraction: 0.45
+  minimumThrowRange: 2.8
+  maximumThrowRange: 6
+  throwDamage: 22

@@ -84,6 +84,7 @@ internal static class EnemyDetachedLimbUtility2D
 
         Dictionary<Transform, Transform> detachedBones = new Dictionary<Transform, Transform>();
         GameObject detachedRoot = new GameObject(detachedName);
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(detachedRoot, owner.gameObject.scene);
         Transform detachedTransform = detachedRoot.transform;
         detachedTransform.SetPositionAndRotation(skeletonRoot.position, skeletonRoot.rotation);
         detachedTransform.localScale = skeletonRoot.lossyScale;
@@ -142,7 +143,7 @@ internal static class EnemyDetachedLimbUtility2D
         float spinImpulse = Random.Range(minimumSpinImpulse, Mathf.Max(minimumSpinImpulse, maximumSpinImpulse));
         body.AddTorque(spinSign * spinImpulse, ForceMode2D.Impulse);
 
-        if (detachedLifetime > 0f)
+        if (Application.isPlaying && detachedLifetime > 0f)
         {
             Object.Destroy(detachedRoot, detachedLifetime);
         }
@@ -227,6 +228,19 @@ internal static class EnemyDetachedLimbUtility2D
         Dictionary<Transform, Transform> detachedBones)
     {
         SpriteSkin sourceSkin = sourceRenderer.GetComponent<SpriteSkin>();
+        // Cutout enemies have no deforming mesh. Preserve their visible pose
+        // and include the separate boot or hand belonging to this segment.
+        if ((!sourceSkin || !sourceSkin.enabled) && owner.TryGetComponent<EnemyPartRig>(out var rig))
+        {
+            CopyCutout(sourceRenderer, detachedRoot);
+            foreach (var part in rig.parts)
+                if (part.parentPart == sourceRenderer && part.art && part.art.enabled)
+                {
+                    CopyCutout(part.art, detachedRoot);
+                    part.art.enabled = false;
+                }
+            return true;
+        }
         if (sourceSkin == null || sourceSkin.boneTransforms == null || sourceSkin.boneTransforms.Length == 0)
         {
             Debug.LogError($"{owner.GetType().Name} on '{owner.name}' found an invalid SpriteSkin on '{sourceRenderer.name}'.", owner);
@@ -260,6 +274,16 @@ internal static class EnemyDetachedLimbUtility2D
         detachedSkin.SetBoneTransforms(mappedBones);
         detachedSkin.alwaysUpdate = true;
         return true;
+    }
+
+    private static void CopyCutout(SpriteRenderer source, Transform parent)
+    {
+        var copy = new GameObject(source.name);
+        copy.layer = parent.gameObject.layer;
+        copy.transform.SetParent(parent, false);
+        copy.transform.SetLocalPositionAndRotation(source.transform.localPosition, source.transform.localRotation);
+        copy.transform.localScale = source.transform.localScale;
+        CopyRendererSettings(source, copy.AddComponent<SpriteRenderer>());
     }
 
     private static void CopyRendererSettings(SpriteRenderer source, SpriteRenderer destination)

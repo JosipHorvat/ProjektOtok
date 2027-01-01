@@ -89,6 +89,7 @@ public sealed class GrenadeFlight : MonoBehaviour
         if (remaining > 0) return;
         enabled = false;
         float radius = definition.EffectRadius;
+        EnemyPatrolStateMachine.ReportNoise(gameObject, point, 35f);
         KnockdownBlast2D.Detonate(point, radius, 16f, definition.Damage, ground);
         StartCoroutine(BlastVisual.Show(art,radius,false));
     }

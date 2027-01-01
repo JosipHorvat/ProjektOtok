@@ -66,6 +66,7 @@ public sealed class PressureMine : MonoBehaviour
         Vector2 source = center + (Vector2)transform.up * .09f;
         int cover = LayerMask.GetMask("Ground","Wall");
         var struck = new System.Collections.Generic.HashSet<GameObject>();
+        EnemyPatrolStateMachine.ReportNoise(gameObject, center, 25f);
         foreach (var collider in Physics2D.OverlapCircleAll(center,radius))
         {
             if (collider.isTrigger || struck.Contains(collider.gameObject)) continue;

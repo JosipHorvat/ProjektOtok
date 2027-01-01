@@ -62,7 +62,7 @@ public sealed class EnemyLimbVisuals2D : MonoBehaviour
         SetVisible(GetPart(limb), true);
     }
 
-    private SpriteRenderer GetPart(EnemyLimbCondition2D.Limb limb)
+    internal SpriteRenderer GetPart(EnemyLimbCondition2D.Limb limb)
     {
         switch (limb)
         {

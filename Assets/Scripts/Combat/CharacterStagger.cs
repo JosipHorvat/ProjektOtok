@@ -56,8 +56,12 @@ public sealed class CharacterStagger : MonoBehaviour, IHitReactionReceiver2D
     /// <summary>Body-region tag received by the latest accepted hit.</summary>
     public CharacterHitRegion LastHitRegion { get; private set; } = CharacterHitRegion.Torso;
 
+    public float Stability => Mathf.Max(0f, poiseThreshold - currentPoise);
+
     private void Awake()
     {
+        if (TryGetComponent<EnemyHealth>(out var enemy) && enemy.Profile)
+            poiseThreshold = enemy.Profile.stability;
         ResolveReferences();
     }
 
@@ -124,9 +128,12 @@ public sealed class CharacterStagger : MonoBehaviour, IHitReactionReceiver2D
             return;
         }
 
-        currentPoise += staggerImpact;
+        currentPoise += staggerImpact * (hitRegion == CharacterHitRegion.Head ? 1.5f : 1f);
         if (currentPoise >= poiseThreshold)
         {
+            if (hitRegion is CharacterHitRegion.LeftLeg or CharacterHitRegion.RightLeg &&
+                TryGetComponent<EnemyPatrolMovement>(out var patrol) &&
+                patrol.TryKnockdown(hitPoint, hitDirection, 4f)) return;
             BeginStagger();
         }
     }

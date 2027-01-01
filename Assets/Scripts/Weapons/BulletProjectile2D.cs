@@ -251,6 +251,12 @@ public sealed class BulletProjectile2D : MonoBehaviour
         CharacterHitRegion hitRegion = regionMarker != null ? regionMarker.Region : CharacterHitRegion.Torso;
         float regionDamageMultiplier = regionMarker != null ? regionMarker.DamageMultiplier : 1f;
         EnemyHealth targetHealth = damageable as EnemyHealth;
+        if (hitRegion == CharacterHitRegion.Head && targetHealth &&
+            targetHealth.TryGetComponent<EnemyPartRig>(out var gear) && gear.BreakHelmet(direction))
+        {
+            targetHealth.GetComponent<CharacterStagger>()?.ReceiveHitReaction(impactStagger, hitPoint, direction, hitRegion);
+            return;
+        }
         CombatHitData hitData = new CombatHitData(
             impactDamage,
             regionDamageMultiplier,
@@ -277,7 +283,7 @@ public sealed class BulletProjectile2D : MonoBehaviour
 
         if (targetHealth != null)
         {
-            targetHealth.ReceiveDamage(hitData, shotPower);
+            targetHealth.ReceiveDamage(hitData, shotPower, EnemyHealth.ImpactKind.Bullet);
         }
         else
         {

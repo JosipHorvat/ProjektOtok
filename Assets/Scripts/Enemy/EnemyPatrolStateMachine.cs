@@ -6,10 +6,11 @@ public enum EnemyPatrolState
 {
     Idle,
     Walk,
+    Investigate,
     Chase
 }
 
-/// <summary>Owns idle and walking transitions for a simple back-and-forth patrol.</summary>
+/// <summary>Patrol, sound investigation, visual pursuit and local attack coordination.</summary>
 public sealed class EnemyPatrolStateMachine : MonoBehaviour
 {
     [Header("Timing")]
@@ -34,6 +35,54 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
     private Transform chaseTarget;
     private float idleTimeRemaining;
     private float lostPlayerTime;
+    private EnemyProfile profile;
+    private Vector2 sound;
+    private float searchUntil;
+    private static readonly System.Collections.Generic.List<EnemyPatrolStateMachine> listeners = new();
+
+    public static void ReportNoise(GameObject source, Vector2 point, float range)
+    {
+        if (!source || range <= 0f) return;
+        foreach (var guard in listeners)
+        {
+            if (!guard || guard.gameObject.scene != source.scene ||
+                guard.CurrentState == EnemyPatrolState.Chase || !guard.movement) continue;
+            float radius = range * (guard.profile ? guard.profile.hearing : 1f);
+            if (radius <= 0 || ((Vector2)guard.transform.position - point).sqrMagnitude > radius * radius) continue;
+            guard.sound = point;
+            guard.searchUntil = Time.time + (guard.profile ? guard.profile.investigationSeconds : 5f);
+            guard.TransitionTo(EnemyPatrolState.Investigate);
+        }
+    }
+
+    private EnemyMeleeAttack melee;
+
+    internal bool CanAttack(Player target)
+    {
+        int limit = profile ? profile.simultaneousAttackers : 2;
+        int attackers = 0;
+        foreach (var other in listeners)
+            if (other != this && other && other.melee && other.melee.IsAttacking &&
+                other.playerDetector && other.playerDetector.CurrentTarget == target &&
+                ++attackers >= limit) return false;
+        return true;
+    }
+
+    internal bool AllyAhead(int direction)
+    {
+        float spacing = profile ? profile.spacing : .68f;
+        if (spacing <= 0f) return false;
+        foreach (var other in listeners)
+        {
+            if (!other || other == this || other.gameObject.scene != gameObject.scene ||
+                !other.movement || other.movement.IsKnockedDown) continue;
+            Vector2 delta = other.transform.position - transform.position;
+            if (Mathf.Abs(delta.y) < .75f && delta.x * direction > 0 && Mathf.Abs(delta.x) < spacing)
+                return true;
+        }
+        return false;
+    }
+
     private bool hasWarnedMissingMovement;
 
     /// <summary>The state currently active on this enemy.</summary>
@@ -44,6 +93,8 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
 
     private void Awake()
     {
+        melee = GetComponentInChildren<EnemyMeleeAttack>(true);
+        profile = GetComponent<EnemyHealth>()?.Profile;
         movement = GetComponent<EnemyPatrolMovement>();
         playerDetector = GetComponent<EnemyPlayerDetector>();
         characterStagger = GetComponent<CharacterStagger>();
@@ -59,6 +110,7 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!listeners.Contains(this)) listeners.Add(this);
         if (playerDetector != null)
         {
             playerDetector.PlayerDetected += HandlePlayerDetected;
@@ -68,6 +120,7 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
 
     private void OnDisable()
     {
+        listeners.Remove(this);
         if (playerDetector != null)
         {
             playerDetector.PlayerDetected -= HandlePlayerDetected;
@@ -77,7 +130,7 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
 
     private void Start()
     {
-        if (movement != null && CurrentState != EnemyPatrolState.Chase)
+        if (movement != null && CurrentState == EnemyPatrolState.Idle)
         {
             movement.SetWalking(false);
         }
@@ -93,6 +146,18 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
         if (CurrentState == EnemyPatrolState.Chase)
         {
             UpdateChaseState();
+            return;
+        }
+
+        if (CurrentState == EnemyPatrolState.Investigate)
+        {
+            float dx = sound.x - transform.position.x;
+            if (Mathf.Abs(dx) > .3f && dx * movement.FacingDirection < 0f) movement.TurnAround();
+            if (Time.time >= searchUntil || Mathf.Abs(dx) <= .3f || movement.HasObstacleAhead())
+            {
+                idleTimeRemaining = 1.25f;
+                TransitionTo(EnemyPatrolState.Idle);
+            }
             return;
         }
 
@@ -199,7 +264,7 @@ public sealed class EnemyPatrolStateMachine : MonoBehaviour
         }
         else
         {
-            movement.SetWalking(nextState == EnemyPatrolState.Walk);
+            movement.SetWalking(nextState is EnemyPatrolState.Walk or EnemyPatrolState.Investigate);
         }
 
         StateChanged?.Invoke(CurrentState);

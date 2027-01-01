@@ -94,11 +94,9 @@ public sealed class EnemyPlayerDetector : MonoBehaviour
         }
 
         Vector2 origin = detectionOrigin.position;
-        int hitCount = Physics2D.OverlapCircleNonAlloc(
-            origin,
-            Mathf.Max(frontDetectionRadius, rearAwarenessDistance),
-            detectedColliders,
-            playerLayers);
+        int hitCount = gameObject.scene.GetPhysicsScene2D().OverlapCircle(origin, Mathf.Max(frontDetectionRadius, rearAwarenessDistance),
+            new ContactFilter2D { useLayerMask = true, layerMask = playerLayers, useTriggers = Physics2D.queriesHitTriggers },
+            detectedColliders);
 
         Player closestPlayer = null;
         float closestDistance = float.PositiveInfinity;
@@ -146,7 +144,7 @@ public sealed class EnemyPlayerDetector : MonoBehaviour
             return false;
         }
 
-        return Physics2D.Raycast(
+        return gameObject.scene.GetPhysicsScene2D().Raycast(
             origin,
             toPlayer / distance,
             distance,

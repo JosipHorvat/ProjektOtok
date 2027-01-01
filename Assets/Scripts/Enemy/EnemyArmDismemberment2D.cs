@@ -177,6 +177,7 @@ public sealed class EnemyArmDismemberment2D : MonoBehaviour, IHitRegionDamageRec
         }
 
         GameObject droppedWeapon = Instantiate(weaponDropPrefab, spawnPosition, spawnRotation);
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(droppedWeapon, gameObject.scene);
         heldWeapon.gameObject.SetActive(false);
 
         Rigidbody2D droppedWeaponBody = droppedWeapon.GetComponent<Rigidbody2D>();

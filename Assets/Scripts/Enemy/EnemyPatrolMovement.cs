@@ -76,6 +76,9 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
     private bool isChasing;
     private bool isStaggered;
     public bool IsKnockedDown { get; private set; }
+    private float RiseDuration => profile ? .78f : .42f;
+    internal float RiseProgress => Mathf.InverseLerp(downTime, downTime + RiseDuration, groundedAge);
+    internal float FallProgress => Mathf.Clamp01(fallAge / .29f);
     private float fallAge, groundedAge, fallSide, downTime;
     private Vector3 uprightPosition;
     private Quaternion uprightRotation;
@@ -103,8 +106,15 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
     /// <summary>Explicit movement capability mode derived from the current leg-loss state.</summary>
     public EnemyLimbMovementMode2D CurrentMovementMode { get; private set; }
 
+    private EnemyMeleeAttack melee;
+    private EnemyProfile profile;
+    private EnemyPatrolStateMachine patrol;
+
     private void Awake()
     {
+        melee = GetComponentInChildren<EnemyMeleeAttack>(true);
+        profile = GetComponent<EnemyHealth>()?.Profile;
+        patrol = GetComponent<EnemyPatrolStateMachine>();
         if (body == null)
         {
             body = GetComponent<Rigidbody2D>();
@@ -189,7 +199,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
     {
         if (!IsKnockedDown) return;
         float fall = Mathf.SmoothStep(0f,1f,fallAge / .29f);
-        float rise = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(downTime,downTime + .42f,groundedAge));
+        float rise = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(downTime,downTime + RiseDuration,groundedAge));
         float tilt = fall * (1f - rise);
         visualRoot.SetLocalPositionAndRotation(uprightPosition,uprightRotation);
         Bounds bounds = groundCollider.bounds;
@@ -268,14 +278,28 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
         {
             fallAge += Time.fixedDeltaTime;
             Vector2 speed = body.linearVelocity;
-            if (speed.y <= .1f && TryGetGroundHit(0f, out var floor) && IsGroundedAt(floor))
+            if (speed.y <= .1f && TryGetGroundHit(0f, out var floor) && IsGroundedAt(floor)
+                && IsWalkableSlope(floor.normal))
             {
-                groundedAge += Time.fixedDeltaTime;
+                // The rotating hurtboxes can invalidate a resting contact. Use
+                // the upright capsule's foot, never the rotating visual bounds.
+                float penetration = floor.point.y - groundCollider.bounds.min.y;
+                if (penetration > 0f)
+                    body.position += Vector2.up * penetration;
+                if (penetration >= -.025f)
+                {
+                    speed.y = 0f;
+                    groundedAge += Time.fixedDeltaTime;
+                }
                 speed.x = Mathf.MoveTowards(speed.x,0f,32f * Time.fixedDeltaTime);
             }
-            else speed.x = Mathf.MoveTowards(speed.x,0f,7f * Time.fixedDeltaTime);
+            else
+            {
+                groundedAge = 0f;
+                speed.x = Mathf.MoveTowards(speed.x,0f,7f * Time.fixedDeltaTime);
+            }
             body.linearVelocity = speed;
-            if (groundedAge >= downTime + .42f || fallAge > 4f) EndKnockdown();
+            if (groundedAge >= downTime + RiseDuration || fallAge > 4f) EndKnockdown();
             return;
         }
 
@@ -365,7 +389,19 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
             }
         }
 
-        float currentWalkSpeed = walkSpeed * movementSlowMultiplier * movementSpeedMultiplier * limbMovementMultiplier;
+        if (isChasing && (HasObstacleAhead() || (patrol && patrol.AllyAhead(directionSign))))
+        {
+            body.linearVelocity = new Vector2(0f, velocity.y);
+            return;
+        }
+        float baseSpeed = profile ? (isChasing ? profile.chaseSpeed : profile.walkSpeed) : walkSpeed;
+        float currentWalkSpeed = baseSpeed * movementSlowMultiplier * movementSpeedMultiplier * limbMovementMultiplier;
+        if (isChasing)
+        {
+            float gap = Mathf.Abs(chaseTarget.position.x - body.position.x) - chaseStoppingDistance;
+            currentWalkSpeed = Mathf.Min(currentWalkSpeed, Mathf.Sqrt(16f * Mathf.Max(0, gap)),
+                Mathf.Max(0, gap) / Time.fixedDeltaTime);
+        }
         if (TryGetGroundHit(0f, out RaycastHit2D currentGroundHit)
             && IsGroundedAt(currentGroundHit)
             && TryGetGroundHit(groundProbeForwardDistance, out RaycastHit2D slopeHit)
@@ -391,6 +427,11 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
             return true;
         }
 
+        return HasUnsafeStepAhead();
+    }
+
+    internal bool HasUnsafeStepAhead()
+    {
         if (!TryGetGroundHit(0f, out RaycastHit2D currentGroundHit)
             || !IsGroundedAt(currentGroundHit))
         {
@@ -552,6 +593,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
     public void SetStaggered(bool staggered)
     {
         isStaggered = staggered;
+        if (staggered && melee) melee.InterruptStrike();
         if (!staggered || body == null)
         {
             return;
@@ -603,7 +645,7 @@ public sealed class EnemyPatrolMovement : MonoBehaviour, IHitReactionMovement2D,
             groundBaseX + facingDirection * distanceAhead,
             groundBaseY + slopeProbeHeight);
         float rayDistance = slopeProbeHeight + groundProbeDistance + maximumGroundStepHeight;
-        int hitCount = Physics2D.Raycast(origin, Vector2.down, filter, probeHits, rayDistance);
+        int hitCount = gameObject.scene.GetPhysicsScene2D().Raycast(origin, Vector2.down, rayDistance, filter, probeHits);
         for (int i = 0; i < hitCount; i++)
         {
             RaycastHit2D hit = probeHits[i];

@@ -1,0 +1,1008 @@
+fileFormatVersion: 2
+guid: 5f5f615d7128fbf4290a00d009c0b220
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3876497900317922485
+    second: Miner_0
+  - first:
+      213: -7665704377882814092
+    second: Miner_1
+  - first:
+      213: 8523726649541453385
+    second: Miner_2
+  - first:
+      213: -3653723790490868740
+    second: Miner_3
+  - first:
+      213: 6268380942605104632
+    second: Miner_4
+  - first:
+      213: 9185611343492806920
+    second: Miner_5
+  - first:
+      213: -3120345199395018412
+    second: Miner_6
+  - first:
+      213: 6804564410424241642
+    second: Miner_7
+  - first:
+      213: 6570916190857679605
+    second: Miner_8
+  - first:
+      213: -5034823313237516992
+    second: Miner_9
+  - first:
+      213: -6385955928491888922
+    second: Miner_10
+  - first:
+      213: -7308323132832950697
+    second: Miner_11
+  - first:
+      213: -5941402026957439485
+    second: Miner_12
+  - first:
+      213: 289793071197442076
+    second: Miner_13
+  - first:
+      213: -7300806943354975944
+    second: Miner_14
+  - first:
+      213: -1067853087769042555
+    second: Miner_15
+  - first:
+      213: 7451967949092891048
+    second: Miner_16
+  - first:
+      213: 3094555737799266883
+    second: Miner_17
+  - first:
+      213: -2062424814483527378
+    second: Miner_18
+  - first:
+      213: -6402847668828650129
+    second: Miner_19
+  - first:
+      213: 6269789424968437972
+    second: Miner_20
+  - first:
+      213: -9096104553493026253
+    second: Miner_21
+  - first:
+      213: 6595612326358168673
+    second: Miner_22
+  - first:
+      213: 7889258091196435511
+    second: Miner_23
+  - first:
+      213: 6859043602664842462
+    second: Miner_24
+  - first:
+      213: -627903202477544353
+    second: Miner_25
+  - first:
+      213: -5743437236766679364
+    second: Miner_26
+  - first:
+      213: -2284360222224681341
+    second: Miner_27
+  - first:
+      213: -5928308715049811914
+    second: Miner_28
+  - first:
+      213: 6796715876308131257
+    second: Miner_29
+  - first:
+      213: -2579461520361577905
+    second: Miner_30
+  - first:
+      213: -8075406795500635312
+    second: Miner_31
+  - first:
+      213: -5158523680399795578
+    second: Miner_32
+  - first:
+      213: 4931667268080422808
+    second: Miner_33
+  - first:
+      213: 6734027236772391122
+    second: Miner_34
+  - first:
+      213: -8195966238454767263
+    second: Miner_35
+  - first:
+      213: -9209085170770990775
+    second: Miner_36
+  - first:
+      213: -8086186484113243188
+    second: Miner_37
+  - first:
+      213: 6969667235815554377
+    second: Miner_38
+  - first:
+      213: -9129654458590038675
+    second: Miner_39
+  - first:
+      213: -4997535921176982193
+    second: Miner_40
+  - first:
+      213: -2670013211267613917
+    second: Miner_41
+  - first:
+      213: 912331394955648879
+    second: Miner_42
+  - first:
+      213: -8165164877466378381
+    second: Miner_43
+  - first:
+      213: -5530275856713319762
+    second: Miner_44
+  - first:
+      213: -3892391408624615154
+    second: Miner_45
+  - first:
+      213: 2545760434661120644
+    second: Miner_46
+  - first:
+      213: 5002458047319626311
+    second: Miner_47
+  - first:
+      213: -6990682729454030070
+    second: Miner_48
+  - first:
+      213: 8705797608161354193
+    second: Miner_49
+  - first:
+      213: -1392505783066625189
+    second: Miner_50
+  - first:
+      213: -9003858787702855954
+    second: Miner_51
+  - first:
+      213: -1359853898953236914
+    second: Miner_52
+  - first:
+      213: 4192437300347693095
+    second: Miner_53
+  - first:
+      213: 1074989052106501337
+    second: Miner_54
+  - first:
+      213: 5055329547781937959
+    second: Miner_55
+  - first:
+      213: 5633106411637609866
+    second: Miner_56
+  - first:
+      213: 2567233702224571764
+    second: Miner_57
+  - first:
+      213: -5148732086596185569
+    second: Miner_58
+  - first:
+      213: 8413716772092550181
+    second: Miner_59
+  - first:
+      213: 1799423891489994349
+    second: Miner_60
+  - first:
+      213: 2309459486449123362
+    second: Miner_61
+  - first:
+      213: 7736370989292873612
+    second: Miner_62
+  - first:
+      213: 4169432133403562886
+    second: Miner_63
+  - first:
+      213: 7514461618835336063
+    second: Miner_64
+  - first:
+      213: 3874606677171219978
+    second: Miner_65
+  - first:
+      213: -6720308866297681462
+    second: Miner_66
+  - first:
+      213: 5323918243976410683
+    second: Miner_67
+  - first:
+      213: -598216442327755698
+    second: Miner_68
+  - first:
+      213: -1450451457172937403
+    second: Miner_69
+  - first:
+      213: -6026376466349270950
+    second: Miner_70
+  - first:
+      213: 5504437046764955797
+    second: Miner_71
+  - first:
+      213: -19224375346110957
+    second: Miner_72
+  - first:
+      213: -4026149607465739291
+    second: Miner_73
+  - first:
+      213: -3876625609644118417
+    second: Miner_74
+  - first:
+      213: -2792277980666868380
+    second: Miner_75
+  - first:
+      213: 514294322990590125
+    second: Miner_76
+  - first:
+      213: 4964479816979208952
+    second: Miner_77
+  - first:
+      213: 6388195955435043119
+    second: Miner_78
+  - first:
+      213: 3798777697497815507
+    second: Miner_79
+  - first:
+      213: -8777556136064231033
+    second: Miner_80
+  - first:
+      213: 6051664415588175040
+    second: Miner_81
+  - first:
+      213: -779805326413180170
+    second: Miner_82
+  - first:
+      213: 6548426451425378584
+    second: Miner_83
+  - first:
+      213: 3837246304346734309
+    second: Miner_84
+  - first:
+      213: -2315217461090262556
+    second: Miner_85
+  - first:
+      213: -6663387901941585991
+    second: Miner_86
+  - first:
+      213: 5869541626697383822
+    second: Miner_87
+  - first:
+      213: -5271899317779549461
+    second: Miner_88
+  - first:
+      213: 1720591689303074233
+    second: Miner_89
+  - first:
+      213: 3892847765970076050
+    second: Miner_90
+  - first:
+      213: -8091776995878748127
+    second: Miner_91
+  - first:
+      213: 5712826527792714874
+    second: Miner_92
+  - first:
+      213: 1263837692722039630
+    second: Miner_93
+  - first:
+      213: 8133525575909803452
+    second: Miner_94
+  - first:
+      213: 182554648176097787
+    second: Miner_95
+  - first:
+      213: -1436709748159583575
+    second: Miner_96
+  - first:
+      213: 7422516863421533327
+    second: Miner_97
+  - first:
+      213: -8654859425154298342
+    second: Miner_98
+  - first:
+      213: -5450942589751708044
+    second: Miner_99
+  - first:
+      213: 5081987419959288416
+    second: Miner_100
+  - first:
+      213: 605928135853508287
+    second: Miner_101
+  - first:
+      213: 5032227925892364561
+    second: Miner_102
+  - first:
+      213: -8209240594406923916
+    second: Miner_103
+  - first:
+      213: 7202723659603087149
+    second: Miner_104
+  - first:
+      213: -7464187228045444132
+    second: Miner_105
+  - first:
+      213: -331886028563830168
+    second: Miner_106
+  - first:
+      213: -812998464166286720
+    second: Miner_107
+  - first:
+      213: -4663140538465423460
+    second: Miner_108
+  - first:
+      213: -3875176669293091763
+    second: Miner_109
+  - first:
+      213: 6453003981303605893
+    second: Miner_110
+  - first:
+      213: -3870526934808453933
+    second: Miner_111
+  - first:
+      213: 2745376283652649310
+    second: Miner_112
+  - first:
+      213: -3785498422890197728
+    second: Miner_113
+  - first:
+      213: 2392026532419189694
+    second: Miner_114
+  - first:
+      213: 3305245219014017587
+    second: Miner_115
+  - first:
+      213: -1968644354843567141
+    second: Miner_116
+  - first:
+      213: -7591958360539340028
+    second: Miner_117
+  - first:
+      213: 6797421686454717798
+    second: Miner_118
+  - first:
+      213: -3420491799213037060
+    second: Miner_119
+  - first:
+      213: -2909867422059230991
+    second: Miner_120
+  - first:
+      213: -6399708815132148148
+    second: Miner_121
+  - first:
+      213: -4434940216715071475
+    second: Miner_122
+  - first:
+      213: 6616283002954553343
+    second: Miner_123
+  - first:
+      213: -4380607142851148218
+    second: Miner_124
+  - first:
+      213: -5772366508818081990
+    second: Miner_125
+  - first:
+      213: -9088640682745405212
+    second: Miner_126
+  - first:
+      213: 6889502120256017506
+    second: Miner_127
+  - first:
+      213: 4433493011664547448
+    second: Miner_128
+  - first:
+      213: 5556810203653780097
+    second: Miner_129
+  - first:
+      213: 4345357689606225235
+    second: Miner_130
+  - first:
+      213: 858731731568275468
+    second: Miner_131
+  - first:
+      213: 6302712110981669483
+    second: Miner_132
+  - first:
+      213: -705675449174860947
+    second: Miner_133
+  - first:
+      213: -5550142495594638681
+    second: Miner_134
+  - first:
+      213: -786988214602229510
+    second: Miner_135
+  - first:
+      213: 4058902419404201096
+    second: Miner_136
+  - first:
+      213: 3255865263263504230
+    second: Miner_137
+  - first:
+      213: 4593755867412271852
+    second: Miner_138
+  - first:
+      213: -5690420657080326866
+    second: Miner_139
+  - first:
+      213: -2600735512033146797
+    second: Miner_140
+  - first:
+      213: -5124266668960622600
+    second: Miner_141
+  - first:
+      213: 6539418529864314933
+    second: Miner_142
+  - first:
+      213: 4415573868972512265
+    second: Miner_143
+  - first:
+      213: 5189276567939726794
+    second: Miner_144
+  - first:
+      213: -5931480005264170620
+    second: Miner_145
+  - first:
+      213: 8200782090585729918
+    second: Miner_146
+  - first:
+      213: -8733162502223355066
+    second: Miner_147
+  - first:
+      213: 3457618518183752874
+    second: Miner_148
+  - first:
+      213: 3419328356310950978
+    second: Miner_149
+  - first:
+      213: 8353832435514319015
+    second: Miner_150
+  - first:
+      213: -6165920471232869232
+    second: Miner_151
+  - first:
+      213: -8007652232318083457
+    second: Miner_152
+  - first:
+      213: 3631165902163574364
+    second: Miner_153
+  - first:
+      213: 1357332586777655061
+    second: Miner_154
+  - first:
+      213: 8003098112277413100
+    second: Miner_155
+  - first:
+      213: 6933220531326393624
+    second: Miner_156
+  - first:
+      213: 3529536809580330014
+    second: Miner_157
+  - first:
+      213: -901269717584760835
+    second: Miner_158
+  - first:
+      213: 5428004578554974536
+    second: Miner_159
+  - first:
+      213: -4852865541426111024
+    second: Miner_160
+  - first:
+      213: -6053953608724235717
+    second: Miner_161
+  - first:
+      213: 4225258729405956563
+    second: Miner_162
+  - first:
+      213: 5620665735694187932
+    second: Miner_163
+  - first:
+      213: 1464620428569657353
+    second: Miner_164
+  - first:
+      213: 835794951347561586
+    second: Miner_165
+  - first:
+      213: 1028595124078964508
+    second: Miner_166
+  - first:
+      213: -1401364932595945426
+    second: Miner_167
+  - first:
+      213: -6787457792466233943
+    second: Miner_168
+  - first:
+      213: 3927161931032924258
+    second: Miner_169
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 500
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Face
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 952
+        width: 251
+        height: 262
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3f5f74e290069a4cb4cce8efec0f088
+      internalID: 440376751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Helmet
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 998
+        width: 277
+        height: 202
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 588a9b64acd4d384eab38f0950cc1e92
+      internalID: -694660911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Shirt
+      rect:
+        serializedVersion: 2
+        x: 653
+        y: 944
+        width: 267
+        height: 286
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91f68e64d56a37b4a932ed52d0e85da4
+      internalID: -1118159132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Belt
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 966
+        width: 241
+        height: 226
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b7dee8cc627f204da5ffb8a2ed0f8f2
+      internalID: 734560361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sleeve
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 637
+        width: 161
+        height: 283
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ce38700560eaf204dadd5497b9634700
+      internalID: 68758279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Forearm
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 633
+        width: 142
+        height: 288
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1b1f2be051f3b246b625e5bd6e38479
+      internalID: 1720404539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Grip
+      rect:
+        serializedVersion: 2
+        x: 675
+        y: 663
+        width: 226
+        height: 224
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d95c9bfadf3cb4459f015e244abc54f
+      internalID: -176084775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Claw
+      rect:
+        serializedVersion: 2
+        x: 997
+        y: 638
+        width: 209
+        height: 282
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a78ce4979afbb3e42ae21366c50ca98c
+      internalID: -376007292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Thigh
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 321
+        width: 177
+        height: 289
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3633517005645074ba89df2355ffe12c
+      internalID: 1965039817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Shin
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 328
+        width: 152
+        height: 278
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba181866cce17dc4bb60fe7fd0a23211
+      internalID: 1107376211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boot
+      rect:
+        serializedVersion: 2
+        x: 647
+        y: 347
+        width: 272
+        height: 221
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 62538fa322d5c8f4299c80d92b07a4f6
+      internalID: 178648911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DarkBoot
+      rect:
+        serializedVersion: 2
+        x: 964
+        y: 346
+        width: 269
+        height: 222
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 975506e0f4b4422429e39e141c8e00ac
+      internalID: 754873983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pickaxe
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 3
+        width: 272
+        height: 296
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d081cb1ea6b0550488481f0cdec5bab2
+      internalID: 308622000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Node
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 52
+        width: 222
+        height: 200
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ac2c10a881d4a346b6265efe5b06ad4
+      internalID: 338604770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BrokenHelmet
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 45
+        width: 285
+        height: 208
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9ced147460924544e87fdd9878be6ca3
+      internalID: 987650219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pouch
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 37
+        width: 235
+        height: 227
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d4fb29bc3f30fda4eba3fd2a0e51baf3
+      internalID: -947331458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: f1480af5c8f144e428546ef80bad0c0a
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Belt: 734560361
+      Boot: 178648911
+      BrokenHelmet: 987650219
+      Claw: -376007292
+      DarkBoot: 754873983
+      Face: 440376751
+      Forearm: 1720404539
+      Grip: -176084775
+      Helmet: -694660911
+      Node: 338604770
+      Pickaxe: 308622000
+      Pouch: -947331458
+      Shin: 1107376211
+      Shirt: -1118159132
+      Sleeve: 68758279
+      Thigh: 1965039817
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
