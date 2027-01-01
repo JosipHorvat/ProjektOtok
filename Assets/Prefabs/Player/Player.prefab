@@ -6753,6 +6753,7 @@ MonoBehaviour:
   startingRifleReserveRounds: 240
   useMaximumCaseSizeForLayoutTesting: 0
   definitionCatalog:
+  - {fileID: 11400000, guid: 8e067867aae54d1999650bf5cdc1b1dd, type: 2}
   - {fileID: 11400000, guid: efc90c8b3f424e5291343463c2c5b42e, type: 2}
   - {fileID: 11400000, guid: c287801308974325850b34a5f863edfb, type: 2}
   - {fileID: 11400000, guid: ff73956c97a6470ba72f7102f444c81d, type: 2}

@@ -10,6 +10,8 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
 
     private Collider2D checkpointCollider;
     private Player playerInRange;
+    private TMPro.TextMeshPro screen;
+    private const string Standby = "A> DIR\nARCHIVE\nSYS OK\nA> _";
 
     /// <summary>Stable unique identifier used to restore this checkpoint after loading.</summary>
     public string CheckpointId => checkpointId;
@@ -19,6 +21,22 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
         checkpointCollider = GetComponent<Collider2D>();
         checkpointCollider.isTrigger = true;
         EnsureCheckpointId();
+        if (TryGetComponent(out SpriteRenderer desk) && desk.sprite && desk.sprite.name == "ArchiveTerminal")
+        {
+            var display = new GameObject("Terminal display", typeof(RectTransform));
+            display.transform.SetParent(transform, false);
+            screen = display.AddComponent<TMPro.TextMeshPro>();
+            var bounds = desk.sprite.bounds;
+            screen.transform.localPosition = bounds.min + Vector3.Scale(bounds.size, new Vector3(.473f,.82f,.5f));
+            screen.rectTransform.sizeDelta = new Vector2(bounds.size.x * .22f, bounds.size.y * .15f);
+            screen.fontSize = bounds.size.y * .255f;
+            screen.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+            screen.color = new Color(.38f,1f,.45f);
+            screen.fontStyle = TMPro.FontStyles.Bold;
+            screen.sortingLayerID = desk.sortingLayerID;
+            screen.sortingOrder = desk.sortingOrder + 1;
+            screen.text = Standby;
+        }
     }
 
 #if UNITY_EDITOR
@@ -30,6 +48,12 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
 
     private void Update()
     {
+        if (screen)
+        {
+            float t = Time.unscaledTime % 6f;
+            screen.maxVisibleCharacters = t < 2f ? (int)(t * Standby.Length / 2f)
+                : Standby.Length - (int)(t * 2f) % 2;
+        }
         if (!requireInteraction || playerInRange == null || playerInRange.InputReader == null)
         {
             return;

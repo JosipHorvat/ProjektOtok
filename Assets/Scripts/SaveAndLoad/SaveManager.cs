@@ -144,15 +144,26 @@ public sealed class SaveManager : MonoBehaviour
         return new SaveSlotInfo(slotIndex, true, slotData.hasCheckpoint && !string.IsNullOrEmpty(slotData.checkpointSceneName) ? slotData.checkpointSceneName : slotData.lastPlayedSceneName, slotData.lastSavedAtUtc, slotData.totalPlayTime);
     }
 
-    public bool SaveCheckpoint(int slotIndex, string checkpointId, Vector3 position, bool overwrite)
+    private const string DiskId = "archive.floppy";
+    public static ItemInstance FindDisk(ItemInventory bag) =>
+        bag?.Items.FirstOrDefault(x => x.Definition && x.Definition.StableItemId == DiskId && x.Quantity > 0);
+
+    public bool SaveCheckpoint(int slotIndex, string checkpointId, Vector3 position, bool overwrite, ItemInventory bag)
     {
         if (!IsValidSlot(slotIndex) || string.IsNullOrEmpty(checkpointId)) return false;
         string scene = SceneManager.GetActiveScene().name;
         if (!IsGameplayScene(scene)) return false;
         var handler = CreateHandler(slotIndex);
         if (!overwrite && handler.Exists) return false;
+        var disk = FindDisk(bag);
+        if (disk == null) return false;
         CaptureSession();
         var snapshot = JsonUtility.FromJson<GameData>(JsonUtility.ToJson(gameData));
+        // Charge the copy first. Failed writes leave the live inventory untouched.
+        var items = snapshot.inventoryState?.carryItems;
+        var record = items?.Find(x => x.instanceId == disk.InstanceId && x.stableItemId == DiskId);
+        if (record == null || record.quantity != disk.Quantity) return false;
+        if (--record.quantity == 0) items.Remove(record);
         snapshot.slotNumber = slotIndex + 1;
         snapshot.hasCheckpoint = true;
         snapshot.checkpointId = checkpointId;
@@ -162,7 +173,8 @@ public sealed class SaveManager : MonoBehaviour
         if (!handler.Save(snapshot)) return false;
         ActiveSlot = slotIndex;
         gameData = snapshot;
-        ShowSaveIndicator();
+        if (disk.Quantity == 1) bag.TryTakeItem(disk.InstanceId, out _);
+        else disk.SetQuantity(disk.Quantity - 1);
         return true;
     }
 
