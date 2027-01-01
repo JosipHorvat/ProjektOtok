@@ -27,11 +27,10 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         var accessCollider = GetComponent<CircleCollider2D>();
         accessCollider.isTrigger = true;
 
-        if (!chestVisual || !chestVisual.scene.IsValid())
+        if (!chestVisual) return;
+        if (chestVisual && !chestVisual.scene.IsValid())
         {
-            var prefab = chestVisual ? chestVisual : Resources.Load<GameObject>("StashChest");
-            if (!prefab) return;
-            chestVisual = Instantiate(prefab, transform);
+            chestVisual = Instantiate(chestVisual, transform);
             chestVisual.transform.localPosition = chestOffset;
         }
         lid = chestVisual.transform.Find("Lid");

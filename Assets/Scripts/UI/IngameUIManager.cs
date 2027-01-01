@@ -10,6 +10,9 @@ using UnityEngine.InputSystem;
 /// <summary>Owns the persistent authored UI used only while a gameplay scene is active.</summary>
 public sealed class IngameUIManager : MonoBehaviour
 {
+    [SerializeField] private InventoryTheme theme;
+    internal InventoryTheme Theme => theme;
+
     public static IngameUIManager Instance { get; private set; }
 
     #region Pause Menu
@@ -91,7 +94,7 @@ public sealed class IngameUIManager : MonoBehaviour
 
     private void BuildPauseMenu()
     {
-        var theme = Resources.Load<InventoryTheme>("InventoryTheme");
+
         var root = (RectTransform)pauseMenuPanel.transform;
         root.GetComponent<VerticalLayoutGroup>().enabled = false;
         root.anchorMin = Vector2.zero;

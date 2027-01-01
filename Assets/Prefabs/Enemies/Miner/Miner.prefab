@@ -1481,6 +1481,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fde3f560b56fbd44a6cc235931a01c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPartRig
+  particleShader: {fileID: 4800000, guid: c2db1dbb8b4d70a41ad3cd2a195dfc72, type: 3}
+  directionalBlood: {fileID: 2100000, guid: 4822aba8f940c0640bfbbf76c88d3c60, type: 2}
+  radialBlood: {fileID: 2100000, guid: af22f9a3bd4c87b458a5b3f7b368886a, type: 2}
   parts:
   - anchor: {fileID: 8383658342958235010}
     art: {fileID: 5912574012526766746}

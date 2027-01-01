@@ -11800,6 +11800,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3fe65c784587ef47b1ed3f5c08ee8ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngameUIManager
+  theme: {fileID: 11400000, guid: f27868c172e277a48b4db326e2f368d8, type: 2}
   pauseMenuPanel: {fileID: 6666943206471153659}
   resumeButton: {fileID: 3631171833927025724}
   optionsButton: {fileID: 950629763373356526}

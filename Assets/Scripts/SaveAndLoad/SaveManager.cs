@@ -31,7 +31,7 @@ public sealed class SaveManager : MonoBehaviour
             return;
         }
         Instance = this;
-        settings = settings != null ? settings : Resources.Load<SaveSystemSettings>("SaveSystemSettings");
+
         if (settings == null) settings = ScriptableObject.CreateInstance<SaveSystemSettings>();
         if (!string.IsNullOrWhiteSpace(settings.saveFileName)) fileName = settings.saveFileName;
         encrypData = settings.encryptData;

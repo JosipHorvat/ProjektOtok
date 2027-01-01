@@ -45,14 +45,10 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
 
-        if (!shopVisual)
+        if (shopVisual && !shopVisual.scene.IsValid())
         {
-            var prefab = Resources.Load<GameObject>("SupplyShop");
-            if (prefab)
-            {
-                shopVisual = Instantiate(prefab,transform);
-                shopVisual.transform.localPosition = visualOffset;
-            }
+            shopVisual = Instantiate(shopVisual, transform);
+            shopVisual.transform.localPosition = visualOffset;
         }
         EnsureStockInitialized();
     }
@@ -162,7 +158,7 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         }
 
         entry.SetCurrentStock(entry.CurrentStock - purchaseQuantity);
-        resultMessage = $"Purchased {definition.DisplayName} Ã—{purchaseQuantity} for {totalCost} Credits.";
+        resultMessage = $"Purchased {definition.DisplayName} Ãƒâ€”{purchaseQuantity} for {totalCost} Credits.";
         return true;
     }
 
@@ -239,7 +235,7 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
             entry.SetCurrentStock((int)Math.Min(int.MaxValue, (long)entry.CurrentStock + quantitySold));
         }
 
-        resultMessage = $"Sold {definition.DisplayName} Ã—{quantitySold} for {saleValue} Credits.";
+        resultMessage = $"Sold {definition.DisplayName} Ãƒâ€”{quantitySold} for {saleValue} Credits.";
         return true;
     }
 

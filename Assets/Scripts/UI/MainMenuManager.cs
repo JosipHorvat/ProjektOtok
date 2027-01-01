@@ -9,6 +9,8 @@ using UnityEngine.UI;
 public class MainMenuManager : MonoBehaviour
 {
 
+    [SerializeField] private InventoryTheme theme;
+
     [Header("Menu Buttons")]
     [SerializeField] private Button firstSelectedButton;
     [SerializeField] private Button newGameButton;
@@ -84,7 +86,7 @@ public class MainMenuManager : MonoBehaviour
 
     private void StyleTitleScreen()
     {
-        var theme = Resources.Load<InventoryTheme>("InventoryTheme");
+
         if (!theme || !newGameButton) return;
         var panel = (RectTransform)newGameButton.transform.parent;
         var scaler = panel.GetComponentInParent<CanvasScaler>();

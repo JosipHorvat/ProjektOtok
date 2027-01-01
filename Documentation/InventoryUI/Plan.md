@@ -6,7 +6,7 @@
 4. Map, Items, Key Items, Files, Options. Odvojene ikone, fokus, odabir, pritisak i onemogućeno stanje. Prozor akcija otvara se prema slobodnoj strani unutar aktovke.
 5. Bilježnica s pomičnom spajalicom, kategorijom, ilustracijom, opisom i brojčanim podacima. Iznad nje srce, traka zdravlja i EKG u zasebnim slojevima.
 6. Donja traka s promjenjivim uputama za tipkovnicu, miš i kontroler. Sav tekst u igri je na engleskom. Koristiti Noto Serif Bold za naslove i Regular za opise.
-7. InventoryMenuUI učitava Assets/Resources/InventoryTheme.asset pri prvom otvaranju. InventoryMenuUI.Presentation.cs slaže dijelove kofera, bilježnicu i upute. EKG i srce koriste Time.unscaledDeltaTime.
+7. IngameUIManager i MainMenuManager imaju izravnu referencu na Assets/Settings/UI/InventoryTheme.asset. InventoryMenuUI i StationMenuUI preuzimaju temu od IngameUIManagera. InventoryMenuUI.Presentation.cs slaže dijelove kofera, bilježnicu i upute. EKG i srce koriste Time.unscaledDeltaTime.
 
 ## Pregledi iz Unityja
 Items.png, Starter.png, Map.png, KeyItems.png, Files.png i Options.png prikazuju stvarne kartice iz izdvojene scene s testnim predmetima. Player prefab trenutačno koristi useMaximumCaseSizeForLayoutTesting. Starter prikazuje stanje s isključenom postavkom na privremenoj kopiji. Map i Files imaju samo prazan prikaz.

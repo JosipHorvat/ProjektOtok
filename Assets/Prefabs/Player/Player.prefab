@@ -6465,6 +6465,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcde46c397bbb174c98a1922c3af9e60, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
+  interactionIcon: {fileID: 3709405781819344942, guid: 70cb34c6492fd6640abaa3f7366dcae8, type: 3}
   moveSpeed: 4.16
   aimingMoveSpeedMultiplier: 0.59694
   smoothMovement: 10

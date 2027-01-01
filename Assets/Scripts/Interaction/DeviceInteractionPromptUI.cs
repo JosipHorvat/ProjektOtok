@@ -34,10 +34,10 @@ public sealed class DeviceInteractionPromptUI : MonoBehaviour
 
         if (!shared)
         {
-            var prefab = Resources.Load<GameObject>("InteractionIcon");
-            if (!prefab || !prefab.TryGetComponent<DeviceInteractionPromptUI>(out var view))
+            var view = actor.InteractionIcon;
+            if (!view)
             {
-                Debug.LogError("Missing Resources/InteractionIcon prefab or prompt component.");
+                Debug.LogError("Assign the interaction icon on the Player prefab.", actor);
                 return;
             }
             shared = Instantiate(view);

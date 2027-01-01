@@ -11,6 +11,9 @@ public enum PlayerDefensiveAction
 [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D), typeof(PlayerInputReader))]
 public class Player : MonoBehaviour
 {
+    [SerializeField] private DeviceInteractionPromptUI interactionIcon;
+    internal DeviceInteractionPromptUI InteractionIcon => interactionIcon;
+
     /// <summary>Raised when a selected defensive action animation should start.</summary>
     public event System.Action<PlayerDefensiveAction> QuickStepAnimationRequested;
     /// <summary>Raised when a tumble ends, with the cooldown in seconds before the next one.</summary>

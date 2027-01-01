@@ -19,6 +19,9 @@ public sealed class EnemyPartRig : MonoBehaviour
     public SpriteRenderer pickaxe;
     public GameObject droppedPickaxe;
     [Header("Impact particles")]
+    [SerializeField] private Shader particleShader;
+    [SerializeField] private Material directionalBlood;
+    [SerializeField] private Material radialBlood;
     [SerializeField] private ParticleSystem bloodJet;
     [SerializeField] private ParticleSystem bloodSplash;
     [SerializeField, Range(0, 2)] private float bloodIntensity = 1;
@@ -121,6 +124,7 @@ public sealed class EnemyPartRig : MonoBehaviour
 
     private void OnEnable()
     {
+        MinerParticles.EnsurePool(this, particleShader, directionalBlood, radialBlood);
         health = GetComponent<EnemyHealth>();
         melee = GetComponentInChildren<EnemyMeleeAttack>(true);
         movement = GetComponent<EnemyPatrolMovement>();

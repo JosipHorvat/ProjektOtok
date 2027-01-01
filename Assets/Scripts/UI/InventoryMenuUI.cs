@@ -159,7 +159,8 @@ public sealed partial class InventoryMenuUI : MonoBehaviour, ICancelHandler
         if (inventory == null) return false;
         if (menuRoot == null)
         {
-            theme = Resources.Load<InventoryTheme>("InventoryTheme");
+            theme = GetComponent<IngameUIManager>().Theme;
+            if (!theme) return false;
             LoadView();
         }
 

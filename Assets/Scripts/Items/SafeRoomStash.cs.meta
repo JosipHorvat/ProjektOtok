@@ -1,2 +1,7 @@
 fileFormatVersion: 2
 guid: 1a799f6447f9fe54f8da2bfc6ec3941e
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences:
+  - chestVisual: {fileID: 7260951919828071454, guid: 1cff3f157ef49f241a0ba0f6a71b3251, type: 3}
+  executionOrder: 0

@@ -1,2 +1,7 @@
 fileFormatVersion: 2
 guid: 9e4b56c81a9d4f2aa68431d7b0c5e2f3
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences:
+  - workbenchVisual: {fileID: 3738147647975892792, guid: eeed463523b17d94db53e1a2fd19c6d8, type: 3}
+  executionOrder: 0

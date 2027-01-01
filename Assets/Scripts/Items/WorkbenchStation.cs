@@ -28,14 +28,10 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
     {
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
-        if (!workbenchVisual)
+        if (workbenchVisual && !workbenchVisual.scene.IsValid())
         {
-            var prefab = Resources.Load<GameObject>("Workbench");
-            if (prefab)
-            {
-                workbenchVisual = Instantiate(prefab, transform);
-                workbenchVisual.transform.localPosition = visualOffset;
-            }
+            workbenchVisual = Instantiate(workbenchVisual, transform);
+            workbenchVisual.transform.localPosition = visualOffset;
         }
 
         if (recipes == null)

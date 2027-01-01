@@ -50,7 +50,8 @@ public abstract class StationMenuUI : MonoBehaviour
         station = source;
         if (!root)
         {
-            theme = Resources.Load<InventoryTheme>("InventoryTheme");
+            theme = GetComponent<IngameUIManager>().Theme;
+            if (!theme) return false;
             root = (RectTransform)new GameObject(Heading,typeof(RectTransform),typeof(Image),typeof(CanvasGroup)).transform;
             root.SetParent(transform,false);
             root.anchorMin = Vector2.zero;

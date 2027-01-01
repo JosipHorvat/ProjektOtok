@@ -813,6 +813,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59140f051d4a2ef4d9b63e1e16e1a424, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuManager
+  theme: {fileID: 11400000, guid: f27868c172e277a48b4db326e2f368d8, type: 2}
   firstSelectedButton: {fileID: 1296874472}
   newGameButton: {fileID: 1296874472}
   loadGameButton: {fileID: 1523010549}

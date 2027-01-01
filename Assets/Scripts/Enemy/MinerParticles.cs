@@ -8,7 +8,7 @@ public sealed class MinerParticles : MonoBehaviour
     internal enum Kind { Blood, Metal, Dust, Spore, Spark, Drip, Directional, Radial }
     private static readonly Dictionary<Scene, MinerParticles> pools = new();
     private readonly ParticleSystem[] systems = new ParticleSystem[(int)Kind.Radial + 1];
-    private Material material;
+    private Material material, directionalBlood, radialBlood;
     private MinerStains stains;
     internal static MinerStains Marks(Component source)
     {
@@ -80,23 +80,29 @@ public sealed class MinerParticles : MonoBehaviour
 
     private static MinerParticles GetPool(Component source)
     {
-        if (!source) return null;
+        return source && pools.TryGetValue(source.gameObject.scene, out var pool) ? pool : null;
+    }
+
+    internal static void EnsurePool(EnemyPartRig source, Shader shader, Material directional, Material radial)
+    {
+        if (GetPool(source)) return;
         Scene scene = source.gameObject.scene;
 #if UNITY_EDITOR
-        if (!Application.isPlaying && !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(scene)) return null;
+        if (!Application.isPlaying && !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(scene)) return;
 #endif
-        if (!pools.TryGetValue(scene, out var pool) || !pool)
+        if (!shader || !directional || !radial)
         {
-            var shader = Resources.Load<Shader>("MinerParticles");
-            if (!shader) return null;
-            var go = new GameObject("Miner particles");
-            SceneManager.MoveGameObjectToScene(go, scene);
-            pool = go.AddComponent<MinerParticles>();
-            pool.owner = scene;
-            pool.material = new Material(shader);
-            pools[scene] = pool;
+            Debug.LogError("Missing particle shader or blood materials on the Miner rig.", source);
+            return;
         }
-        return pool;
+        var go = new GameObject("Miner particles");
+        SceneManager.MoveGameObjectToScene(go, scene);
+        var pool = go.AddComponent<MinerParticles>();
+        pool.owner = scene;
+        pool.material = new Material(shader);
+        pool.directionalBlood = directional;
+        pool.radialBlood = radial;
+        pools[scene] = pool;
     }
 
     private ParticleSystem Create(Kind kind)
@@ -136,7 +142,7 @@ public sealed class MinerParticles : MonoBehaviour
         if (kind == Kind.Directional || kind == Kind.Radial)
         {
             bool jet = kind == Kind.Directional;
-            renderer.sharedMaterial = Resources.Load<Material>(jet ? "BloodDirectional2D" : "BloodRadial2D");
+            renderer.sharedMaterial = jet ? directionalBlood : radialBlood;
             renderer.alignment = ParticleSystemRenderSpace.View;
             // The directional texture originates near its lower right corner.
             if (jet) renderer.pivot = new Vector3(-.365f, .365f, 0);
