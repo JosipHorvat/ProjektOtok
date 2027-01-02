@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &6190359130728864394
+--- !u!1 &1160010395197751552
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,40 +8,38 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 149889537783195719}
-  - component: {fileID: 2229903324181240028}
-  - component: {fileID: 7450768128236941784}
-  - component: {fileID: 903548782145989217}
+  - component: {fileID: 4130285039225494593}
+  - component: {fileID: 8151345264872466358}
   m_Layer: 0
-  m_Name: Checkpoint
+  m_Name: Workbench
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &149889537783195719
+--- !u!4 &4130285039225494593
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6190359130728864394}
+  m_GameObject: {fileID: 1160010395197751552}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -9.51, y: -6.09, z: 0}
+  m_LocalPosition: {x: 0, y: -0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 8575711259208917177}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &2229903324181240028
+--- !u!212 &8151345264872466358
 SpriteRenderer:
   serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6190359130728864394}
+  m_GameObject: {fileID: 1160010395197751552}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -79,28 +77,62 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: -2103803183
-  m_SortingLayer: 3
+  m_SortingLayerID: 1064514155
+  m_SortingLayer: 4
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: f9212cb6f6e5435fb0c6242838915b61, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 252fde57b14dbda42bfa5153d3c1612e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1.7066667, y: 1.7066667}
+  m_Size: {x: 3.315888, y: 1.657944}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!61 &7450768128236941784
-BoxCollider2D:
+--- !u!1 &3738147647975892792
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6190359130728864394}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8575711259208917177}
+  - component: {fileID: 3526929660599551304}
+  - component: {fileID: 5737699257395453473}
+  m_Layer: 0
+  m_Name: Workbench Station
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8575711259208917177
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3738147647975892792}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 7, y: -7.7, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4130285039225494593}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!58 &3526929660599551304
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3738147647975892792}
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
@@ -128,29 +160,22 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.57}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.7066667, y: 1.7066667}
-    newSize: {x: 1.7066667, y: 1.7066667}
-    adaptiveTilingThreshold: 0.5
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Size: {x: 1.85, y: 1.7}
-  m_EdgeRadius: 0
---- !u!114 &903548782145989217
+  m_Offset: {x: 0, y: 0}
+  m_Radius: 1.05
+--- !u!114 &5737699257395453473
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6190359130728864394}
+  m_GameObject: {fileID: 3738147647975892792}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f7ea79bf20b46b34db1b9d8bc38a0551, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e4b56c81a9d4f2aa68431d7b0c5e2f3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  checkpointId: 4ba940bf97f1473f81a6f0007a70c0a2
-  requireInteraction: 1
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchStation
+  interactionHint:
+    showIcon: 1
+    offset: {x: 0, y: 2}
+  recipes: []
+  workbenchVisual: {fileID: 1160010395197751552}

@@ -12,7 +12,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
     private Player playerInRange;
     [UnityEngine.Serialization.FormerlySerializedAs("chestPrefab")]
     [SerializeField] private GameObject chestVisual;
-    [SerializeField] private Vector2 chestOffset = new Vector2(.48f, -.3f);
     [SerializeField, Min(.1f)] private float openingTime = .32f;
     private Transform lid;
     private float openness;
@@ -28,11 +27,6 @@ public sealed class SafeRoomStash : MonoBehaviour, IInteractable
         accessCollider.isTrigger = true;
 
         if (!chestVisual) return;
-        if (chestVisual && !chestVisual.scene.IsValid())
-        {
-            chestVisual = Instantiate(chestVisual, transform);
-            chestVisual.transform.localPosition = chestOffset;
-        }
         lid = chestVisual.transform.Find("Lid");
         accessCollider.offset = (Vector2)transform.InverseTransformPoint(chestVisual.transform.position) + Vector2.up * .35f;
         accessCollider.radius = .9f;

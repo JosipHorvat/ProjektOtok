@@ -17,7 +17,6 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
 
     [Header("World art")]
     [SerializeField] private GameObject shopVisual;
-    [SerializeField] private Vector2 visualOffset = new Vector2(0,-.3f);
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
@@ -45,11 +44,6 @@ public sealed class ShopStation : MonoBehaviour, IInteractable, ISaveManager
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
 
-        if (shopVisual && !shopVisual.scene.IsValid())
-        {
-            shopVisual = Instantiate(shopVisual, transform);
-            shopVisual.transform.localPosition = visualOffset;
-        }
         EnsureStockInitialized();
     }
 

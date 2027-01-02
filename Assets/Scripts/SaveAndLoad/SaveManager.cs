@@ -171,7 +171,7 @@ public sealed class SaveManager : MonoBehaviour
         if (gameData == null || !gameData.hasCheckpoint) return false;
         Player player = UnityEngine.Object.FindAnyObjectByType<Player>();
         if (player == null) return false;
-        CheckpointSavePoint checkpoint = UnityEngine.Object.FindObjectsByType<CheckpointSavePoint>(FindObjectsInactive.Exclude).FirstOrDefault(candidate => candidate.CheckpointId == gameData.checkpointId);
+        SaveStation checkpoint = UnityEngine.Object.FindObjectsByType<SaveStation>(FindObjectsInactive.Exclude).FirstOrDefault(candidate => candidate.CheckpointId == gameData.checkpointId);
         if (checkpoint != null) checkpoint.PlacePlayer(player);
         else player.PlaceAtSpawn(gameData.checkpointPosition, player.transform.rotation);
         return true;
@@ -230,9 +230,9 @@ public sealed class SaveManager : MonoBehaviour
             return;
         }
 
-        if (UnityEngine.Object.FindAnyObjectByType<CheckpointSavePoint>() == null)
+        if (UnityEngine.Object.FindAnyObjectByType<SaveStation>() == null)
         {
-            Debug.LogWarning("SaveManager: No authored CheckpointSavePoint exists in the active gameplay scene.");
+            Debug.LogWarning("SaveManager: No authored SaveStation exists in the active gameplay scene.");
         }
     }
 

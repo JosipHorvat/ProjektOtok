@@ -955,7 +955,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6190359130728864394, guid: 8bf95fe3c60d913479d51a68c34a6ec5, type: 3}
       propertyPath: m_Name
-      value: Checkpoint
+      value: Save Station
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

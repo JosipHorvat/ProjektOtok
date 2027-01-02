@@ -52,14 +52,14 @@ public sealed class LadderClimbVolume : MonoBehaviour
     private Transform rungOrigin;
     private Transform topExit;
 
-    [SerializeField, Tooltip("The tiled ladder artwork has eight bars per tile. The detective takes two bars per stride.")]
+    [SerializeField, Tooltip("Repeat one rung between the fixed end sections. Each step advances one rung.")]
     private bool followTiledArtwork = true;
     private SpriteRenderer artwork;
     private bool UsesTiles => followTiledArtwork && artwork && artwork.sprite &&
         artwork.drawMode == SpriteDrawMode.Tiled && artwork.tileMode == SpriteTileMode.Continuous;
     public float ClimbSpeed => RungSpacing / ClimbPoseStepDuration;
     public float RungSpacing => UsesTiles
-        ? Mathf.Max(.05f, artwork.sprite.bounds.size.y * Mathf.Abs(artwork.transform.lossyScale.y) / 4f)
+        ? Mathf.Max(.05f, (artwork.sprite.rect.height - artwork.sprite.border.y - artwork.sprite.border.w) / artwork.sprite.pixelsPerUnit * Mathf.Abs(artwork.transform.lossyScale.y))
         : Mathf.Max(.05f, rungSpacing);
 
     // Anchor the grid to the last complete bar, even when the trigger has been resized.
@@ -69,8 +69,8 @@ public sealed class LadderClimbVolume : MonoBehaviour
         {
             if (!UsesTiles) return rungOrigin ? rungOrigin.position.y : TriggerBounds.min.y;
             Bounds visible = artwork.bounds;
-            float pitch = RungSpacing * .5f;
-            float first = visible.min.y + .8f * pitch;
+            float pitch = RungSpacing;
+            float first = visible.min.y + 1.69f * pitch;
             float cap = Mathf.Min(visible.max.y, GetEndpointWorldY(true, TriggerBounds)) - GripMargin;
             float lastBar = first + Mathf.Floor((cap - first) / pitch) * pitch;
             return lastBar - GripHeight;

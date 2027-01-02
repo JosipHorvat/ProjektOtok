@@ -2,6 +2,5 @@ fileFormatVersion: 2
 guid: 666ce3c5ad9622d4880085672ce3e7e3
 MonoImporter:
   serializedVersion: 2
-  defaultReferences:
-  - shopVisual: {fileID: 6936281937106030902, guid: 92c7431761a9ed344b9a4ae5d8c80f41, type: 3}
+  defaultReferences: []
   executionOrder: 0

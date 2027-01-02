@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>Interactable save point that stores the player's current position.</summary>
 [RequireComponent(typeof(Collider2D))]
-public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
+public sealed class SaveStation : MonoBehaviour, IInteractable
 {
     [SerializeField] private InteractionHint interactionHint = new InteractionHint(1.77f);
     [SerializeField] private string checkpointId;
@@ -85,14 +85,14 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
     {
         if (SaveManager.Instance == null)
         {
-            Debug.LogWarning($"CheckpointSavePoint '{name}': SaveManager is not available. Start through Bootstrap.unity.");
+            Debug.LogWarning($"SaveStation '{name}': SaveManager is not available. Start through Bootstrap.unity.");
             return;
         }
 
         Player player = playerInRange ?? UnityEngine.Object.FindAnyObjectByType<Player>();
         if (player == null)
         {
-            Debug.LogWarning($"CheckpointSavePoint '{name}': no Player found.");
+            Debug.LogWarning($"SaveStation '{name}': no Player found.");
             return;
         }
 
@@ -105,7 +105,7 @@ public sealed class CheckpointSavePoint : MonoBehaviour, IInteractable
         checkpointId = string.IsNullOrWhiteSpace(id) ? CreateCheckpointId() : id;
     }
 
-    /// <summary>Moves the player to this checkpoint.</summary>
+    /// <summary>Moves the player to this save station.</summary>
     public void PlacePlayer(Player player)
     {
         if (player != null)

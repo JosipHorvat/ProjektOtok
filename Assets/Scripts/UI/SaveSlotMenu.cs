@@ -22,7 +22,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
     private Texture2D glass;
     private RectTransform sweep;
     private SaveManager manager;
-    private CheckpointSavePoint checkpoint;
+    private SaveStation checkpoint;
     private Player player;
     private bool newGame, saving, accept, pad, stickHeld, paused, navigation;
     private int selected, openedFrame;
@@ -37,7 +37,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
     private string message;
     private bool ShowingResult => prompt is Prompt.Deleted or Prompt.Error;
 
-    public static void Open(CheckpointSavePoint point, Player target, bool startNewGame = false)
+    public static void Open(SaveStation point, Player target, bool startNewGame = false)
     {
         if (BlocksInput || !SaveManager.Instance || (SceneManagement.Instance && SceneManagement.Instance.IsLoading)) return;
         if (point && (!target || Time.timeScale <= 0 ||
@@ -49,7 +49,7 @@ public sealed class SaveSlotMenu : MonoBehaviour
         current.Begin(point, target);
     }
 
-    private void Begin(CheckpointSavePoint point, Player target)
+    private void Begin(SaveStation point, Player target)
     {
         checkpoint = point;
         player = target;

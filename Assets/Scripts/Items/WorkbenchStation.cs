@@ -12,7 +12,6 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
 
     [Header("World art")]
     [SerializeField] private GameObject workbenchVisual;
-    [SerializeField] private Vector2 visualOffset = new Vector2(0f, -.3f);
 
     private readonly HashSet<Collider2D> playerCollidersInRange = new HashSet<Collider2D>();
     private Player playerInRange;
@@ -28,11 +27,6 @@ public sealed class WorkbenchStation : MonoBehaviour, IInteractable
     {
         interactionCollider = GetComponent<CircleCollider2D>();
         interactionCollider.isTrigger = true;
-        if (workbenchVisual && !workbenchVisual.scene.IsValid())
-        {
-            workbenchVisual = Instantiate(workbenchVisual, transform);
-            workbenchVisual.transform.localPosition = visualOffset;
-        }
 
         if (recipes == null)
         {
